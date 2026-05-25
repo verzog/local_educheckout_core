@@ -1,0 +1,269 @@
+# EduCheckout Platform — Core (`local_educheckout_core`)
+
+> **Proprietary software.** Copyright © 2025 Vernon Spain.  
+> See [LICENSE.txt](LICENSE.txt) for full licence terms.  
+> Unauthorised copying, modification, or distribution is strictly prohibited.
+
+---
+
+## Overview
+
+`local_educheckout_core` is the foundation plugin for the EduCheckout Platform suite. It must be installed before any pathway plugin can be used.
+
+It provides:
+
+- **User identity layer** — extends Moodle users with EduCheckout fields
+- **Generic enrolment framework** — tracks enrolments across all pathways
+- **Payment integration** — Stripe Connect, AUD, GST, invoicing, refunds
+- **Certificate engine** — template-driven, shared by all pathways
+- **Communication framework** — email templates, SMS hooks
+- **Pathway registry** — discovers and manages installed pathway plugins
+- **Enrolment tier system** — nightly count with 30-day soft grace period
+- **GPL storefront integration** — event-based, no GPL code referenced
+
+**Requires:** Moodle 4.5.3+ · PHP 8.1+  
+**Maturity:** Alpha (updated each release)  
+**Licence:** Proprietary — [educheckout.com](https://educheckout.com)
+
+---
+
+## Plugin suite
+
+EduCheckout Platform is modular. The core plugin is required; pathways are purchased independently.
+
+| Plugin | Type | Purpose |
+|---|---|---|
+| `local_educheckout_core` | Core | This plugin — required by all pathways |
+| `local_educheckout_vet` | Pathway | Australian RTO compliance (USI, AVETMISS, VDS) |
+| `local_educheckout_he` | Pathway | Higher education (TCSI, HESA, TEQSA) |
+| `local_educheckout_membership` | Pathway | Association management (iMIS alternative) |
+| `local_educheckout_shortcourses` | Pathway | CPD, corporate L&D, micro-credentials |
+| `block_educheckout_dashboard` | Dashboard | Compliance and operational status block |
+
+### Free GPL storefront (separate product line)
+
+The following plugins are separate GPL3 products published on the Moodle plugins directory. They act as the free lead-generation tier and integrate natively with the paid platform via Moodle's standard enrolment events.
+
+- `local_educheckout` — storefront (catalogue, cart, checkout, orders)
+- `enrol_educheckout` — enrols learners on purchase
+- `block_educheckout` — sidebar cart block
+- `theme_educheckout` — optional branded storefront theme
+
+These GPL plugins are **not part of this repository** and must not be modified or absorbed into the paid platform.
+
+---
+
+## Requirements
+
+| Requirement | Minimum version |
+|---|---|
+| Moodle | 4.5.3 (`2025031700`) |
+| PHP | 8.1 |
+| Database | MySQL 8.0 / MariaDB 10.6 / PostgreSQL 13 |
+
+---
+
+## Installation
+
+### ⚠️ Critical packaging rule — read before every upload
+
+Moodle derives the plugin's disk location from the **top-level folder name inside the zip**. For a `local_` plugin the folder must be named **without** the `local_` prefix.
+
+| What Moodle expects | What will break |
+|---|---|
+| `educheckout_core/` | `local_educheckout_core/` |
+
+**Before zipping, always rename the folder:**
+
+```bash
+# Correct
+mv local_educheckout_core educheckout_core
+zip -r educheckout_core.zip educheckout_core/
+
+# Then upload educheckout_core.zip via Site Admin → Plugins → Install plugins
+```
+
+Do **not** rename any files inside the folder — only the outer folder name changes. Lang strings, PHP namespaces, and `$plugin->component` all remain `local_educheckout_core`.
+
+This rule applies to **every plugin in the suite**:
+
+| Component | Zip folder name |
+|---|---|
+| `local_educheckout_core` | `educheckout_core` |
+| `local_educheckout_vet` | `educheckout_vet` |
+| `local_educheckout_he` | `educheckout_he` |
+| `local_educheckout_membership` | `educheckout_membership` |
+| `local_educheckout_shortcourses` | `educheckout_shortcourses` |
+| `block_educheckout_dashboard` | `educheckout_dashboard` |
+
+### Installation steps
+
+1. Rename the folder as described above and zip it.
+2. In Moodle: **Site Administration → Plugins → Install plugins**
+3. Upload the zip and follow the on-screen prompts.
+4. Complete the database upgrade step when prompted.
+5. Navigate to **Site Administration → EduCheckout Platform → General settings** and enter your licence key.
+6. Install pathway plugins in any order — each will register itself automatically.
+
+### Maturity warning
+
+During installation Moodle will display:
+
+> `[Warning] Declared maturity level [MATURITY_ALPHA]`
+
+This is expected and does not block installation. The maturity level will be updated to `MATURITY_BETA` and then `MATURITY_STABLE` as development progresses.
+
+---
+
+## Configuration
+
+After installation, configure the platform under **Site Administration → EduCheckout Platform**:
+
+| Settings page | Key settings |
+|---|---|
+| General settings | Platform display name, default timezone |
+| Payment settings | Stripe Connect keys, GST rate, currency |
+| Certificate settings | Default certificate template |
+| Communication settings | Email templates, SMS hooks |
+
+**Default timezone** should be set to `Australia/Sydney` for Australian sites. All date display uses `userdate()` and respects each user's Moodle timezone preference.
+
+---
+
+## Enrolment tiers and grace period
+
+The nightly scheduled task (runs at 02:00 AEST) counts active enrolments across all installed pathways and determines the current billing tier:
+
+| Tier | Active enrolments |
+|---|---|
+| Community | 0–100 |
+| Starter | 101–500 |
+| Professional | 501–2,500 |
+| Enterprise | 2,500+ |
+
+If active enrolments exceed the purchased tier:
+
+- A **30-day grace period** begins automatically
+- Site administrators receive a notification via their configured Moodle notification channel
+- **All features and reporting continue to work normally throughout the grace period**
+- The platform will never hard-block or disable functionality mid-audit or mid-reporting cycle
+- After 30 days, an escalated notification is sent — features still continue to work
+
+To upgrade your tier, visit [educheckout.com/upgrade](https://educheckout.com/upgrade).
+
+---
+
+## Architecture notes
+
+### Pathway ownership
+
+Each pathway implements `owns_enrolment(int $userid, int $courseid): bool` to claim enrolments as they are created. The core observer calls this on each active pathway — first claim wins. Unclaimed enrolments are recorded with `pathway = null` and still count toward the tier total.
+
+### GPL storefront integration
+
+Integration with the free GPL storefront plugins is event-based:
+
+- The observer listens to `\core\event\user_enrolment_created`, `user_enrolment_updated`, and `user_enrolment_deleted`
+- No code in this plugin references GPL plugin classes, functions, or database tables directly
+- The optional `local_educheckout_core_sync_enrolment()` function in `lib.php` accepts primitive values from any caller — GPL types are never referenced
+
+### Adding a new pathway
+
+1. Add the pathway's provider class to `$known_pathways` in `classes/pathway_registry.php`
+2. The pathway plugin must provide `local/educheckout_{name}/classes/pathway_provider.php` extending `\local_educheckout_core\base_provider`
+3. All abstract methods in `base_provider` must be implemented — PHP will enforce this at load time
+
+---
+
+## Development
+
+### Local setup
+
+```bash
+# Clone into your Moodle local/ directory
+cd /path/to/moodle/local
+git clone https://github.com/verzog/educheckout-core educheckout_core
+
+# Run Moodle upgrade to install tables
+php admin/cli/upgrade.php
+```
+
+### Running CI checks locally
+
+```bash
+# Install moodle-plugin-ci
+composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ../moodle-plugin-ci ^4
+
+# Code standards
+../moodle-plugin-ci/vendor/bin/phpcs ./
+../moodle-plugin-ci/vendor/bin/phpcbf ./   # auto-fix
+
+# PHPUnit
+php admin/tool/phpunit/cli/init.php
+vendor/bin/phpunit --testsuite local_educheckout_core_testsuite
+
+# Behat
+php admin/tool/behat/cli/init.php
+vendor/bin/behat --config /path/to/moodledata/behat/behat.yml \
+  --tags @local_educheckout_core
+```
+
+### Coding standards
+
+- 4-space indentation — no tabs
+- New line before opening brace on classes and functions
+- `defined('MOODLE_INTERNAL') || die();` in every file
+- AU/UK English in all lang strings: Enrolment, Organise, Colour, Behaviour, Licence
+- Dates via `userdate()` — DD/MM/YYYY display format
+- Currency: AUD, 2 decimal places
+- All DB queries use Moodle's `$DB` API with named parameters — no raw SQL interpolation
+
+### CI pipeline
+
+GitHub Actions runs on every push and pull request. See [`.github/workflows/moodle-ci.yml`](.github/workflows/moodle-ci.yml).
+
+Matrix: PHP 8.1 / 8.2 / 8.3 × pgsql / mysqli × Moodle 4.5 stable (6 parallel builds).
+
+All checks must pass before merging:
+`phplint` · `phpcs` · `phpdoc` · `validate` · `savepoints` · `mustache` · `grunt` · `phpunit` · `behat`
+
+---
+
+## File structure
+
+```
+educheckout_core/                          ← folder name for Moodle install (no "local_" prefix)
+├── .github/
+│   └── workflows/
+│       └── moodle-ci.yml                  CI pipeline (GitHub Actions)
+├── classes/
+│   ├── base_provider.php                  Abstract contract for pathway plugins
+│   ├── observer.php                       Enrolment event observer
+│   ├── pathway_registry.php               Discovers and manages pathway plugins
+│   ├── privacy/
+│   │   └── provider.php                   Privacy API (Australian Privacy Principles)
+│   └── task/
+│       └── count_enrolments.php           Nightly enrolment count + tier enforcement
+├── db/
+│   ├── access.php                         Capability definitions
+│   ├── events.php                         Event observer registration
+│   ├── install.xml                        Database schema (XMLDB)
+│   ├── messages.php                       Message provider registration
+│   └── tasks.php                          Scheduled task registration
+├── lang/
+│   └── en/
+│       └── local_educheckout_core.php     English language strings (AU/UK English)
+├── LICENSE.txt                            Proprietary licence — full terms
+├── README.md                              This file
+├── lib.php                                Moodle plugin callbacks
+├── settings.php                           Admin category and settings pages
+└── version.php                            Plugin version and requirements
+```
+
+---
+
+## Licence
+
+EduCheckout Platform is proprietary software. See [LICENSE.txt](LICENSE.txt) for full terms.
+
+Copyright © 2025 Vernon Spain — [educheckout.com](https://educheckout.com)

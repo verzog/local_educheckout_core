@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="local/educheckout_core/db" VERSION="20250101" COMMENT="EduCheckout Platform core schema.
+    Tables are prefixed mdl_educheckout_core_* per project naming conventions.
+    Add tables here in priority order: users → enrolments → payments → certificates.
+    Run db/upgrade.php savepoints whenever this file changes."
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+
+    <!--
+    =========================================================================
+    educheckout_core_users
+    =========================================================================
+    Extends the standard Moodle user with EduCheckout identity fields.
+    One row per Moodle user who has interacted with EduCheckout Platform.
+    =========================================================================
+    -->
+    <TABLE NAME="educheckout_core_users" COMMENT="EduCheckout Platform extended user identity.">
+      <FIELDS>
+        <FIELD NAME="id"          TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"
+                                  COMMENT="Surrogate primary key."/>
+        <FIELD NAME="userid"      TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                  COMMENT="FK → mdl_user.id."/>
+        <FIELD NAME="pathway"     TYPE="char" LENGTH="64" NOTNULL="false"
+                                  COMMENT="Originating pathway tag (vet, he, membership, shortcourses)."/>
+        <FIELD NAME="timecreated" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                  COMMENT="Unix timestamp — when this record was created."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                  COMMENT="Unix timestamp — when this record was last modified."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"            TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"          TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_userid"       UNIQUE="true" FIELDS="userid"
+                                       COMMENT="One EduCheckout record per Moodle user."/>
+        <INDEX NAME="idx_pathway"      UNIQUE="false" FIELDS="pathway"/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
+    educheckout_core_enrolments
+    =========================================================================
+    Generic enrolment framework record. Pathway-specific fields live in
+    each pathway plugin's own tables; this table owns the shared envelope.
+    =========================================================================
+    -->
+    <TABLE NAME="educheckout_core_enrolments" COMMENT="EduCheckout Platform enrolment envelope.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"
+                                   COMMENT="Surrogate primary key."/>
+        <FIELD NAME="userid"       TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id."/>
+        <FIELD NAME="courseid"     TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_course.id."/>
+        <FIELD NAME="pathway"      TYPE="char" LENGTH="64" NOTNULL="true"
+                                   COMMENT="Pathway that owns this enrolment (vet, he, membership, shortcourses)."/>
+        <FIELD NAME="status"       TYPE="int"  LENGTH="2"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="0 = active, 1 = completed, 2 = withdrawn."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timestart"    TYPE="int"  LENGTH="10" NOTNULL="false"
+                                   COMMENT="Commencement date. NULL = no fixed start."/>
+        <FIELD NAME="timeend"      TYPE="int"  LENGTH="10" NOTNULL="false"
+                                   COMMENT="Expected end / expiry date. NULL = no fixed end."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"              TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"            TYPE="foreign" FIELDS="userid"   REFTABLE="user"   REFFIELDS="id"/>
+        <KEY NAME="fk_courseid"          TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_userid_course"  UNIQUE="false" FIELDS="userid, courseid"/>
+        <INDEX NAME="idx_pathway"        UNIQUE="false" FIELDS="pathway"/>
+        <INDEX NAME="idx_status"         UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
+    educheckout_core_payments
+    =========================================================================
+    Stripe Connect transaction ledger. One row per payment attempt.
+    =========================================================================
+    -->
+    <TABLE NAME="educheckout_core_payments" COMMENT="EduCheckout Platform Stripe payment ledger.">
+      <FIELDS>
+        <FIELD NAME="id"                TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid"            TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                        COMMENT="FK → mdl_user.id."/>
+        <FIELD NAME="stripe_payment_id" TYPE="char"   LENGTH="255" NOTNULL="false"
+                                        COMMENT="Stripe PaymentIntent or Charge ID."/>
+        <FIELD NAME="amount"            TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                        COMMENT="Amount in AUD (2 decimal places)."/>
+        <FIELD NAME="gst"               TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                        COMMENT="GST component of amount (AUD)."/>
+        <FIELD NAME="currency"          TYPE="char"   LENGTH="3"   NOTNULL="true" DEFAULT="AUD"/>
+        <FIELD NAME="status"            TYPE="char"   LENGTH="32"  NOTNULL="true" DEFAULT="pending"
+                                        COMMENT="pending | paid | refunded | failed."/>
+        <FIELD NAME="pathway"           TYPE="char"   LENGTH="64"  NOTNULL="false"
+                                        COMMENT="Pathway this payment relates to, or NULL for core."/>
+        <FIELD NAME="timecreated"       TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified"      TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"             TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"           TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_userid"        UNIQUE="false" FIELDS="userid"/>
+        <INDEX NAME="idx_stripe_id"     UNIQUE="true"  FIELDS="stripe_payment_id"
+                                        COMMENT="Stripe IDs must be globally unique."/>
+        <INDEX NAME="idx_status"        UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
+    educheckout_core_certificates
+    =========================================================================
+    Certificate issuance log. Template content stored separately.
+    =========================================================================
+    -->
+    <TABLE NAME="educheckout_core_certificates" COMMENT="EduCheckout Platform certificate issuance log.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid"       TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id."/>
+        <FIELD NAME="courseid"     TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                   COMMENT="FK → mdl_course.id. NULL for non-course certificates."/>
+        <FIELD NAME="pathway"      TYPE="char" LENGTH="64"  NOTNULL="false"
+                                   COMMENT="Pathway that issued this certificate."/>
+        <FIELD NAME="templateid"   TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                   COMMENT="Future FK to certificate templates table."/>
+        <FIELD NAME="code"         TYPE="char" LENGTH="64"  NOTNULL="true"
+                                   COMMENT="Unique verification code (UUID-style)."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timeexpiry"   TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                   COMMENT="NULL = does not expire."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"        TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"      TYPE="foreign" FIELDS="userid"   REFTABLE="user"   REFFIELDS="id"/>
+        <KEY NAME="fk_courseid"    TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_code"     UNIQUE="true"  FIELDS="code"
+                                   COMMENT="Verification codes must be globally unique."/>
+        <INDEX NAME="idx_userid"   UNIQUE="false" FIELDS="userid"/>
+        <INDEX NAME="idx_pathway"  UNIQUE="false" FIELDS="pathway"/>
+      </INDEXES>
+    </TABLE>
+
+  </TABLES>
+</XMLDB>

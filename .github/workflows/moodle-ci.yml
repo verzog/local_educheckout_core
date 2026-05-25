@@ -1,0 +1,181 @@
+# EduCheckout Platform — Moodle Plugin CI
+# Runs on every push and pull request.
+# PHP 8.1 / 8.2 / 8.3 × pgsql / mysqli × Moodle 4.5 stable
+# Timezone: Australia/Sydney (AU locale, DD/MM/YYYY Behat scenarios)
+
+name: Moodle Plugin CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+
+    # -----------------------------------------------------------------------
+    # Database services
+    # Both postgres and mariadb run for every build; the matrix selects
+    # which one moodle-plugin-ci connects to via the DB env var.
+    # -----------------------------------------------------------------------
+    services:
+      postgres:
+        image: postgres:13
+        env:
+          POSTGRES_USER: 'postgres'
+          POSTGRES_HOST_AUTH_METHOD: 'trust'
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 3
+
+      mariadb:
+        image: mariadb:10
+        env:
+          MYSQL_USER: 'root'
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'true'
+          MYSQL_CHARACTER_SET_SERVER: 'utf8mb4'
+          MYSQL_COLLATION_SERVER: 'utf8mb4_unicode_ci'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 3
+
+    # -----------------------------------------------------------------------
+    # Build matrix
+    # 3 PHP versions × 2 databases × 1 Moodle branch = 6 parallel builds.
+    # fail-fast: false ensures one failure does not cancel the other builds,
+    # which is important when diagnosing PHP-version-specific issues.
+    # -----------------------------------------------------------------------
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3']
+        moodle-branch: ['MOODLE_45_STABLE']
+        database: [pgsql, mysqli]
+
+    # -----------------------------------------------------------------------
+    # Environment
+    # TZ must be set here (not just in steps) so PHP date functions,
+    # Behat scenarios, and userdate() calls all resolve to Australia/Sydney.
+    # -----------------------------------------------------------------------
+    env:
+      TZ: Australia/Sydney
+
+    steps:
+
+      # Check out this plugin into ./plugin so moodle-plugin-ci can find it.
+      - name: Check out repository code
+        uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      # Install the correct PHP version with required extensions.
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          ini-values: max_input_vars=5000
+          coverage: none
+
+      # Install moodle-plugin-ci v4, add its binaries to PATH,
+      # and generate the en_AU locale for AU date/currency tests.
+      - name: Initialise moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          echo $(cd ci/bin; pwd) >> $GITHUB_PATH
+          echo $(cd ci/vendor/bin; pwd) >> $GITHUB_PATH
+          sudo locale-gen en_AU.UTF-8
+          echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
+
+      # Install Moodle and the plugin. DB_HOST points to 127.0.0.1 so both
+      # the postgres and mariadb service containers are reachable.
+      - name: Install moodle-plugin-ci
+        run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
+        env:
+          DB: ${{ matrix.database }}
+          MOODLE_BRANCH: ${{ matrix.moodle-branch }}
+
+      # -----------------------------------------------------------------------
+      # Test steps — all use if: ${{ !cancelled() }} so a failure in one step
+      # does not stop the rest of the matrix from reporting.
+      # -----------------------------------------------------------------------
+
+      - name: PHP Lint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phplint
+
+      # PHP Mess Detector is advisory — continue-on-error keeps the build
+      # green while you address PHPMD warnings progressively.
+      - name: PHP Mess Detector
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: moodle-plugin-ci phpmd
+
+      # Enforces Moodle coding standards (4-space indent, new-line braces,
+      # MOODLE_INTERNAL check, etc.). --max-warnings 0 = zero tolerance.
+      - name: Moodle Code Checker
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpcs --max-warnings 0
+
+      # Validates @package, @copyright, @license tags in every file.
+      - name: Moodle PHPDoc Checker
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpdoc --max-warnings 0
+
+      # Checks version.php structure and Frankenstyle component names.
+      - name: Validating
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci validate
+
+      # Ensures db/upgrade.php savepoints are correctly incremented.
+      # (No upgrade.php yet — this step will still pass cleanly.)
+      - name: Check upgrade savepoints
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci savepoints
+
+      # Validates Mustache templates — no hardcoded strings, {{#str}} tags
+      # required. (No templates yet — passes cleanly.)
+      - name: Mustache Lint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci mustache
+
+      # Lints SCSS and compiles AMD JS modules in amd/src/.
+      # (No AMD modules yet — passes cleanly.)
+      - name: Grunt
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci grunt --max-lint-warnings 0
+
+      # PHPUnit — back-end unit tests.
+      # Tests live in tests/  and extend advanced_testcase.
+      - name: PHPUnit tests
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpunit --fail-on-warning
+
+      # Behat — acceptance tests.
+      # Note: all date values in .feature files must use DD/MM/YYYY format
+      # to match AU locale. --auto-rerun 3 reduces flakey-test noise.
+      - name: Behat features
+        id: behat
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci behat --profile chrome --auto-rerun 3
+
+      # Upload Behat screenshots on failure so you can inspect what went wrong.
+      # Retained for 7 days; ignored if no dump files were created.
+      - name: Upload Behat Faildump
+        if: ${{ failure() && steps.behat.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Behat Faildump (${{ join(matrix.*, ', ') }})
+          path: ${{ github.workspace }}/moodledata/behat_dump
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Explicitly fail cancelled jobs so GitHub marks them red, not grey.
+      - name: Mark cancelled jobs as failed
+        if: ${{ cancelled() }}
+        run: exit 1
