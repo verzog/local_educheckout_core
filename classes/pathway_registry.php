@@ -1,19 +1,24 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Pathway discovery and registry for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 namespace local_educheckout_core;
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * EduCheckout Platform pathway registry.
@@ -48,7 +53,6 @@ defined('MOODLE_INTERNAL') || die();
  */
 class pathway_registry
 {
-
     /**
      * Canonical map of pathway machine names to their provider class names.
      *
@@ -58,9 +62,9 @@ class pathway_registry
      * Key   = machine name (matches the 'pathway' DB column)
      * Value = fully-qualified provider class name
      *
-     * @var array<string, string>
+     * @var array
      */
-    private static array $known_pathways = [
+    private static array $knownpathways = [
         'vet'          => \local_educheckout_vet\pathway_provider::class,
         'he'           => \local_educheckout_he\pathway_provider::class,
         'membership'   => \local_educheckout_membership\pathway_provider::class,
@@ -71,18 +75,16 @@ class pathway_registry
      * Runtime cache — populated on first call, cleared by reset_cache().
      * Keyed by pathway name; value is the provider class name string.
      *
-     * @var array<string, string>|null  Null = not yet populated.
+     * @var array|null  Null = not yet populated.
      */
-    private static ?array $installed_cache = null;
+    private static ?array $installedcache = null;
 
     /**
-     * @var array<string, string>|null Active pathway cache.
+     * @var array|null Active pathway cache.
      */
-    private static ?array $active_cache = null;
+    private static ?array $activecache = null;
 
-    // -----------------------------------------------------------------------
-    // Primary API
-    // -----------------------------------------------------------------------
+    // Primary API.
 
     /**
      * Returns all pathways that are installed AND licensed on this site.
@@ -93,24 +95,23 @@ class pathway_registry
      * This is the method called by the dashboard block and the nightly task.
      * Results are cached for the lifetime of the request.
      *
-     * @return array<string, string> Map of name → provider class name.
+     * @return array Map of name → provider class name.
      *                               Empty array if no pathways are active.
      */
-    public static function get_active_pathways() : array
-    {
-        if (self::$active_cache !== null) {
-            return self::$active_cache;
+    public static function get_active_pathways(): array {
+        if (self::$activecache !== null) {
+            return self::$activecache;
         }
 
-        self::$active_cache = [];
+        self::$activecache = [];
 
         foreach (self::get_installed_pathways() as $name => $class) {
             if (self::class_is_valid($class) && $class::is_licensed()) {
-                self::$active_cache[$name] = $class;
+                self::$activecache[$name] = $class;
             }
         }
 
-        return self::$active_cache;
+        return self::$activecache;
     }
 
     /**
@@ -121,27 +122,26 @@ class pathway_registry
      *
      * Results are cached for the lifetime of the request.
      *
-     * @return array<string, string> Map of name → provider class name.
+     * @return array Map of name → provider class name.
      */
-    public static function get_installed_pathways() : array
-    {
-        if (self::$installed_cache !== null) {
-            return self::$installed_cache;
+    public static function get_installed_pathways(): array {
+        if (self::$installedcache !== null) {
+            return self::$installedcache;
         }
 
-        self::$installed_cache = [];
+        self::$installedcache = [];
 
-        foreach (self::$known_pathways as $name => $class) {
-            // class_exists() with autoload triggers Moodle's class loader.
+        foreach (self::$knownpathways as $name => $class) {
+            // The class_exists() autoload call triggers Moodle's class loader.
             // If the pathway plugin is not installed, the class won't exist.
             if (class_exists($class, true)) {
                 if (self::class_is_valid($class) && $class::is_installed()) {
-                    self::$installed_cache[$name] = $class;
+                    self::$installedcache[$name] = $class;
                 }
             }
         }
 
-        return self::$installed_cache;
+        return self::$installedcache;
     }
 
     /**
@@ -150,11 +150,10 @@ class pathway_registry
      * Useful for admin pages that need to show the full pathway catalogue
      * with install/licence status for each entry.
      *
-     * @return array<string, string> Map of name → provider class name.
+     * @return array Map of name → provider class name.
      */
-    public static function get_all_known_pathways() : array
-    {
-        return self::$known_pathways;
+    public static function get_all_known_pathways(): array {
+        return self::$knownpathways;
     }
 
     /**
@@ -166,14 +165,11 @@ class pathway_registry
      * @param  string      $name Machine name (e.g. 'vet').
      * @return string|null       Fully-qualified class name, or null if unknown.
      */
-    public static function get_provider(string $name) : ?string
-    {
-        return self::$known_pathways[$name] ?? null;
+    public static function get_provider(string $name): ?string {
+        return self::$knownpathways[$name] ?? null;
     }
 
-    // -----------------------------------------------------------------------
-    // State checks
-    // -----------------------------------------------------------------------
+    // State checks.
 
     /**
      * Returns true if the named pathway is installed AND licensed.
@@ -181,8 +177,7 @@ class pathway_registry
      * @param  string $name Machine name (e.g. 'vet').
      * @return bool
      */
-    public static function is_active(string $name) : bool
-    {
+    public static function is_active(string $name): bool {
         return array_key_exists($name, self::get_active_pathways());
     }
 
@@ -192,8 +187,7 @@ class pathway_registry
      * @param  string $name Machine name (e.g. 'vet').
      * @return bool
      */
-    public static function is_installed(string $name) : bool
-    {
+    public static function is_installed(string $name): bool {
         return array_key_exists($name, self::get_installed_pathways());
     }
 
@@ -205,14 +199,11 @@ class pathway_registry
      * @param  string $name Machine name.
      * @return bool
      */
-    public static function is_known(string $name) : bool
-    {
-        return array_key_exists($name, self::$known_pathways);
+    public static function is_known(string $name): bool {
+        return array_key_exists($name, self::$knownpathways);
     }
 
-    // -----------------------------------------------------------------------
-    // Enrolment aggregation (used by the nightly task)
-    // -----------------------------------------------------------------------
+    // Enrolment aggregation (used by the nightly task).
 
     /**
      * Returns the total active enrolment count across all active pathways.
@@ -223,15 +214,13 @@ class pathway_registry
      *
      * @return int Total active enrolments site-wide.
      */
-    public static function get_total_active_enrolments() : int
-    {
+    public static function get_total_active_enrolments(): int {
         $total = 0;
 
         foreach (self::get_active_pathways() as $name => $class) {
             try {
                 $total += $class::count_active_enrolments();
-            }
-            catch (\Throwable $e) {
+            } catch (\Throwable $e) {
                 debugging(sprintf(
                     'pathway_registry: could not count enrolments for pathway "%s": %s',
                     $name,
@@ -243,9 +232,7 @@ class pathway_registry
         return $total;
     }
 
-    // -----------------------------------------------------------------------
-    // Status data (for admin pages and dashboard)
-    // -----------------------------------------------------------------------
+    // Status data (for admin pages and dashboard).
 
     /**
      * Returns a status summary for every known pathway.
@@ -264,13 +251,12 @@ class pathway_registry
      *   'active'      => bool,    // installed && licensed
      * ]
      *
-     * @return array<int, array> List of pathway status entries.
+     * @return array List of pathway status entries.
      */
-    public static function get_registry_status() : array
-    {
+    public static function get_registry_status(): array {
         $status = [];
 
-        foreach (self::$known_pathways as $name => $class) {
+        foreach (self::$knownpathways as $name => $class) {
             $installed = false;
             $licensed  = false;
             $label     = $name;
@@ -299,9 +285,7 @@ class pathway_registry
         return $status;
     }
 
-    // -----------------------------------------------------------------------
-    // Cache management
-    // -----------------------------------------------------------------------
+    // Cache management.
 
     /**
      * Clears the runtime caches.
@@ -312,15 +296,12 @@ class pathway_registry
      *
      * @return void
      */
-    public static function reset_cache() : void
-    {
-        self::$installed_cache = null;
-        self::$active_cache    = null;
+    public static function reset_cache(): void {
+        self::$installedcache = null;
+        self::$activecache    = null;
     }
 
-    // -----------------------------------------------------------------------
-    // Private helpers
-    // -----------------------------------------------------------------------
+    // Private helpers.
 
     /**
      * Validates that a class exists and extends base_provider.
@@ -331,8 +312,7 @@ class pathway_registry
      * @param  string $class Fully-qualified class name.
      * @return bool          True if the class is a valid pathway provider.
      */
-    private static function class_is_valid(string $class) : bool
-    {
+    private static function class_is_valid(string $class): bool {
         if (!class_exists($class, true)) {
             return false;
         }

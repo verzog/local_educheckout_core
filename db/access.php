@@ -1,35 +1,38 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Capability definitions for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 defined('MOODLE_INTERNAL') || die();
 
-// ---------------------------------------------------------------------------
 // Capability definitions for local_educheckout_core.
 //
 // Namespace:  local/educheckout_core:<capability>
 // Context:    CONTEXT_SYSTEM for all platform-level capabilities.
 //
 // Archetype defaults follow the principle of least privilege:
-//   - manager       gets everything except destructive ops by default.
-//   - editingteacher / teacher get view-only where appropriate.
-//   - student / guest get nothing by default (explicit grant required).
-// ---------------------------------------------------------------------------
+// - manager       gets everything except destructive ops by default.
+// - editingteacher / teacher get view-only where appropriate.
+// - student / guest get nothing by default (explicit grant required).
 
 $capabilities = [
 
-    // -----------------------------------------------------------------------
-    // Dashboard
-    // -----------------------------------------------------------------------
+    // Dashboard.
     'local/educheckout_core:viewdashboard' => [
         'captype'       => 'read',
         'contextlevel'  => CONTEXT_SYSTEM,
@@ -40,9 +43,7 @@ $capabilities = [
         ],
     ],
 
-    // -----------------------------------------------------------------------
-    // Platform settings
-    // -----------------------------------------------------------------------
+    // Platform settings.
     'local/educheckout_core:managesettings' => [
         'captype'       => 'write',
         'contextlevel'  => CONTEXT_SYSTEM,
@@ -51,9 +52,7 @@ $capabilities = [
         ],
     ],
 
-    // -----------------------------------------------------------------------
-    // Payment administration
-    // -----------------------------------------------------------------------
+    // Payment administration.
     'local/educheckout_core:managepayments' => [
         'captype'       => 'write',
         'contextlevel'  => CONTEXT_SYSTEM,
@@ -62,9 +61,7 @@ $capabilities = [
         ],
     ],
 
-    // -----------------------------------------------------------------------
-    // Certificate templates
-    // -----------------------------------------------------------------------
+    // Certificate templates.
     'local/educheckout_core:managecertificates' => [
         'captype'       => 'write',
         'contextlevel'  => CONTEXT_SYSTEM,
@@ -73,9 +70,7 @@ $capabilities = [
         ],
     ],
 
-    // -----------------------------------------------------------------------
-    // Reports
-    // -----------------------------------------------------------------------
+    // Reports.
     'local/educheckout_core:viewreports' => [
         'captype'       => 'read',
         'contextlevel'  => CONTEXT_SYSTEM,
@@ -84,9 +79,7 @@ $capabilities = [
         ],
     ],
 
-    // -----------------------------------------------------------------------
-    // Pathway registry
-    // -----------------------------------------------------------------------
+    // Pathway registry.
     'local/educheckout_core:managepathways' => [
         'captype'       => 'write',
         'contextlevel'  => CONTEXT_SYSTEM,

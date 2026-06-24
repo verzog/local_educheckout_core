@@ -21,7 +21,7 @@ It provides:
 - **Enrolment tier system** — nightly count with 30-day soft grace period
 - **GPL storefront integration** — event-based, no GPL code referenced
 
-**Requires:** Moodle 4.5.3+ · PHP 8.1+  
+**Requires:** Moodle 5.0+ · PHP 8.2+  
 **Maturity:** Alpha (updated each release)  
 **Licence:** Proprietary — [educheckout.com](https://educheckout.com)
 
@@ -57,8 +57,8 @@ These GPL plugins are **not part of this repository** and must not be modified o
 
 | Requirement | Minimum version |
 |---|---|
-| Moodle | 4.5.3 (`2025031700`) |
-| PHP | 8.1 |
+| Moodle | 5.0 (`2025041400`) |
+| PHP | 8.2 |
 | Database | MySQL 8.0 / MariaDB 10.6 / PostgreSQL 13 |
 
 ---
@@ -211,8 +211,8 @@ vendor/bin/behat --config /path/to/moodledata/behat/behat.yml \
 ### Coding standards
 
 - 4-space indentation — no tabs
-- New line before opening brace on classes and functions
-- `defined('MOODLE_INTERNAL') || die();` in every file
+- Moodle brace style: opening brace on its own line for classes, same line for functions/methods
+- `defined('MOODLE_INTERNAL') || die();` in every file with side effects (not in lang files, the function-only `lib.php`, or namespaced class files, where the Moodle code checker flags it as unnecessary)
 - AU/UK English in all lang strings: Enrolment, Organise, Colour, Behaviour, Licence
 - Dates via `userdate()` — DD/MM/YYYY display format
 - Currency: AUD, 2 decimal places
@@ -222,7 +222,7 @@ vendor/bin/behat --config /path/to/moodledata/behat/behat.yml \
 
 GitHub Actions runs on every push and pull request. See [`.github/workflows/moodle-ci.yml`](.github/workflows/moodle-ci.yml).
 
-Matrix: PHP 8.1 / 8.2 / 8.3 × pgsql / mysqli × Moodle 4.5 stable (6 parallel builds).
+Matrix: PHP 8.2 / 8.3 / 8.4 × pgsql / mysqli × Moodle 5.0 stable (6 parallel builds).
 
 All checks must pass before merging:
 `phplint` · `phpcs` · `phpdoc` · `validate` · `savepoints` · `mustache` · `grunt` · `phpunit` · `behat`

@@ -1,19 +1,24 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Nightly enrolment-count and tier task for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 namespace local_educheckout_core\task;
-
-defined('MOODLE_INTERNAL') || die();
 
 use local_educheckout_core\pathway_registry;
 use local_educheckout_core\base_provider;
@@ -52,7 +57,6 @@ use local_educheckout_core\base_provider;
  */
 class count_enrolments extends \core\task\scheduled_task
 {
-
     /** Grace period duration in seconds: 30 days. */
     const GRACE_SECONDS = 30 * DAYSECS;
 
@@ -61,8 +65,7 @@ class count_enrolments extends \core\task\scheduled_task
      *
      * @return string Task name from lang string.
      */
-    public function get_name() : string
-    {
+    public function get_name(): string {
         return get_string('task_count_enrolments', 'local_educheckout_core');
     }
 
@@ -72,15 +75,12 @@ class count_enrolments extends \core\task\scheduled_task
      * @return void
      * @throws \moodle_exception On unrecoverable errors (task will be retried).
      */
-    public function execute() : void
-    {
+    public function execute(): void {
         $now = time();
 
         mtrace('EduCheckout Platform: starting nightly enrolment count.');
 
-        // -----------------------------------------------------------------------
         // Step 1 — Count active enrolments per pathway.
-        // -----------------------------------------------------------------------
         $pathways       = pathway_registry::get_active_pathways();
         $total          = 0;
         $breakdown      = [];
@@ -95,8 +95,7 @@ class count_enrolments extends \core\task\scheduled_task
                 $breakdown[$name] = $count;
                 $total += $count;
                 mtrace(sprintf('  Pathway %-20s %d active enrolments.', $name, $count));
-            }
-            catch (\Throwable $e) {
+            } catch (\Throwable $e) {
                 // Log and continue — one pathway failure must not abort the whole task.
                 mtrace(sprintf(
                     '  WARNING: could not count enrolments for pathway "%s": %s',
@@ -109,9 +108,7 @@ class count_enrolments extends \core\task\scheduled_task
 
         mtrace(sprintf('  Total active enrolments: %d', $total));
 
-        // -----------------------------------------------------------------------
         // Step 2 — Determine current tier.
-        // -----------------------------------------------------------------------
         $currenttier  = base_provider::get_tier_for_count($total);
         $licensedtier = get_config('local_educheckout_core', 'licensed_tier');
 
@@ -126,9 +123,7 @@ class count_enrolments extends \core\task\scheduled_task
             $licensedtier
         ));
 
-        // -----------------------------------------------------------------------
         // Step 3 — Tier overage and grace period logic.
-        // -----------------------------------------------------------------------
         $tiernumeric = $this->tier_to_numeric($currenttier);
         $licensednumeric = $this->tier_to_numeric($licensedtier);
         $overage = ($tiernumeric > $licensednumeric);
@@ -146,8 +141,7 @@ class count_enrolments extends \core\task\scheduled_task
                     'Upgrade required within 30 days. (Reporting will never be blocked.)'
                 ));
                 $this->send_overage_notification($currenttier, $licensedtier, $total, false);
-            }
-            else {
+            } else {
                 $elapsed = $now - $gracestart;
 
                 if ($elapsed > self::GRACE_SECONDS) {
@@ -159,8 +153,7 @@ class count_enrolments extends \core\task\scheduled_task
                         userdate($gracestart, get_string('strftimedatetimeshort', 'langconfig'))
                     ));
                     $this->send_overage_notification($currenttier, $licensedtier, $total, true);
-                }
-                else {
+                } else {
                     $remaining = (int) ceil((self::GRACE_SECONDS - $elapsed) / DAYSECS);
                     mtrace(sprintf(
                         '  NOTICE: grace period active — %d day(s) remaining.',
@@ -168,8 +161,7 @@ class count_enrolments extends \core\task\scheduled_task
                     ));
                 }
             }
-        }
-        else {
+        } else {
             // Within tier — clear any existing grace period.
             if ($gracestart !== 0) {
                 mtrace('  Tier overage resolved. Clearing grace period.');
@@ -180,22 +172,18 @@ class count_enrolments extends \core\task\scheduled_task
             $graceexpired = 0;
         }
 
-        // -----------------------------------------------------------------------
         // Step 4 — Write results to config_plugins.
-        // -----------------------------------------------------------------------
-        set_config('active_enrolment_count', $total,                          'local_educheckout_core');
-        set_config('current_tier',           $currenttier,                    'local_educheckout_core');
-        set_config('tier_overage',           (int) $overage,                  'local_educheckout_core');
-        set_config('grace_period_expired',   $graceexpired,                   'local_educheckout_core');
-        set_config('last_count_time',        $now,                            'local_educheckout_core');
-        set_config('last_count_by_pathway',  json_encode($breakdown),         'local_educheckout_core');
+        set_config('active_enrolment_count', $total, 'local_educheckout_core');
+        set_config('current_tier', $currenttier, 'local_educheckout_core');
+        set_config('tier_overage', (int) $overage, 'local_educheckout_core');
+        set_config('grace_period_expired', $graceexpired, 'local_educheckout_core');
+        set_config('last_count_time', $now, 'local_educheckout_core');
+        set_config('last_count_by_pathway', json_encode($breakdown), 'local_educheckout_core');
 
         mtrace('EduCheckout Platform: enrolment count complete.');
     }
 
-    // -----------------------------------------------------------------------
-    // Private helpers
-    // -----------------------------------------------------------------------
+    // Private helpers.
 
     /**
      * Converts a tier constant to a numeric rank for comparison.
@@ -206,8 +194,7 @@ class count_enrolments extends \core\task\scheduled_task
      * @param  string $tier One of the base_provider::TIER_* constants.
      * @return int           Numeric rank.
      */
-    private function tier_to_numeric(string $tier) : int
-    {
+    private function tier_to_numeric(string $tier): int {
         $map = [
             base_provider::TIER_COMMUNITY    => 0,
             base_provider::TIER_STARTER      => 1,
@@ -235,7 +222,7 @@ class count_enrolments extends \core\task\scheduled_task
         string $licensedtier,
         int $count,
         bool $expired
-    ) : void {
+    ): void {
         $admins = get_admins();
 
         if (empty($admins)) {

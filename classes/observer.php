@@ -1,19 +1,24 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Core enrolment event observer for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 namespace local_educheckout_core;
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Event observer for EduCheckout Platform core.
@@ -43,10 +48,7 @@ defined('MOODLE_INTERNAL') || die();
  */
 class observer
 {
-
-    // -----------------------------------------------------------------------
-    // Event handlers
-    // -----------------------------------------------------------------------
+    // Event handlers.
 
     /**
      * Handles \core\event\user_enrolment_created.
@@ -58,8 +60,7 @@ class observer
      * @param  \core\event\user_enrolment_created $event
      * @return void
      */
-    public static function enrolment_created(\core\event\user_enrolment_created $event) : void
-    {
+    public static function enrolment_created(\core\event\user_enrolment_created $event): void {
         try {
             global $DB;
 
@@ -91,7 +92,7 @@ class observer
             );
 
             $timestart = $userenrolment ? (int) $userenrolment->timestart : 0;
-            $timeend   = $userenrolment ? (int) $userenrolment->timeend   : 0;
+            $timeend   = $userenrolment ? (int) $userenrolment->timeend : 0;
             $now       = time();
 
             // Detect which pathway owns this enrolment.
@@ -101,28 +102,26 @@ class observer
                 // Re-enrolment — reactivate the existing record.
                 $DB->update_record('educheckout_core_enrolments', (object) [
                     'id'           => $existing->id,
-                    'status'       => 0, // active
+                    'status'       => 0, // Active.
                     'pathway'      => $pathway ?? $existing->pathway,
                     'timemodified' => $now,
                     'timestart'    => $timestart ?: $existing->timestart,
-                    'timeend'      => $timeend   ?: $existing->timeend,
+                    'timeend'      => $timeend ?: $existing->timeend,
                 ]);
-            }
-            else {
+            } else {
                 // New enrolment — insert fresh record.
                 $DB->insert_record('educheckout_core_enrolments', (object) [
                     'userid'       => $userid,
                     'courseid'     => $courseid,
                     'pathway'      => $pathway,
-                    'status'       => 0, // active
+                    'status'       => 0, // Active.
                     'timecreated'  => $now,
                     'timemodified' => $now,
                     'timestart'    => $timestart,
                     'timeend'      => $timeend,
                 ]);
             }
-        }
-        catch (\Throwable $e) {
+        } catch (\Throwable $e) {
             // Log but do not re-throw — must never block Moodle's enrolment.
             debugging(
                 'local_educheckout_core observer::enrolment_created failed: ' . $e->getMessage(),
@@ -140,8 +139,7 @@ class observer
      * @param  \core\event\user_enrolment_updated $event
      * @return void
      */
-    public static function enrolment_updated(\core\event\user_enrolment_updated $event) : void
-    {
+    public static function enrolment_updated(\core\event\user_enrolment_updated $event): void {
         try {
             global $DB;
 
@@ -195,8 +193,7 @@ class observer
                 'timestart'    => (int) $userenrolment->timestart,
                 'timeend'      => (int) $userenrolment->timeend,
             ]);
-        }
-        catch (\Throwable $e) {
+        } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core observer::enrolment_updated failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
@@ -215,8 +212,7 @@ class observer
      * @param  \core\event\user_enrolment_deleted $event
      * @return void
      */
-    public static function enrolment_deleted(\core\event\user_enrolment_deleted $event) : void
-    {
+    public static function enrolment_deleted(\core\event\user_enrolment_deleted $event): void {
         try {
             global $DB;
 
@@ -240,11 +236,10 @@ class observer
 
             $DB->update_record('educheckout_core_enrolments', (object) [
                 'id'           => $record->id,
-                'status'       => 2, // withdrawn
+                'status'       => 2, // Withdrawn.
                 'timemodified' => time(),
             ]);
-        }
-        catch (\Throwable $e) {
+        } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core observer::enrolment_deleted failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
@@ -252,9 +247,7 @@ class observer
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Private helpers
-    // -----------------------------------------------------------------------
+    // Private helpers.
 
     /**
      * Detects which pathway owns a given user/course enrolment.
@@ -269,8 +262,7 @@ class observer
      * @param  int         $courseid Moodle course ID.
      * @return string|null           Pathway machine name, or null if unclaimed.
      */
-    private static function detect_pathway(int $userid, int $courseid) : ?string
-    {
+    private static function detect_pathway(int $userid, int $courseid): ?string {
         $pathways = pathway_registry::get_active_pathways();
 
         foreach ($pathways as $name => $class) {
@@ -278,8 +270,7 @@ class observer
                 if ($class::owns_enrolment($userid, $courseid)) {
                     return $name;
                 }
-            }
-            catch (\Throwable $e) {
+            } catch (\Throwable $e) {
                 debugging(sprintf(
                     'local_educheckout_core: pathway "%s" threw an error in owns_enrolment(): %s',
                     $name,

@@ -1,19 +1,24 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Privacy API provider for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 namespace local_educheckout_core\privacy;
-
-defined('MOODLE_INTERNAL') || die();
 
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
@@ -40,13 +45,10 @@ use core_privacy\local\request\writer;
  */
 class provider implements
     \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\plugin\provider,
-    \core_privacy\local\request\core_userlist_provider
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider
 {
-
-    // -----------------------------------------------------------------------
     // Metadata — describes what personal data this plugin stores.
-    // -----------------------------------------------------------------------
 
     /**
      * Returns metadata describing the personal data stored by this plugin.
@@ -54,8 +56,7 @@ class provider implements
      * @param  collection $collection The metadata collection to populate.
      * @return collection             The populated collection.
      */
-    public static function get_metadata(collection $collection) : collection
-    {
+    public static function get_metadata(collection $collection): collection {
         $collection->add_database_table(
             'educheckout_core_users',
             [
@@ -79,9 +80,7 @@ class provider implements
         return $collection;
     }
 
-    // -----------------------------------------------------------------------
     // Context discovery — find contexts that contain data for a given user.
-    // -----------------------------------------------------------------------
 
     /**
      * Get the list of contexts that contain personal data for the given user.
@@ -91,8 +90,7 @@ class provider implements
      * @param  int         $userid The Moodle user ID.
      * @return contextlist         The list of contexts.
      */
-    public static function get_contexts_for_userid(int $userid) : contextlist
-    {
+    public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
 
         // All EduCheckout core data lives in the system context.
@@ -117,8 +115,7 @@ class provider implements
      *
      * @param userlist $userlist The userlist to populate.
      */
-    public static function get_users_in_context(userlist $userlist) : void
-    {
+    public static function get_users_in_context(userlist $userlist): void {
         $context = $userlist->get_context();
 
         if (!($context instanceof \context_system)) {
@@ -135,17 +132,14 @@ class provider implements
         $userlist->add_from_sql('userid', $sql, []);
     }
 
-    // -----------------------------------------------------------------------
-    // Data export
-    // -----------------------------------------------------------------------
+    // Data export.
 
     /**
      * Export personal data for the given approved contexts.
      *
      * @param approved_contextlist $contextlist The approved contexts to export.
      */
-    public static function export_user_data(approved_contextlist $contextlist) : void
-    {
+    public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
 
         $userid = $contextlist->get_user()->id;
@@ -184,17 +178,14 @@ class provider implements
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Data deletion
-    // -----------------------------------------------------------------------
+    // Data deletion.
 
     /**
      * Delete all personal data for all users in the given context.
      *
      * @param \context $context The context to delete data for.
      */
-    public static function delete_data_for_all_users_in_context(\context $context) : void
-    {
+    public static function delete_data_for_all_users_in_context(\context $context): void {
         global $DB;
 
         if (!($context instanceof \context_system)) {
@@ -212,8 +203,7 @@ class provider implements
      *
      * @param approved_contextlist $contextlist The approved contexts and user.
      */
-    public static function delete_data_for_user(approved_contextlist $contextlist) : void
-    {
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
         global $DB;
 
         $userid = $contextlist->get_user()->id;
@@ -223,10 +213,10 @@ class provider implements
                 continue;
             }
 
-            $DB->delete_records('educheckout_core_users',       ['userid' => $userid]);
-            $DB->delete_records('educheckout_core_payments',    ['userid' => $userid]);
-            $DB->delete_records('educheckout_core_certificates',['userid' => $userid]);
-            $DB->delete_records('educheckout_core_enrolments',  ['userid' => $userid]);
+            $DB->delete_records('educheckout_core_users', ['userid' => $userid]);
+            $DB->delete_records('educheckout_core_payments', ['userid' => $userid]);
+            $DB->delete_records('educheckout_core_certificates', ['userid' => $userid]);
+            $DB->delete_records('educheckout_core_enrolments', ['userid' => $userid]);
         }
     }
 
@@ -235,8 +225,7 @@ class provider implements
      *
      * @param approved_userlist $userlist The approved userlist.
      */
-    public static function delete_data_for_users(approved_userlist $userlist) : void
-    {
+    public static function delete_data_for_users(approved_userlist $userlist): void {
         global $DB;
 
         $context = $userlist->get_context();
@@ -251,11 +240,11 @@ class provider implements
             return;
         }
 
-        list($insql, $inparams) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
 
-        $DB->delete_records_select('educheckout_core_users',        "userid $insql", $inparams);
-        $DB->delete_records_select('educheckout_core_payments',     "userid $insql", $inparams);
+        $DB->delete_records_select('educheckout_core_users', "userid $insql", $inparams);
+        $DB->delete_records_select('educheckout_core_payments', "userid $insql", $inparams);
         $DB->delete_records_select('educheckout_core_certificates', "userid $insql", $inparams);
-        $DB->delete_records_select('educheckout_core_enrolments',   "userid $insql", $inparams);
+        $DB->delete_records_select('educheckout_core_enrolments', "userid $insql", $inparams);
     }
 }
