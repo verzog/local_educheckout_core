@@ -59,7 +59,7 @@ These GPL plugins are **not part of this repository** and must not be modified o
 |---|---|
 | Moodle | 5.0 (`2025041400`) |
 | PHP | 8.2 |
-| Database | MySQL 8.0 / MariaDB 10.6 / PostgreSQL 13 |
+| Database | MySQL 8.4 / MariaDB 10.11.0 / PostgreSQL 14 |
 
 ---
 
