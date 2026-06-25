@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <XMLDB PATH="local/educheckout_core/db" VERSION="20250101" COMMENT="EduCheckout Platform core schema.
-    Tables are prefixed mdl_educheckout_core_* per project naming conventions.
+    Tables are prefixed mdl_local_educheckout_core_* per project naming conventions.
     Add tables here in priority order: users → enrolments → payments → certificates.
     Run db/upgrade.php savepoints whenever this file changes."
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -10,13 +10,13 @@
 
     <!--
     =========================================================================
-    educheckout_core_users
+    local_educheckout_core_users
     =========================================================================
     Extends the standard Moodle user with EduCheckout identity fields.
     One row per Moodle user who has interacted with EduCheckout Platform.
     =========================================================================
     -->
-    <TABLE NAME="educheckout_core_users" COMMENT="EduCheckout Platform extended user identity.">
+    <TABLE NAME="local_educheckout_core_users" COMMENT="EduCheckout Platform extended user identity.">
       <FIELDS>
         <FIELD NAME="id"          TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"
                                   COMMENT="Surrogate primary key."/>
@@ -42,13 +42,13 @@
 
     <!--
     =========================================================================
-    educheckout_core_enrolments
+    local_educheckout_core_enrolments
     =========================================================================
     Generic enrolment framework record. Pathway-specific fields live in
     each pathway plugin's own tables; this table owns the shared envelope.
     =========================================================================
     -->
-    <TABLE NAME="educheckout_core_enrolments" COMMENT="EduCheckout Platform enrolment envelope.">
+    <TABLE NAME="local_educheckout_core_enrolments" COMMENT="EduCheckout Platform enrolment envelope.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"
                                    COMMENT="Surrogate primary key."/>
@@ -81,12 +81,12 @@
 
     <!--
     =========================================================================
-    educheckout_core_payments
+    local_educheckout_core_payments
     =========================================================================
     Stripe Connect transaction ledger. One row per payment attempt.
     =========================================================================
     -->
-    <TABLE NAME="educheckout_core_payments" COMMENT="EduCheckout Platform Stripe payment ledger.">
+    <TABLE NAME="local_educheckout_core_payments" COMMENT="EduCheckout Platform Stripe payment ledger.">
       <FIELDS>
         <FIELD NAME="id"                TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"            TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
@@ -119,12 +119,12 @@
 
     <!--
     =========================================================================
-    educheckout_core_certificates
+    local_educheckout_core_certificates
     =========================================================================
     Certificate issuance log. Template content stored separately.
     =========================================================================
     -->
-    <TABLE NAME="educheckout_core_certificates" COMMENT="EduCheckout Platform certificate issuance log.">
+    <TABLE NAME="local_educheckout_core_certificates" COMMENT="EduCheckout Platform certificate issuance log.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"       TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"

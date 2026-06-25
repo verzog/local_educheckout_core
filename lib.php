@@ -1,40 +1,41 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
 
-defined('MOODLE_INTERNAL') || die();
+/**
+ * Public callbacks and helper functions for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
-// ---------------------------------------------------------------------------
-// lib.php — Moodle plugin callback functions for local_educheckout_core.
+// Moodle plugin callback functions for local_educheckout_core (lib.php).
 //
 // In Moodle 5.0, local_ plugins use lib.php for two categories of content:
 //
-//   1. Framework callbacks that Moodle calls by convention via
-//      get_plugins_with_function() — these cannot live in classes/ because
-//      Moodle discovers them by function name, not by class autoload.
+// 1. Framework callbacks that Moodle calls by convention via
+// get_plugins_with_function() — these cannot live in classes/ because
+// Moodle discovers them by function name, not by class autoload.
 //
-//   2. Any global helper functions needed across the plugin before the
-//      autoloader is available.
+// 2. Any global helper functions needed across the plugin before the
+// autoloader is available.
 //
 // What is NOT here (by design):
-//   - No direct function calls to GPL storefront plugins. Integration is
-//     handled entirely via event observers (db/events.php + classes/observer.php).
-//   - No custom navigation code. Admin navigation uses $ADMIN->add() in
-//     settings.php exclusively.
-//   - No business logic. All logic lives in classes/ and is autoloaded.
-// ---------------------------------------------------------------------------
+// - No direct function calls to GPL storefront plugins. Integration is
+// handled entirely via event observers (db/events.php + classes/observer.php).
+// - No custom navigation code. Admin navigation uses $ADMIN->add() in
+// settings.php exclusively.
+// - No business logic. All logic lives in classes/ and is autoloaded.
 
-
-// ---------------------------------------------------------------------------
 // Moodle navigation callbacks
 //
 // extend_navigation_course() and extend_navigation_user() are called by
@@ -44,7 +45,6 @@ defined('MOODLE_INTERNAL') || die();
 //
 // These functions must exist (even empty) to prevent PHP warnings if
 // Moodle calls them via get_plugins_with_function().
-// ---------------------------------------------------------------------------
 
 /**
  * Extend the course navigation — no action required for this plugin.
@@ -58,7 +58,7 @@ function local_educheckout_core_extend_navigation_course(
     \navigation_node $navigation,
     \stdClass $course,
     \context_course $context
-) : void {
+): void {
     // Intentionally empty.
     // EduCheckout Platform has no course-level navigation items.
 }
@@ -79,13 +79,11 @@ function local_educheckout_core_extend_navigation_user(
     \context_user $usercontext,
     \stdClass $course,
     \context_course $coursecontext
-) : void {
+): void {
     // Intentionally empty.
     // EduCheckout Platform has no user-level navigation items.
 }
 
-
-// ---------------------------------------------------------------------------
 // After-config hook
 //
 // local_educheckout_core_after_config() is called by Moodle after config.php
@@ -94,22 +92,18 @@ function local_educheckout_core_extend_navigation_user(
 //
 // Current use: none. Reserved for future licence heartbeat checks that need
 // to run early in the request lifecycle before the page is rendered.
-// ---------------------------------------------------------------------------
 
 /**
  * Called after Moodle's config.php is loaded, on every page request.
  *
  * @return void
  */
-function local_educheckout_core_after_config() : void
-{
+function local_educheckout_core_after_config(): void {
     // Intentionally empty for now.
     // Future: lightweight licence validity check (max once per hour via
     // cache, never on every request).
 }
 
-
-// ---------------------------------------------------------------------------
 // Enrolment sync helper (GPL storefront integration)
 //
 // When the GPL storefront plugin (enrol_educheckout) completes a purchase,
@@ -125,7 +119,6 @@ function local_educheckout_core_after_config() : void
 // IMPORTANT: This function deliberately contains NO direct references to
 // GPL plugin classes, functions, or database tables. The GPL plugin passes
 // data in; this function only writes to platform tables.
-// ---------------------------------------------------------------------------
 
 /**
  * Syncs a single enrolment state from an external source into the platform.
@@ -146,7 +139,7 @@ function local_educheckout_core_sync_enrolment(
     int $courseid,
     int $status,
     string $source = ''
-) : bool {
+): bool {
     global $DB;
 
     if ($userid <= 0 || $courseid <= 1) {
@@ -156,23 +149,22 @@ function local_educheckout_core_sync_enrolment(
     try {
         $now    = time();
         $record = $DB->get_record(
-            'educheckout_core_enrolments',
+            'local_educheckout_core_enrolments',
             ['userid' => $userid, 'courseid' => $courseid],
             '*',
             IGNORE_MISSING
         );
 
         if ($record) {
-            $DB->update_record('educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckout_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => $status,
                 'timemodified' => $now,
             ]);
-        }
-        else {
+        } else {
             // No existing record — create one. Pathway detection will be
             // attempted on the next nightly task run.
-            $DB->insert_record('educheckout_core_enrolments', (object) [
+            $DB->insert_record('local_educheckout_core_enrolments', (object) [
                 'userid'       => $userid,
                 'courseid'     => $courseid,
                 'pathway'      => null,
@@ -195,8 +187,7 @@ function local_educheckout_core_sync_enrolment(
         }
 
         return true;
-    }
-    catch (\Throwable $e) {
+    } catch (\Throwable $e) {
         debugging(
             'local_educheckout_core_sync_enrolment failed: ' . $e->getMessage(),
             DEBUG_DEVELOPER
@@ -205,14 +196,11 @@ function local_educheckout_core_sync_enrolment(
     }
 }
 
-
-// ---------------------------------------------------------------------------
 // Certificate verification helper
 //
 // Provides a public-facing URL verification entrypoint. Called by
 // templates and external pages to validate a certificate code without
 // requiring an authenticated session.
-// ---------------------------------------------------------------------------
 
 /**
  * Verifies a certificate verification code and returns the record if valid.
@@ -223,8 +211,7 @@ function local_educheckout_core_sync_enrolment(
  * @param  string        $code The verification code from the certificate.
  * @return \stdClass|null      Certificate record, or null if invalid/expired.
  */
-function local_educheckout_core_verify_certificate(string $code) : ?\stdClass
-{
+function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
     global $DB;
 
     if (empty($code)) {
@@ -232,7 +219,7 @@ function local_educheckout_core_verify_certificate(string $code) : ?\stdClass
     }
 
     $record = $DB->get_record(
-        'educheckout_core_certificates',
+        'local_educheckout_core_certificates',
         ['code' => $code],
         '*',
         IGNORE_MISSING

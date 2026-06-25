@@ -1,19 +1,25 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Scheduled task definitions for the EduCheckout Platform core plugin.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 defined('MOODLE_INTERNAL') || die();
 
-// ---------------------------------------------------------------------------
 // Scheduled task definitions for local_educheckout_core.
 //
 // count_enrolments runs nightly at 02:00 Australia/Sydney time.
@@ -23,7 +29,6 @@ defined('MOODLE_INTERNAL') || die();
 //
 // Choosing 02:00 avoids overlap with Moodle's own nightly tasks
 // (grade aggregation, message queue) which typically run at 00:00.
-// ---------------------------------------------------------------------------
 
 $tasks = [
     [

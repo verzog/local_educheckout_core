@@ -1,19 +1,24 @@
 <?php
-// This file is part of EduCheckout Platform — https://educheckout.com
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// EduCheckout Platform is proprietary software. Unauthorised copying,
-// modification, distribution, or use of this software, via any medium,
-// is strictly prohibited unless explicitly authorised in writing by
-// Vernon Spain.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
-// @package    local_educheckout_core
-// @copyright  2025 Vernon Spain (https://educheckout.com)
-// @author     Vernon Spain <hello@educheckout.com>
-// @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Abstract base provider contract for EduCheckout Platform pathways.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
 
 namespace local_educheckout_core;
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Abstract base provider for EduCheckout Platform pathways.
@@ -46,12 +51,9 @@ defined('MOODLE_INTERNAL') || die();
  */
 abstract class base_provider
 {
-
-    // -----------------------------------------------------------------------
     // Tier constants — shared across all pathways.
     // Thresholds are checked against the aggregated active enrolment count
     // stored in config_plugins by the nightly scheduled task.
-    // -----------------------------------------------------------------------
 
     /** Community tier: 0–100 active enrolments. Core only — no pathway yet. */
     const TIER_COMMUNITY    = 'community';
@@ -74,9 +76,7 @@ abstract class base_provider
     /** Enrolment threshold: professional → enterprise. */
     const THRESHOLD_ENTERPRISE   = 2501;
 
-    // -----------------------------------------------------------------------
     // Identity — must be overridden by each pathway.
-    // -----------------------------------------------------------------------
 
     /**
      * Returns the machine-readable pathway identifier.
@@ -88,7 +88,7 @@ abstract class base_provider
      *
      * @return string Lowercase alphanumeric identifier, no spaces.
      */
-    abstract public static function get_name() : string;
+    abstract public static function get_name(): string;
 
     /**
      * Returns the Frankenstyle component name of the pathway plugin.
@@ -97,7 +97,7 @@ abstract class base_provider
      *
      * @return string Frankenstyle plugin name.
      */
-    abstract public static function get_component() : string;
+    abstract public static function get_component(): string;
 
     /**
      * Returns the human-readable label for this pathway.
@@ -107,7 +107,7 @@ abstract class base_provider
      *
      * @return string Human-readable label, e.g. 'VET pathway'.
      */
-    abstract public static function get_label() : string;
+    abstract public static function get_label(): string;
 
     /**
      * Returns a short description of what this pathway provides.
@@ -116,11 +116,9 @@ abstract class base_provider
      *
      * @return string One or two sentences, plain text, AU/UK English.
      */
-    abstract public static function get_description() : string;
+    abstract public static function get_description(): string;
 
-    // -----------------------------------------------------------------------
-    // Installation and licensing
-    // -----------------------------------------------------------------------
+    // Installation and licensing.
 
     /**
      * Returns true if the pathway plugin is currently installed on this site.
@@ -130,8 +128,7 @@ abstract class base_provider
      *
      * @return bool True if installed and not missing.
      */
-    public static function is_installed() : bool
-    {
+    public static function is_installed(): bool {
         $pluginmanager = \core_plugin_manager::instance();
         $info = $pluginmanager->get_plugin_info(static::get_component());
         return ($info !== null && !$info->is_missing_from_disk());
@@ -146,17 +143,14 @@ abstract class base_provider
      *
      * @return bool True if licensed.
      */
-    public static function is_licensed() : bool
-    {
+    public static function is_licensed(): bool {
         // Licence token stored by the core licensing system during activation.
-        // Format: local_educheckout_core/licence_{pathway_name}
+        // Format: local_educheckout_core/licence_{pathway_name}.
         $token = get_config('local_educheckout_core', 'licence_' . static::get_name());
         return !empty($token);
     }
 
-    // -----------------------------------------------------------------------
     // Enrolment counting — used by the nightly tier task.
-    // -----------------------------------------------------------------------
 
     /**
      * Returns the number of active enrolments owned by this pathway.
@@ -170,11 +164,9 @@ abstract class base_provider
      *
      * @return int Count of active enrolments for this pathway.
      */
-    abstract public static function count_active_enrolments() : int;
+    abstract public static function count_active_enrolments(): int;
 
-    // -----------------------------------------------------------------------
     // Enrolment ownership — called by the observer at enrolment time.
-    // -----------------------------------------------------------------------
 
     /**
      * Returns true if this pathway considers itself the owner of a given
@@ -203,11 +195,9 @@ abstract class base_provider
      * @param  int  $courseid Moodle course ID being enrolled in.
      * @return bool           True if this pathway claims ownership.
      */
-    abstract public static function owns_enrolment(int $userid, int $courseid) : bool;
+    abstract public static function owns_enrolment(int $userid, int $courseid): bool;
 
-    // -----------------------------------------------------------------------
     // Admin navigation — called by settings.php of each pathway plugin.
-    // -----------------------------------------------------------------------
 
     /**
      * Registers this pathway's admin sub-category and pages under the
@@ -224,11 +214,9 @@ abstract class base_provider
      * @param \admin_root $admin The Moodle admin root object ($ADMIN).
      * @return void
      */
-    abstract public static function register_admin_pages(\admin_root $admin) : void;
+    abstract public static function register_admin_pages(\admin_root $admin): void;
 
-    // -----------------------------------------------------------------------
     // Dashboard integration — called by block_educheckout_dashboard.
-    // -----------------------------------------------------------------------
 
     /**
      * Returns summary data for display on the EduCheckout Platform dashboard.
@@ -247,11 +235,9 @@ abstract class base_provider
      *
      * @return array Dashboard summary data for this pathway.
      */
-    abstract public static function get_dashboard_summary() : array;
+    abstract public static function get_dashboard_summary(): array;
 
-    // -----------------------------------------------------------------------
     // Tier helpers — concrete, shared across all pathways.
-    // -----------------------------------------------------------------------
 
     /**
      * Returns the tier label for a given enrolment count.
@@ -262,8 +248,7 @@ abstract class base_provider
      * @param  int    $count Active enrolment count.
      * @return string One of the TIER_* constant values.
      */
-    public static function get_tier_for_count(int $count) : string
-    {
+    public static function get_tier_for_count(int $count): string {
         if ($count >= self::THRESHOLD_ENTERPRISE) {
             return self::TIER_ENTERPRISE;
         }
@@ -285,13 +270,12 @@ abstract class base_provider
      * @param  string $tier One of the TIER_* constants.
      * @return string        Localised label from lang/en strings.
      */
-    public static function get_tier_label(string $tier) : string
-    {
+    public static function get_tier_label(string $tier): string {
         $map = [
-            self::TIER_COMMUNITY    => get_string('enrolment_tier_community',    'local_educheckout_core'),
-            self::TIER_STARTER      => get_string('enrolment_tier_starter',      'local_educheckout_core'),
+            self::TIER_COMMUNITY    => get_string('enrolment_tier_community', 'local_educheckout_core'),
+            self::TIER_STARTER      => get_string('enrolment_tier_starter', 'local_educheckout_core'),
             self::TIER_PROFESSIONAL => get_string('enrolment_tier_professional', 'local_educheckout_core'),
-            self::TIER_ENTERPRISE   => get_string('enrolment_tier_enterprise',   'local_educheckout_core'),
+            self::TIER_ENTERPRISE   => get_string('enrolment_tier_enterprise', 'local_educheckout_core'),
         ];
 
         return $map[$tier] ?? $tier;
