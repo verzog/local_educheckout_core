@@ -34,10 +34,10 @@ use core_privacy\local\request\writer;
  * Australian Privacy Principles (APP) and GDPR.
  *
  * Tables in scope:
- *   - mdl_educheckout_core_users     (extended identity fields)
- *   - mdl_educheckout_core_enrolments (enrolment envelope records)
- *   - mdl_educheckout_core_payments   (Stripe transaction ledger)
- *   - mdl_educheckout_core_certificates (certificate issuance log)
+ *   - mdl_local_educheckout_core_users     (extended identity fields)
+ *   - mdl_local_educheckout_core_enrolments (enrolment envelope records)
+ *   - mdl_local_educheckout_core_payments   (Stripe transaction ledger)
+ *   - mdl_local_educheckout_core_certificates (certificate issuance log)
  *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
@@ -58,7 +58,7 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table(
-            'educheckout_core_users',
+            'local_educheckout_core_users',
             [
                 'userid'       => 'privacy:metadata:educheckout_core_users:userid',
                 'timecreated'  => 'privacy:metadata:educheckout_core_users:created',
@@ -68,7 +68,7 @@ class provider implements
         );
 
         $collection->add_database_table(
-            'educheckout_core_payments',
+            'local_educheckout_core_payments',
             [
                 'userid'      => 'privacy:metadata:educheckout_core_payments:userid',
                 'amount'      => 'privacy:metadata:educheckout_core_payments:amount',
@@ -150,7 +150,7 @@ class provider implements
             }
 
             // Export extended user record.
-            $records = $DB->get_records('educheckout_core_users', ['userid' => $userid]);
+            $records = $DB->get_records('local_educheckout_core_users', ['userid' => $userid]);
             if ($records) {
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'User identity'],
@@ -159,7 +159,7 @@ class provider implements
             }
 
             // Export payment records.
-            $payments = $DB->get_records('educheckout_core_payments', ['userid' => $userid]);
+            $payments = $DB->get_records('local_educheckout_core_payments', ['userid' => $userid]);
             if ($payments) {
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'Payments'],
@@ -168,7 +168,7 @@ class provider implements
             }
 
             // Export certificate records.
-            $certs = $DB->get_records('educheckout_core_certificates', ['userid' => $userid]);
+            $certs = $DB->get_records('local_educheckout_core_certificates', ['userid' => $userid]);
             if ($certs) {
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'Certificates'],
@@ -192,10 +192,10 @@ class provider implements
             return;
         }
 
-        $DB->delete_records('educheckout_core_users');
-        $DB->delete_records('educheckout_core_payments');
-        $DB->delete_records('educheckout_core_certificates');
-        $DB->delete_records('educheckout_core_enrolments');
+        $DB->delete_records('local_educheckout_core_users');
+        $DB->delete_records('local_educheckout_core_payments');
+        $DB->delete_records('local_educheckout_core_certificates');
+        $DB->delete_records('local_educheckout_core_enrolments');
     }
 
     /**
@@ -213,10 +213,10 @@ class provider implements
                 continue;
             }
 
-            $DB->delete_records('educheckout_core_users', ['userid' => $userid]);
-            $DB->delete_records('educheckout_core_payments', ['userid' => $userid]);
-            $DB->delete_records('educheckout_core_certificates', ['userid' => $userid]);
-            $DB->delete_records('educheckout_core_enrolments', ['userid' => $userid]);
+            $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
+            $DB->delete_records('local_educheckout_core_payments', ['userid' => $userid]);
+            $DB->delete_records('local_educheckout_core_certificates', ['userid' => $userid]);
+            $DB->delete_records('local_educheckout_core_enrolments', ['userid' => $userid]);
         }
     }
 
@@ -242,9 +242,9 @@ class provider implements
 
         [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
 
-        $DB->delete_records_select('educheckout_core_users', "userid $insql", $inparams);
-        $DB->delete_records_select('educheckout_core_payments', "userid $insql", $inparams);
-        $DB->delete_records_select('educheckout_core_certificates', "userid $insql", $inparams);
-        $DB->delete_records_select('educheckout_core_enrolments', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckout_core_payments', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckout_core_certificates', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckout_core_enrolments', "userid $insql", $inparams);
     }
 }

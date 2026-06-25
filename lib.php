@@ -149,14 +149,14 @@ function local_educheckout_core_sync_enrolment(
     try {
         $now    = time();
         $record = $DB->get_record(
-            'educheckout_core_enrolments',
+            'local_educheckout_core_enrolments',
             ['userid' => $userid, 'courseid' => $courseid],
             '*',
             IGNORE_MISSING
         );
 
         if ($record) {
-            $DB->update_record('educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckout_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => $status,
                 'timemodified' => $now,
@@ -164,7 +164,7 @@ function local_educheckout_core_sync_enrolment(
         } else {
             // No existing record — create one. Pathway detection will be
             // attempted on the next nightly task run.
-            $DB->insert_record('educheckout_core_enrolments', (object) [
+            $DB->insert_record('local_educheckout_core_enrolments', (object) [
                 'userid'       => $userid,
                 'courseid'     => $courseid,
                 'pathway'      => null,
@@ -219,7 +219,7 @@ function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
     }
 
     $record = $DB->get_record(
-        'educheckout_core_certificates',
+        'local_educheckout_core_certificates',
         ['code' => $code],
         '*',
         IGNORE_MISSING

@@ -24,7 +24,7 @@ namespace local_educheckout_core;
  * Event observer for EduCheckout Platform core.
  *
  * Listens to Moodle's core enrolment events and keeps
- * mdl_educheckout_core_enrolments in sync with mdl_user_enrolments.
+ * mdl_local_educheckout_core_enrolments in sync with mdl_user_enrolments.
  *
  * Design principles:
  *   - Observe CORE events only — no direct calls to GPL storefront plugins.
@@ -77,7 +77,7 @@ class observer
             // This can happen if a learner is re-enrolled after withdrawal —
             // in that case, update the existing record instead.
             $existing = $DB->get_record(
-                'educheckout_core_enrolments',
+                'local_educheckout_core_enrolments',
                 ['userid' => $userid, 'courseid' => $courseid],
                 '*',
                 IGNORE_MISSING
@@ -100,7 +100,7 @@ class observer
 
             if ($existing) {
                 // Re-enrolment — reactivate the existing record.
-                $DB->update_record('educheckout_core_enrolments', (object) [
+                $DB->update_record('local_educheckout_core_enrolments', (object) [
                     'id'           => $existing->id,
                     'status'       => 0, // Active.
                     'pathway'      => $pathway ?? $existing->pathway,
@@ -110,7 +110,7 @@ class observer
                 ]);
             } else {
                 // New enrolment — insert fresh record.
-                $DB->insert_record('educheckout_core_enrolments', (object) [
+                $DB->insert_record('local_educheckout_core_enrolments', (object) [
                     'userid'       => $userid,
                     'courseid'     => $courseid,
                     'pathway'      => $pathway,
@@ -151,7 +151,7 @@ class observer
             }
 
             $record = $DB->get_record(
-                'educheckout_core_enrolments',
+                'local_educheckout_core_enrolments',
                 ['userid' => $userid, 'courseid' => $courseid],
                 '*',
                 IGNORE_MISSING
@@ -186,7 +186,7 @@ class observer
             // Platform also uses 2=withdrawn (written on deletion, not here).
             $platformstatus = (int) $userenrolment->status === 0 ? 0 : 1;
 
-            $DB->update_record('educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckout_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => $platformstatus,
                 'timemodified' => time(),
@@ -224,7 +224,7 @@ class observer
             }
 
             $record = $DB->get_record(
-                'educheckout_core_enrolments',
+                'local_educheckout_core_enrolments',
                 ['userid' => $userid, 'courseid' => $courseid],
                 'id',
                 IGNORE_MISSING
@@ -234,7 +234,7 @@ class observer
                 return;
             }
 
-            $DB->update_record('educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckout_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => 2, // Withdrawn.
                 'timemodified' => time(),
