@@ -98,7 +98,7 @@ class provider implements
                   FROM {context} ctx
                  WHERE ctx.contextlevel = :contextlevel
                    AND EXISTS (
-                       SELECT 1 FROM {educheckout_core_users} ecu
+                       SELECT 1 FROM {local_educheckout_core_users} ecu
                         WHERE ecu.userid = :userid
                    )";
 
@@ -122,13 +122,16 @@ class provider implements
             return;
         }
 
-        $sql = "SELECT userid FROM {educheckout_core_users}";
+        $sql = "SELECT userid FROM {local_educheckout_core_users}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT userid FROM {educheckout_core_payments}";
+        $sql = "SELECT userid FROM {local_educheckout_core_enrolments}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT userid FROM {educheckout_core_certificates}";
+        $sql = "SELECT userid FROM {local_educheckout_core_payments}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT userid FROM {local_educheckout_core_certificates}";
         $userlist->add_from_sql('userid', $sql, []);
     }
 
