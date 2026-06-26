@@ -98,6 +98,10 @@ class observer
             // Detect which pathway owns this enrolment.
             $pathway = self::detect_pathway($userid, $courseid);
 
+            // Ensure the user has an EduCheckout identity record. First touch
+            // records the originating pathway; later enrolments never overwrite it.
+            user_manager::ensure_record($userid, $pathway);
+
             if ($existing) {
                 // Re-enrolment — reactivate the existing record.
                 $DB->update_record('local_educheckout_core_enrolments', (object) [
