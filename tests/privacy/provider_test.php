@@ -1,0 +1,333 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Unit tests for the EduCheckout Platform privacy provider.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\privacy;
+
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\userlist;
+
+/**
+ * Tests for the privacy provider.
+ *
+ * Exercises every table named in the discovery and deletion SQL. Because the
+ * queries name the database tables directly, a wrong table name surfaces here
+ * as a dml_exception — these tests guard against that class of regression.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ * @covers     \local_educheckout_core\privacy\provider
+ */
+final class provider_test extends \advanced_testcase {
+    /**
+     * get_metadata() describes the personal data the plugin stores.
+     *
+     * @return void
+     */
+    public function test_get_metadata(): void {
+        $collection = new collection('local_educheckout_core');
+        $result     = provider::get_metadata($collection);
+
+        $this->assertSame($collection, $result);
+
+        $tables = [];
+        foreach ($result->get_collection() as $item) {
+            $tables[] = $item->get_name();
+        }
+
+        // The provider documents the users and payments tables. Coverage of
+        // the enrolments and certificates tables is a separate, deferred PR.
+        $this->assertContains('local_educheckout_core_users', $tables);
+        $this->assertContains('local_educheckout_core_payments', $tables);
+    }
+
+    /**
+     * get_contexts_for_userid() returns the system context only for users with data.
+     *
+     * @return void
+     */
+    public function test_get_contexts_for_userid(): void {
+        $this->resetAfterTest();
+
+        // Seed each backing table for a different user — discovery must find
+        // all of them, not only users with an identity (users-table) row.
+        $viausers   = $this->getDataGenerator()->create_user();
+        $viaenrol   = $this->getDataGenerator()->create_user();
+        $viapayment = $this->getDataGenerator()->create_user();
+        $viacert    = $this->getDataGenerator()->create_user();
+        $nodata     = $this->getDataGenerator()->create_user();
+
+        $this->seed_users_row($viausers->id);
+        $this->seed_enrolments_row($viaenrol->id);
+        $this->seed_payments_row($viapayment->id);
+        $this->seed_certificates_row($viacert->id);
+
+        $systemcontextid = \context_system::instance()->id;
+
+        foreach ([$viausers, $viaenrol, $viapayment, $viacert] as $user) {
+            $this->assertEqualsCanonicalizing(
+                [$systemcontextid],
+                provider::get_contexts_for_userid($user->id)->get_contextids()
+            );
+        }
+
+        // A user with no plugin data resolves to no contexts.
+        $this->assertEmpty(provider::get_contexts_for_userid($nodata->id)->get_contextids());
+    }
+
+    /**
+     * get_users_in_context() finds users across all four backing tables.
+     *
+     * @return void
+     */
+    public function test_get_users_in_context_spans_all_tables(): void {
+        $this->resetAfterTest();
+
+        $useronly = $this->getDataGenerator()->create_user();
+        $enrolled = $this->getDataGenerator()->create_user();
+        $payer    = $this->getDataGenerator()->create_user();
+        $awarded  = $this->getDataGenerator()->create_user();
+
+        $this->seed_users_row($useronly->id);
+        $this->seed_enrolments_row($enrolled->id);
+        $this->seed_payments_row($payer->id);
+        $this->seed_certificates_row($awarded->id);
+
+        $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+
+        $this->assertEqualsCanonicalizing(
+            [$useronly->id, $enrolled->id, $payer->id, $awarded->id],
+            $userlist->get_userids()
+        );
+    }
+
+    /**
+     * get_users_in_context() ignores contexts other than the system context.
+     *
+     * @return void
+     */
+    public function test_get_users_in_context_ignores_non_system_context(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+        $this->seed_users_row($user->id);
+
+        $userlist = new userlist(\context_course::instance($course->id), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+
+        $this->assertEmpty($userlist->get_userids());
+    }
+
+    /**
+     * delete_data_for_all_users_in_context() clears every backing table.
+     *
+     * @return void
+     */
+    public function test_delete_data_for_all_users_in_context(): void {
+        $this->resetAfterTest();
+
+        $user = $this->getDataGenerator()->create_user();
+        $this->seed_all_tables($user->id);
+
+        provider::delete_data_for_all_users_in_context(\context_system::instance());
+
+        $this->assert_no_rows($user->id);
+    }
+
+    /**
+     * delete_data_for_user() removes only the target user's rows.
+     *
+     * @return void
+     */
+    public function test_delete_data_for_user(): void {
+        $this->resetAfterTest();
+
+        $target   = $this->getDataGenerator()->create_user();
+        $retained = $this->getDataGenerator()->create_user();
+        $this->seed_all_tables($target->id);
+        $this->seed_all_tables($retained->id);
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($target->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        $this->assert_no_rows($target->id);
+        $this->assert_all_rows_present($retained->id);
+    }
+
+    /**
+     * delete_data_for_users() removes only the approved users' rows.
+     *
+     * @return void
+     */
+    public function test_delete_data_for_users(): void {
+        $this->resetAfterTest();
+
+        $deleted1 = $this->getDataGenerator()->create_user();
+        $deleted2 = $this->getDataGenerator()->create_user();
+        $retained = $this->getDataGenerator()->create_user();
+        $this->seed_all_tables($deleted1->id);
+        $this->seed_all_tables($deleted2->id);
+        $this->seed_all_tables($retained->id);
+
+        $approved = new approved_userlist(
+            \context_system::instance(),
+            'local_educheckout_core',
+            [$deleted1->id, $deleted2->id]
+        );
+        provider::delete_data_for_users($approved);
+
+        $this->assert_no_rows($deleted1->id);
+        $this->assert_no_rows($deleted2->id);
+        $this->assert_all_rows_present($retained->id);
+    }
+
+    /**
+     * Inserts a row into the extended user identity table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function seed_users_row(int $userid): void {
+        global $DB;
+
+        $now = time();
+        $DB->insert_record('local_educheckout_core_users', (object) [
+            'userid'       => $userid,
+            'pathway'      => null,
+            'timecreated'  => $now,
+            'timemodified' => $now,
+        ]);
+    }
+
+    /**
+     * Inserts a row into the enrolment envelope table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function seed_enrolments_row(int $userid): void {
+        global $DB;
+
+        $now = time();
+        $DB->insert_record('local_educheckout_core_enrolments', (object) [
+            'userid'       => $userid,
+            'courseid'     => 0,
+            'pathway'      => null,
+            'status'       => 0,
+            'timecreated'  => $now,
+            'timemodified' => $now,
+        ]);
+    }
+
+    /**
+     * Inserts a row into the payment ledger table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function seed_payments_row(int $userid): void {
+        global $DB;
+
+        $now = time();
+        $DB->insert_record('local_educheckout_core_payments', (object) [
+            'userid'            => $userid,
+            'stripe_payment_id' => 'pi_test_' . $userid,
+            'amount'            => 49.95,
+            'gst'               => 4.54,
+            'currency'          => 'AUD',
+            'status'            => 'paid',
+            'pathway'           => null,
+            'timecreated'       => $now,
+            'timemodified'      => $now,
+        ]);
+    }
+
+    /**
+     * Inserts a row into the certificate issuance table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function seed_certificates_row(int $userid): void {
+        global $DB;
+
+        $now = time();
+        $DB->insert_record('local_educheckout_core_certificates', (object) [
+            'userid'      => $userid,
+            'courseid'    => null,
+            'pathway'     => null,
+            'templateid'  => null,
+            'code'        => 'CERT-' . $userid,
+            'timecreated' => $now,
+            'timeexpiry'  => null,
+        ]);
+    }
+
+    /**
+     * Seeds one row for the user in every backing table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function seed_all_tables(int $userid): void {
+        $this->seed_users_row($userid);
+        $this->seed_enrolments_row($userid);
+        $this->seed_payments_row($userid);
+        $this->seed_certificates_row($userid);
+    }
+
+    /**
+     * Asserts the user has no rows left in any backing table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function assert_no_rows(int $userid): void {
+        global $DB;
+
+        $this->assertFalse($DB->record_exists('local_educheckout_core_users', ['userid' => $userid]));
+        $this->assertFalse($DB->record_exists('local_educheckout_core_enrolments', ['userid' => $userid]));
+        $this->assertFalse($DB->record_exists('local_educheckout_core_payments', ['userid' => $userid]));
+        $this->assertFalse($DB->record_exists('local_educheckout_core_certificates', ['userid' => $userid]));
+    }
+
+    /**
+     * Asserts the user still has a row in every backing table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function assert_all_rows_present(int $userid): void {
+        global $DB;
+
+        $this->assertTrue($DB->record_exists('local_educheckout_core_users', ['userid' => $userid]));
+        $this->assertTrue($DB->record_exists('local_educheckout_core_enrolments', ['userid' => $userid]));
+        $this->assertTrue($DB->record_exists('local_educheckout_core_payments', ['userid' => $userid]));
+        $this->assertTrue($DB->record_exists('local_educheckout_core_certificates', ['userid' => $userid]));
+    }
+}
