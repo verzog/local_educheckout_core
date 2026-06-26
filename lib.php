@@ -84,25 +84,11 @@ function local_educheckout_core_extend_navigation_user(
     // EduCheckout Platform has no user-level navigation items.
 }
 
-// After-config hook
-//
-// local_educheckout_core_after_config() is called by Moodle after config.php
-// has been loaded, on every page request. Keep this extremely lightweight —
-// it runs on every single page load for every user.
-//
-// Current use: none. Reserved for future licence heartbeat checks that need
-// to run early in the request lifecycle before the page is rendered.
-
-/**
- * Called after Moodle's config.php is loaded, on every page request.
- *
- * @return void
- */
-function local_educheckout_core_after_config(): void {
-    // Intentionally empty for now.
-    // Future: lightweight licence validity check (max once per hour via
-    // cache, never on every request).
-}
+// Note: a legacy local_educheckout_core_after_config() callback was removed here.
+// Moodle 5.0 deprecates after_config callbacks (migrated to core\hook\after_config),
+// and moodle-plugin-ci fails install on the resulting debugging() message. If an
+// early-request licence heartbeat is needed later, implement it as a
+// core\hook\after_config hook registered in db/hooks.php, not a lib.php callback.
 
 // Enrolment sync helper (GPL storefront integration)
 //
