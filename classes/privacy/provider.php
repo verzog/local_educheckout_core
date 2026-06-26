@@ -77,6 +77,32 @@ class provider implements
             'privacy:metadata:educheckout_core_payments'
         );
 
+        $collection->add_database_table(
+            'local_educheckout_core_enrolments',
+            [
+                'userid'    => 'privacy:metadata:educheckout_core_enrolments:userid',
+                'courseid'  => 'privacy:metadata:educheckout_core_enrolments:courseid',
+                'pathway'   => 'privacy:metadata:educheckout_core_enrolments:pathway',
+                'status'    => 'privacy:metadata:educheckout_core_enrolments:status',
+                'timestart' => 'privacy:metadata:educheckout_core_enrolments:timestart',
+                'timeend'   => 'privacy:metadata:educheckout_core_enrolments:timeend',
+            ],
+            'privacy:metadata:educheckout_core_enrolments'
+        );
+
+        $collection->add_database_table(
+            'local_educheckout_core_certificates',
+            [
+                'userid'      => 'privacy:metadata:educheckout_core_certificates:userid',
+                'courseid'    => 'privacy:metadata:educheckout_core_certificates:courseid',
+                'pathway'     => 'privacy:metadata:educheckout_core_certificates:pathway',
+                'code'        => 'privacy:metadata:educheckout_core_certificates:code',
+                'timecreated' => 'privacy:metadata:educheckout_core_certificates:timecreated',
+                'timeexpiry'  => 'privacy:metadata:educheckout_core_certificates:timeexpiry',
+            ],
+            'privacy:metadata:educheckout_core_certificates'
+        );
+
         return $collection;
     }
 
