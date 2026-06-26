@@ -1,6 +1,8 @@
 # EduCheckout Platform — Moodle Plugin CI
 # Runs on every push and pull request.
-# PHP 8.2 / 8.3 / 8.4 × pgsql / mysqli × Moodle 5.0 stable
+# PHP 8.2 / 8.3 / 8.4 × pgsql / mariadb × Moodle 5.0 stable
+# (Moodle 5.0 requires dbtype 'mariadb' for the MariaDB service; 'mysqli' is
+#  rejected at install against a MariaDB server.)
 # Timezone: Australia/Sydney (AU locale, DD/MM/YYYY Behat scenarios)
 
 name: Moodle Plugin CI
@@ -63,7 +65,7 @@ jobs:
       matrix:
         php: ['8.2', '8.3', '8.4']
         moodle-branch: ['MOODLE_500_STABLE']
-        database: [pgsql, mysqli]
+        database: [pgsql, mariadb]
 
     # -----------------------------------------------------------------------
     # Environment
