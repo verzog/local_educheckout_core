@@ -80,12 +80,14 @@ class provider implements
         $collection->add_database_table(
             'local_educheckout_core_enrolments',
             [
-                'userid'    => 'privacy:metadata:educheckout_core_enrolments:userid',
-                'courseid'  => 'privacy:metadata:educheckout_core_enrolments:courseid',
-                'pathway'   => 'privacy:metadata:educheckout_core_enrolments:pathway',
-                'status'    => 'privacy:metadata:educheckout_core_enrolments:status',
-                'timestart' => 'privacy:metadata:educheckout_core_enrolments:timestart',
-                'timeend'   => 'privacy:metadata:educheckout_core_enrolments:timeend',
+                'userid'       => 'privacy:metadata:educheckout_core_enrolments:userid',
+                'courseid'     => 'privacy:metadata:educheckout_core_enrolments:courseid',
+                'pathway'      => 'privacy:metadata:educheckout_core_enrolments:pathway',
+                'status'       => 'privacy:metadata:educheckout_core_enrolments:status',
+                'timestart'    => 'privacy:metadata:educheckout_core_enrolments:timestart',
+                'timeend'      => 'privacy:metadata:educheckout_core_enrolments:timeend',
+                'timecreated'  => 'privacy:metadata:educheckout_core_enrolments:timecreated',
+                'timemodified' => 'privacy:metadata:educheckout_core_enrolments:timemodified',
             ],
             'privacy:metadata:educheckout_core_enrolments'
         );
