@@ -48,7 +48,16 @@ final class provider_test extends \advanced_testcase {
         $result     = provider::get_metadata($collection);
 
         $this->assertSame($collection, $result);
-        $this->assertNotEmpty($result->get_collection());
+
+        $tables = [];
+        foreach ($result->get_collection() as $item) {
+            $tables[] = $item->get_name();
+        }
+
+        // The provider documents the users and payments tables. Coverage of
+        // the enrolments and certificates tables is a separate, deferred PR.
+        $this->assertContains('local_educheckout_core_users', $tables);
+        $this->assertContains('local_educheckout_core_payments', $tables);
     }
 
     /**
@@ -140,7 +149,6 @@ final class provider_test extends \advanced_testcase {
      * @return void
      */
     public function test_delete_data_for_user(): void {
-        global $DB;
         $this->resetAfterTest();
 
         $target   = $this->getDataGenerator()->create_user();
@@ -156,9 +164,7 @@ final class provider_test extends \advanced_testcase {
         provider::delete_data_for_user($contextlist);
 
         $this->assert_no_rows($target->id);
-        $this->assertTrue(
-            $DB->record_exists('local_educheckout_core_users', ['userid' => $retained->id])
-        );
+        $this->assert_all_rows_present($retained->id);
     }
 
     /**
@@ -167,7 +173,6 @@ final class provider_test extends \advanced_testcase {
      * @return void
      */
     public function test_delete_data_for_users(): void {
-        global $DB;
         $this->resetAfterTest();
 
         $deleted1 = $this->getDataGenerator()->create_user();
@@ -186,9 +191,7 @@ final class provider_test extends \advanced_testcase {
 
         $this->assert_no_rows($deleted1->id);
         $this->assert_no_rows($deleted2->id);
-        $this->assertTrue(
-            $DB->record_exists('local_educheckout_core_users', ['userid' => $retained->id])
-        );
+        $this->assert_all_rows_present($retained->id);
     }
 
     /**
@@ -299,5 +302,20 @@ final class provider_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('local_educheckout_core_enrolments', ['userid' => $userid]));
         $this->assertFalse($DB->record_exists('local_educheckout_core_payments', ['userid' => $userid]));
         $this->assertFalse($DB->record_exists('local_educheckout_core_certificates', ['userid' => $userid]));
+    }
+
+    /**
+     * Asserts the user still has a row in every backing table.
+     *
+     * @param  int $userid Moodle user ID.
+     * @return void
+     */
+    private function assert_all_rows_present(int $userid): void {
+        global $DB;
+
+        $this->assertTrue($DB->record_exists('local_educheckout_core_users', ['userid' => $userid]));
+        $this->assertTrue($DB->record_exists('local_educheckout_core_enrolments', ['userid' => $userid]));
+        $this->assertTrue($DB->record_exists('local_educheckout_core_payments', ['userid' => $userid]));
+        $this->assertTrue($DB->record_exists('local_educheckout_core_certificates', ['userid' => $userid]));
     }
 }
