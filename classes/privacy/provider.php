@@ -93,18 +93,22 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
 
-        // All EduCheckout core data lives in the system context.
+        // All EduCheckout core data lives in the system context. A user has
+        // data here if they appear in any of the plugin's backing tables.
         $sql = "SELECT ctx.id
                   FROM {context} ctx
                  WHERE ctx.contextlevel = :contextlevel
-                   AND EXISTS (
-                       SELECT 1 FROM {local_educheckout_core_users} ecu
-                        WHERE ecu.userid = :userid
-                   )";
+                   AND (EXISTS (SELECT 1 FROM {local_educheckout_core_users} u WHERE u.userid = :userid1)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_enrolments} e WHERE e.userid = :userid2)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_payments} p WHERE p.userid = :userid3)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid4))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
-            'userid'       => $userid,
+            'userid1'      => $userid,
+            'userid2'      => $userid,
+            'userid3'      => $userid,
+            'userid4'      => $userid,
         ]);
 
         return $contextlist;

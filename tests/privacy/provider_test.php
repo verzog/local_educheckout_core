@@ -68,17 +68,29 @@ final class provider_test extends \advanced_testcase {
     public function test_get_contexts_for_userid(): void {
         $this->resetAfterTest();
 
-        $withdata = $this->getDataGenerator()->create_user();
-        $nodata   = $this->getDataGenerator()->create_user();
+        // Seed each backing table for a different user — discovery must find
+        // all of them, not only users with an identity (users-table) row.
+        $viausers   = $this->getDataGenerator()->create_user();
+        $viaenrol   = $this->getDataGenerator()->create_user();
+        $viapayment = $this->getDataGenerator()->create_user();
+        $viacert    = $this->getDataGenerator()->create_user();
+        $nodata     = $this->getDataGenerator()->create_user();
 
-        $this->seed_users_row($withdata->id);
+        $this->seed_users_row($viausers->id);
+        $this->seed_enrolments_row($viaenrol->id);
+        $this->seed_payments_row($viapayment->id);
+        $this->seed_certificates_row($viacert->id);
 
-        $contextids = provider::get_contexts_for_userid($withdata->id)->get_contextids();
-        $this->assertEqualsCanonicalizing(
-            [\context_system::instance()->id],
-            $contextids
-        );
+        $systemcontextid = \context_system::instance()->id;
 
+        foreach ([$viausers, $viaenrol, $viapayment, $viacert] as $user) {
+            $this->assertEqualsCanonicalizing(
+                [$systemcontextid],
+                provider::get_contexts_for_userid($user->id)->get_contextids()
+            );
+        }
+
+        // A user with no plugin data resolves to no contexts.
         $this->assertEmpty(provider::get_contexts_for_userid($nodata->id)->get_contextids());
     }
 
