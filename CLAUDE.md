@@ -185,7 +185,7 @@ $params['csdb_from' . $suffix] = $from;
 
 ### Boundaries & Secrets
 - Validate at boundaries with the correct `PARAM_*` type; trust internal code.
-- Privacy API: implement `privacy/classes/provider.php` for Australian Privacy Principles (APP) compliance.
+- Privacy API: implement `classes/privacy/provider.php` for Australian Privacy Principles (APP) compliance.
 - Never commit secrets. If a user pastes a stack trace or dump containing live cookies, tokens, or credentials, flag it and recommend rotation — do not echo decoded values back.
 
 ---
@@ -359,7 +359,7 @@ Any action that touches many records (bulk delete, bulk copy, bulk enrol) must b
 - This header replaces the GPL boilerplate, which makes `moodle.Files.BoilerplateComment` fail — see §2.1 for the required `phpcs` exclusion.
 - `README.md` follows the moodle-tool_pluginskel template: short description, "Installing via uploaded ZIP file", "Installing manually", Requirements, License (a proprietary "all rights reserved" notice matching the file headers — **not** a GPLv3 block).
 - Third-party libraries: declare in `thirdpartylibs.xml`, keep the upstream LICENSE in-tree, and attribute in README (name, version, license, copyright holder, upstream URL, "unmodified"). Bundling GPL-licensed third-party code can constrain how the overall plugin may be licensed — check each dependency's terms before bundling.
-- Privacy API: implement `privacy/classes/provider.php` for APP compliance.
+- Privacy API: implement `classes/privacy/provider.php` for APP compliance.
 
 ---
 
@@ -436,7 +436,7 @@ sudo grep ' 403 ' /var/log/nginx/<vhost>-access.log | tail
 - [ ] `MOODLE_INTERNAL` guard present (except lang, function-only `lib.php`, `db/upgrade.php`).
 - [ ] SQL uses placeholders; repeatable conditions use unique param suffixes.
 - [ ] No `innerHTML` with untrusted/user data.
-- [ ] Privacy API implemented (`privacy/classes/provider.php`).
+- [ ] Privacy API implemented (`classes/privacy/provider.php`).
 
 **API & forms (§5–6):**
 - [ ] `@@PLUGINFILE@@` rewritten anywhere editor content is rendered; file areas whitelisted in `*_pluginfile()`.
