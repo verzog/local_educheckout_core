@@ -10,11 +10,10 @@
 # two separate services — MariaDB on 3306, MySQL on 3307 — so both engines
 # are covered alongside PostgreSQL.
 #
-# Moodle branches: MOODLE_500_STABLE runs the full PHP×DB matrix. Moodle 5.1
-# and 5.2 are now released and use the public/ docroot layout; they are added
-# as a first pass (latest PHP 8.4 × all three DB engines) to verify the plugin
-# installs and tests under moodle-plugin-ci's public/ handling. Broaden their
-# PHP coverage once confirmed green.
+# Moodle branches: Moodle 5.0 and 5.1 both run PHP 8.2/8.3/8.4 — the floor rose
+# to 8.2 in 5.0 and stays there for 5.1. Moodle 5.2 raised the floor to 8.3, so
+# it runs 8.3/8.4. Moodle 5.1 and 5.2 use the public/ docroot layout. All three
+# branches are exercised across every DB engine.
 #
 # Timezone: Australia/Sydney (AU locale, DD/MM/YYYY Behat scenarios).
 
@@ -85,27 +84,27 @@ jobs:
 
     # -----------------------------------------------------------------------
     # Build matrix
-    # Base: 3 PHP × 3 DB on Moodle 5.0 = 9 builds. Plus Moodle 5.1 and 5.2 on
-    # PHP 8.4 × 3 DB (6 builds via include) = 15 parallel builds total.
+    # Full cross-product of PHP × Moodle-branch × DB, with the one unsupported
+    # PHP/branch pair excluded. The PHP floor rose to 8.2 in Moodle 5.0 (dropping
+    # 8.1) and stays at 8.2 for 5.1; only Moodle 5.2 raises it to 8.3. So the
+    # single invalid combination is 5.2 on PHP 8.2. The resulting grid:
+    #   5.0 → PHP 8.2 / 8.3 / 8.4  × 3 DB = 9 builds
+    #   5.1 → PHP 8.2 / 8.3 / 8.4  × 3 DB = 9 builds
+    #   5.2 → PHP       8.3 / 8.4  × 3 DB = 6 builds
+    # = 24 parallel builds. 5.1/5.2 use the public/ docroot layout. Each branch
+    # is exercised from its supported PHP floor up to 8.4 across all three DBs.
     # fail-fast: false ensures one failure does not cancel the other builds.
-    #
-    # PHP floor is 8.2 on 5.0 (drops 8.1); 5.1/5.2 require 8.3, so their legs
-    # run on 8.4 to stay clear of the floor while still exercising public/.
     # -----------------------------------------------------------------------
     strategy:
       fail-fast: false
       matrix:
         php: ['8.2', '8.3', '8.4']
-        moodle-branch: ['MOODLE_500_STABLE']
+        moodle-branch: ['MOODLE_500_STABLE', 'MOODLE_501_STABLE', 'MOODLE_502_STABLE']
         database: [pgsql, mariadb, mysqli]
-        include:
-          # Moodle 5.1 / 5.2 (public/ layout) on the latest PHP, all DB engines.
-          - { php: '8.4', moodle-branch: 'MOODLE_501_STABLE', database: pgsql }
-          - { php: '8.4', moodle-branch: 'MOODLE_501_STABLE', database: mariadb }
-          - { php: '8.4', moodle-branch: 'MOODLE_501_STABLE', database: mysqli }
-          - { php: '8.4', moodle-branch: 'MOODLE_502_STABLE', database: pgsql }
-          - { php: '8.4', moodle-branch: 'MOODLE_502_STABLE', database: mariadb }
-          - { php: '8.4', moodle-branch: 'MOODLE_502_STABLE', database: mysqli }
+        exclude:
+          # Moodle 5.2 raised its PHP floor to 8.3, so drop its PHP 8.2 leg.
+          # Moodle 5.0 and 5.1 still support 8.2 per their server requirements.
+          - { php: '8.2', moodle-branch: 'MOODLE_502_STABLE' }
 
     # -----------------------------------------------------------------------
     # Environment
@@ -124,14 +123,15 @@ jobs:
           path: plugin
 
       # Install the PHP version with required extensions. Code coverage (pcov)
-      # is enabled on a single representative leg only (PHP 8.3 + pgsql) so the
-      # rest of the matrix stays fast.
+      # is enabled on a single representative leg only (PHP 8.3 + pgsql on Moodle
+      # 5.0) so the rest of the matrix stays fast. Pinning the branch matters now
+      # that 8.3 + pgsql also appears on the 5.1 and 5.2 legs.
       - name: Setup PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           ini-values: max_input_vars=5000
-          coverage: ${{ (matrix.php == '8.3' && matrix.database == 'pgsql') && 'pcov' || 'none' }}
+          coverage: ${{ (matrix.php == '8.3' && matrix.database == 'pgsql' && matrix.moodle-branch == 'MOODLE_500_STABLE') && 'pcov' || 'none' }}
 
       # Install moodle-plugin-ci v4, add its binaries to PATH,
       # and generate the en_AU locale for AU date/currency tests.
@@ -202,11 +202,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci grunt --max-lint-warnings 0
 
-      # PHPUnit back-end tests. The coverage leg (PHP 8.3 + pgsql) also prints
-      # a text coverage summary, scoped by tests/coverage.php.
+      # PHPUnit back-end tests. The coverage leg (PHP 8.3 + pgsql on Moodle 5.0)
+      # also prints a text coverage summary, scoped by tests/coverage.php.
       - name: PHPUnit tests
         if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpunit --fail-on-warning ${{ (matrix.php == '8.3' && matrix.database == 'pgsql') && '--coverage-text' || '' }}
+        run: moodle-plugin-ci phpunit --fail-on-warning ${{ (matrix.php == '8.3' && matrix.database == 'pgsql' && matrix.moodle-branch == 'MOODLE_500_STABLE') && '--coverage-text' || '' }}
 
       # Behat acceptance tests. All date values in .feature files must use
       # DD/MM/YYYY to match the AU locale. --auto-rerun 3 absorbs flakiness.
