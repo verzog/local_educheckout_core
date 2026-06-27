@@ -54,10 +54,16 @@ final class provider_test extends \advanced_testcase {
             $tables[] = $item->get_name();
         }
 
-        // The provider documents the users and payments tables. Coverage of
-        // the enrolments and certificates tables is a separate, deferred PR.
-        $this->assertContains('local_educheckout_core_users', $tables);
-        $this->assertContains('local_educheckout_core_payments', $tables);
+        // Every backing table that stores personal data must be declared.
+        $this->assertEqualsCanonicalizing(
+            [
+                'local_educheckout_core_users',
+                'local_educheckout_core_enrolments',
+                'local_educheckout_core_payments',
+                'local_educheckout_core_certificates',
+            ],
+            $tables
+        );
     }
 
     /**
