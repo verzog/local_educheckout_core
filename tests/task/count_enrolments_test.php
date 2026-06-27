@@ -1,0 +1,95 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Unit tests for the EduCheckout Platform nightly enrolment-count task.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\task;
+
+use local_educheckout_core\base_provider;
+use local_educheckout_core\pathway_registry;
+
+/**
+ * Tests for the count_enrolments scheduled task.
+ *
+ * No pathway plugins are installed in the test environment, so the task
+ * counts zero active enrolments and lands on the community tier with no
+ * overage. These tests pin that baseline plus the grace-period reset path.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ * @covers     \local_educheckout_core\task\count_enrolments
+ */
+final class count_enrolments_test extends \advanced_testcase {
+    /**
+     * Resets the database and the registry's static caches before each test.
+     *
+     * @return void
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        pathway_registry::reset_cache();
+    }
+
+    /**
+     * Runs the task, swallowing its mtrace output.
+     *
+     * @return void
+     */
+    private function run_task(): void {
+        ob_start();
+        (new count_enrolments())->execute();
+        ob_get_clean();
+    }
+
+    /**
+     * With no active pathways the task records a zero count on the community tier.
+     *
+     * @return void
+     */
+    public function test_execute_baseline(): void {
+        $this->run_task();
+
+        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'active_enrolment_count'));
+        $this->assertEquals(
+            base_provider::TIER_COMMUNITY,
+            get_config('local_educheckout_core', 'current_tier')
+        );
+        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'tier_overage'));
+        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_expired'));
+        $this->assertGreaterThan(0, (int) get_config('local_educheckout_core', 'last_count_time'));
+        $this->assertSame('[]', get_config('local_educheckout_core', 'last_count_by_pathway'));
+    }
+
+    /**
+     * A stale grace period is cleared once the site is back within its tier.
+     *
+     * @return void
+     */
+    public function test_execute_clears_stale_grace_period(): void {
+        set_config('grace_period_start', time() - 100, 'local_educheckout_core');
+        set_config('grace_period_expired', 1, 'local_educheckout_core');
+
+        $this->run_task();
+
+        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_start'));
+        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'tier_overage'));
+        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_expired'));
+    }
+}
