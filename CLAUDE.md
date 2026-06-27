@@ -6,7 +6,7 @@ Guidance for Claude when developing Moodle plugins for Australian deployments. T
 
 **Project baseline:** this codebase targets Moodle 5.0 onwards only. Moodle 5.0 drops PHP 8.1, so the PHP floor is 8.2. No Moodle 4.x or PHP 8.1 compatibility is built, tested, or supported. (Note: this supersedes any older generic instruction that mentions PHP 8.1 / Moodle 4.5 — the higher floor wins.)
 
-**Licensing baseline:** plugins here are **proprietary** and **all rights reserved** by Skin Cancer College Australasia. They are **not** released under the GPL and are **not** for publication to the Moodle Plugins directory (which requires GPLv3+). This is appropriate only for in-house / non-distributed use; redistributing a Moodle plugin under a non-GPL licence is legally contested because plugins are widely treated as derivative works of Moodle's GPL code. See §3.1 for the CI consequence and §10 for the exact header.
+**Licensing baseline:** plugins here are **proprietary** and **all rights reserved** by Vernon Spain (EduCheckout Platform). They are **not** released under the GPL and are **not** for publication to the Moodle Plugins directory (which requires GPLv3+). This is appropriate only for in-house / non-distributed use; redistributing a Moodle plugin under a non-GPL licence is legally contested because plugins are widely treated as derivative works of Moodle's GPL code. See §3.1 for the CI consequence and §10 for the exact header.
 
 ---
 
@@ -185,7 +185,7 @@ $params['csdb_from' . $suffix] = $from;
 
 ### Boundaries & Secrets
 - Validate at boundaries with the correct `PARAM_*` type; trust internal code.
-- Privacy API: implement `privacy/classes/provider.php` for Australian Privacy Principles (APP) compliance.
+- Privacy API: implement `classes/privacy/provider.php` for Australian Privacy Principles (APP) compliance.
 - Never commit secrets. If a user pastes a stack trace or dump containing live cookies, tokens, or credentials, flag it and recommend rotation — do not echo decoded values back.
 
 ---
@@ -335,24 +335,23 @@ Any action that touches many records (bulk delete, bulk copy, bulk enrol) must b
 
 ```php
 <?php
-// Copyright (c) Skin Cancer College Australasia.
-// All rights reserved.
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of a proprietary plugin developed by Skin Cancer
-// College Australasia for use with Moodle. It is NOT free software and is
-// NOT released under the GNU General Public License.
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
 //
 // Unauthorised copying, distribution, modification, or use of this file,
 // in whole or in part, via any medium, is strictly prohibited without the
-// prior written permission of Skin Cancer College Australasia. The software
-// is provided "as is", without warranty of any kind, express or implied.
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
 
 /**
  * Short description of the file.
  *
  * @package    local_myplugin
- * @copyright  © Skin Cancer College Australasia
- * @license    Proprietary — Skin Cancer College Australasia, all rights reserved
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 ```
 
@@ -360,7 +359,7 @@ Any action that touches many records (bulk delete, bulk copy, bulk enrol) must b
 - This header replaces the GPL boilerplate, which makes `moodle.Files.BoilerplateComment` fail — see §2.1 for the required `phpcs` exclusion.
 - `README.md` follows the moodle-tool_pluginskel template: short description, "Installing via uploaded ZIP file", "Installing manually", Requirements, License (a proprietary "all rights reserved" notice matching the file headers — **not** a GPLv3 block).
 - Third-party libraries: declare in `thirdpartylibs.xml`, keep the upstream LICENSE in-tree, and attribute in README (name, version, license, copyright holder, upstream URL, "unmodified"). Bundling GPL-licensed third-party code can constrain how the overall plugin may be licensed — check each dependency's terms before bundling.
-- Privacy API: implement `privacy/classes/provider.php` for APP compliance.
+- Privacy API: implement `classes/privacy/provider.php` for APP compliance.
 
 ---
 
@@ -437,7 +436,7 @@ sudo grep ' 403 ' /var/log/nginx/<vhost>-access.log | tail
 - [ ] `MOODLE_INTERNAL` guard present (except lang, function-only `lib.php`, `db/upgrade.php`).
 - [ ] SQL uses placeholders; repeatable conditions use unique param suffixes.
 - [ ] No `innerHTML` with untrusted/user data.
-- [ ] Privacy API implemented (`privacy/classes/provider.php`).
+- [ ] Privacy API implemented (`classes/privacy/provider.php`).
 
 **API & forms (§5–6):**
 - [ ] `@@PLUGINFILE@@` rewritten anywhere editor content is rendered; file areas whitelisted in `*_pluginfile()`.
