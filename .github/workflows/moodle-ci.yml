@@ -35,8 +35,10 @@ jobs:
     # explicit --db-port since it shares the MySQL wire protocol port).
     # -----------------------------------------------------------------------
     services:
+      # PostgreSQL 16: Moodle 5.0 needs >=13, 5.1 needs >=15, 5.2 needs >=16,
+      # so 16 satisfies every branch in the matrix.
       postgres:
-        image: postgres:14
+        image: postgres:16
         env:
           POSTGRES_USER: 'postgres'
           POSTGRES_HOST_AUTH_METHOD: 'trust'
