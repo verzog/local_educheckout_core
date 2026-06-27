@@ -61,6 +61,7 @@ class provider implements
             'local_educheckout_core_users',
             [
                 'userid'       => 'privacy:metadata:educheckout_core_users:userid',
+                'pathway'      => 'privacy:metadata:educheckout_core_users:pathway',
                 'timecreated'  => 'privacy:metadata:educheckout_core_users:created',
                 'timemodified' => 'privacy:metadata:educheckout_core_users:modified',
             ],
@@ -70,9 +71,15 @@ class provider implements
         $collection->add_database_table(
             'local_educheckout_core_payments',
             [
-                'userid'      => 'privacy:metadata:educheckout_core_payments:userid',
-                'amount'      => 'privacy:metadata:educheckout_core_payments:amount',
-                'timecreated' => 'privacy:metadata:educheckout_core_payments:timecreated',
+                'userid'            => 'privacy:metadata:educheckout_core_payments:userid',
+                'stripe_payment_id' => 'privacy:metadata:educheckout_core_payments:stripe_payment_id',
+                'amount'            => 'privacy:metadata:educheckout_core_payments:amount',
+                'gst'               => 'privacy:metadata:educheckout_core_payments:gst',
+                'currency'          => 'privacy:metadata:educheckout_core_payments:currency',
+                'status'            => 'privacy:metadata:educheckout_core_payments:status',
+                'pathway'           => 'privacy:metadata:educheckout_core_payments:pathway',
+                'timecreated'       => 'privacy:metadata:educheckout_core_payments:timecreated',
+                'timemodified'      => 'privacy:metadata:educheckout_core_payments:timemodified',
             ],
             'privacy:metadata:educheckout_core_payments'
         );
@@ -98,6 +105,7 @@ class provider implements
                 'userid'      => 'privacy:metadata:educheckout_core_certificates:userid',
                 'courseid'    => 'privacy:metadata:educheckout_core_certificates:courseid',
                 'pathway'     => 'privacy:metadata:educheckout_core_certificates:pathway',
+                'templateid'  => 'privacy:metadata:educheckout_core_certificates:templateid',
                 'code'        => 'privacy:metadata:educheckout_core_certificates:code',
                 'timecreated' => 'privacy:metadata:educheckout_core_certificates:timecreated',
                 'timeexpiry'  => 'privacy:metadata:educheckout_core_certificates:timeexpiry',
