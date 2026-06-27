@@ -10,9 +10,10 @@
 # two separate services — MariaDB on 3306, MySQL on 3307 — so both engines
 # are covered alongside PostgreSQL.
 #
-# Moodle branches: MOODLE_500_STABLE runs PHP 8.2/8.3/8.4. Moodle 5.1 and 5.2
-# use the public/ docroot layout and require PHP 8.3+, so they run 8.3 and 8.4.
-# All three branches are exercised across every DB engine.
+# Moodle branches: Moodle 5.0 and 5.1 both run PHP 8.2/8.3/8.4 — the floor rose
+# to 8.2 in 5.0 and stays there for 5.1. Moodle 5.2 raised the floor to 8.3, so
+# it runs 8.3/8.4. Moodle 5.1 and 5.2 use the public/ docroot layout. All three
+# branches are exercised across every DB engine.
 #
 # Timezone: Australia/Sydney (AU locale, DD/MM/YYYY Behat scenarios).
 
@@ -83,15 +84,15 @@ jobs:
 
     # -----------------------------------------------------------------------
     # Build matrix
-    # Full cross-product of PHP × Moodle-branch × DB, with the unsupported
-    # PHP/branch pairs excluded. PHP floor is 8.2 on Moodle 5.0 (drops 8.1);
-    # Moodle 5.1 and 5.2 raised their floor to 8.3, so their 8.2 legs are
-    # excluded. The resulting grid:
+    # Full cross-product of PHP × Moodle-branch × DB, with the one unsupported
+    # PHP/branch pair excluded. The PHP floor rose to 8.2 in Moodle 5.0 (dropping
+    # 8.1) and stays at 8.2 for 5.1; only Moodle 5.2 raises it to 8.3. So the
+    # single invalid combination is 5.2 on PHP 8.2. The resulting grid:
     #   5.0 → PHP 8.2 / 8.3 / 8.4  × 3 DB = 9 builds
-    #   5.1 → PHP       8.3 / 8.4  × 3 DB = 6 builds
+    #   5.1 → PHP 8.2 / 8.3 / 8.4  × 3 DB = 9 builds
     #   5.2 → PHP       8.3 / 8.4  × 3 DB = 6 builds
-    # = 21 parallel builds. 5.1/5.2 use the public/ docroot layout, so each is
-    # exercised at its 8.3 floor and the 8.4 ceiling across all three engines.
+    # = 24 parallel builds. 5.1/5.2 use the public/ docroot layout. Each branch
+    # is exercised from its supported PHP floor up to 8.4 across all three DBs.
     # fail-fast: false ensures one failure does not cancel the other builds.
     # -----------------------------------------------------------------------
     strategy:
@@ -101,8 +102,8 @@ jobs:
         moodle-branch: ['MOODLE_500_STABLE', 'MOODLE_501_STABLE', 'MOODLE_502_STABLE']
         database: [pgsql, mariadb, mysqli]
         exclude:
-          # Moodle 5.1 / 5.2 require PHP 8.3+, so their PHP 8.2 legs are dropped.
-          - { php: '8.2', moodle-branch: 'MOODLE_501_STABLE' }
+          # Moodle 5.2 raised its PHP floor to 8.3, so drop its PHP 8.2 leg.
+          # Moodle 5.0 and 5.1 still support 8.2 per their server requirements.
           - { php: '8.2', moodle-branch: 'MOODLE_502_STABLE' }
 
     # -----------------------------------------------------------------------
