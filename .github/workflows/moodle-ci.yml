@@ -3,17 +3,18 @@
 # Pushing a branch that already has an open PR therefore triggers a single
 # run (the pull_request event), not two.
 #
-# PHP 8.2 / 8.3 / 8.4 × pgsql / mariadb / mysqli × Moodle 5.0 stable.
+# PHP 8.2 / 8.3 / 8.4 × pgsql / mariadb / mysqli × Moodle 5.0 / 5.1 / 5.2 stable.
 #
 # Databases: Moodle 5.0 treats MariaDB and MySQL as distinct dbtypes
 # ('mariadb' vs 'mysqli') and rejects the wrong one at install. They run as
 # two separate services — MariaDB on 3306, MySQL on 3307 — so both engines
 # are covered alongside PostgreSQL.
 #
-# Moodle branch: only MOODLE_500_STABLE is exercised. As of this writing 5.0.x
-# is the current stable line — MOODLE_501_STABLE+ do not exist yet — and
-# moodle-plugin-ci v4 does not handle the 5.1+ public/ docroot layout. Add
-# newer stable branches here once they ship and the toolchain supports them.
+# Moodle branches: MOODLE_500_STABLE runs the full PHP×DB matrix. Moodle 5.1
+# and 5.2 are now released and use the public/ docroot layout; they are added
+# as a first pass (latest PHP 8.4 × all three DB engines) to verify the plugin
+# installs and tests under moodle-plugin-ci's public/ handling. Broaden their
+# PHP coverage once confirmed green.
 #
 # Timezone: Australia/Sydney (AU locale, DD/MM/YYYY Behat scenarios).
 
@@ -34,8 +35,10 @@ jobs:
     # explicit --db-port since it shares the MySQL wire protocol port).
     # -----------------------------------------------------------------------
     services:
+      # PostgreSQL 16: Moodle 5.0 needs >=13, 5.1 needs >=15, 5.2 needs >=16,
+      # so 16 satisfies every branch in the matrix.
       postgres:
-        image: postgres:14
+        image: postgres:16
         env:
           POSTGRES_USER: 'postgres'
           POSTGRES_HOST_AUTH_METHOD: 'trust'
@@ -82,11 +85,12 @@ jobs:
 
     # -----------------------------------------------------------------------
     # Build matrix
-    # 3 PHP versions × 3 databases × 1 Moodle branch = 9 parallel builds.
+    # Base: 3 PHP × 3 DB on Moodle 5.0 = 9 builds. Plus Moodle 5.1 and 5.2 on
+    # PHP 8.4 × 3 DB (6 builds via include) = 15 parallel builds total.
     # fail-fast: false ensures one failure does not cancel the other builds.
     #
-    # PHP floor is 8.2: Moodle 5.0 drops PHP 8.1. PHP 8.4 is included because
-    # Moodle 5.0's environment.xml no longer restricts it (4.5 did).
+    # PHP floor is 8.2 on 5.0 (drops 8.1); 5.1/5.2 require 8.3, so their legs
+    # run on 8.4 to stay clear of the floor while still exercising public/.
     # -----------------------------------------------------------------------
     strategy:
       fail-fast: false
@@ -94,6 +98,14 @@ jobs:
         php: ['8.2', '8.3', '8.4']
         moodle-branch: ['MOODLE_500_STABLE']
         database: [pgsql, mariadb, mysqli]
+        include:
+          # Moodle 5.1 / 5.2 (public/ layout) on the latest PHP, all DB engines.
+          - { php: '8.4', moodle-branch: 'MOODLE_501_STABLE', database: pgsql }
+          - { php: '8.4', moodle-branch: 'MOODLE_501_STABLE', database: mariadb }
+          - { php: '8.4', moodle-branch: 'MOODLE_501_STABLE', database: mysqli }
+          - { php: '8.4', moodle-branch: 'MOODLE_502_STABLE', database: pgsql }
+          - { php: '8.4', moodle-branch: 'MOODLE_502_STABLE', database: mariadb }
+          - { php: '8.4', moodle-branch: 'MOODLE_502_STABLE', database: mysqli }
 
     # -----------------------------------------------------------------------
     # Environment
