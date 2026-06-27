@@ -59,11 +59,29 @@ final class count_enrolments_test extends \advanced_testcase {
     }
 
     /**
+     * Skips the test when any active pathway is present.
+     *
+     * The zero-count baseline only holds when no pathway plugin is installed
+     * and licensed; with an active pathway the task writes real counts.
+     *
+     * @return void
+     */
+    private function require_no_active_pathways(): void {
+        pathway_registry::reset_cache();
+
+        if (!empty(pathway_registry::get_active_pathways())) {
+            $this->markTestSkipped('Active EduCheckout pathways are present; the zero-count baseline does not apply.');
+        }
+    }
+
+    /**
      * With no active pathways the task records a zero count on the community tier.
      *
      * @return void
      */
     public function test_execute_baseline(): void {
+        $this->require_no_active_pathways();
+
         $this->run_task();
 
         $this->assertEquals(0, (int) get_config('local_educheckout_core', 'active_enrolment_count'));
@@ -83,6 +101,8 @@ final class count_enrolments_test extends \advanced_testcase {
      * @return void
      */
     public function test_execute_clears_stale_grace_period(): void {
+        $this->require_no_active_pathways();
+
         set_config('grace_period_start', time() - 100, 'local_educheckout_core');
         set_config('grace_period_expired', 1, 'local_educheckout_core');
 
