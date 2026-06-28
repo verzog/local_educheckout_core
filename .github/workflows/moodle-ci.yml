@@ -5,10 +5,14 @@
 #
 # PHP 8.2 / 8.3 / 8.4 × pgsql / mariadb / mysqli × Moodle 5.0 / 5.1 / 5.2 stable.
 #
-# Databases: Moodle 5.0 treats MariaDB and MySQL as distinct dbtypes
-# ('mariadb' vs 'mysqli') and rejects the wrong one at install. They run as
-# two separate services — MariaDB on 3306, MySQL on 3307 — so both engines
-# are covered alongside PostgreSQL.
+# Databases: each matrix leg starts ONLY the one engine it tests, via a
+# `docker run` step rather than always-on service containers. A single job
+# cannot vary `services:` by matrix value, and three always-on services meant
+# every leg pulled postgres + mariadb + mysql (~72 image pulls per run) — which
+# made the run prone to transient Docker Hub pull timeouts. Starting just the
+# needed engine cuts each leg to a single DB image pull. Moodle treats MariaDB
+# and MySQL as distinct dbtypes ('mariadb' vs 'mysqli') and rejects the wrong
+# one at install; both listen on 3306 here since only one starts per leg.
 #
 # Moodle branches: Moodle 5.0 and 5.1 both run PHP 8.2/8.3/8.4 — the floor rose
 # to 8.2 in 5.0 and stays there for 5.1. Moodle 5.2 raised the floor to 8.3, so
@@ -24,63 +28,17 @@ on:
     branches: [main]
   pull_request:
 
+# Cancel an in-progress run when a newer commit lands on the same ref, so
+# superseded runs stop burning runners (e.g. a quick fixup push, or a re-trigger
+# of a flaked run). Cancelled jobs are marked failed at the end of the job for
+# branch-protection correctness, so superseded runs show red rather than grey.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-24.04
-
-    # -----------------------------------------------------------------------
-    # Database services — one container per engine. The matrix selects which
-    # one moodle-plugin-ci connects to via the DB env var (and, for MySQL, an
-    # explicit --db-port since it shares the MySQL wire protocol port).
-    # -----------------------------------------------------------------------
-    services:
-      # PostgreSQL 16: Moodle 5.0 needs >=13, 5.1 needs >=15, 5.2 needs >=16,
-      # so 16 satisfies every branch in the matrix.
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: 'postgres'
-          POSTGRES_HOST_AUTH_METHOD: 'trust'
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 3
-
-      mariadb:
-        image: mariadb:10.11
-        env:
-          MYSQL_USER: 'root'
-          MYSQL_ALLOW_EMPTY_PASSWORD: 'true'
-          MYSQL_CHARACTER_SET_SERVER: 'utf8mb4'
-          MYSQL_COLLATION_SERVER: 'utf8mb4_unicode_ci'
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 3
-
-      # MySQL runs beside MariaDB on host port 3307 so the mysqli leg connects
-      # to a genuine MySQL server. MYSQL_ROOT_HOST='%' lets the runner reach
-      # root over TCP from outside the container.
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: 'true'
-          MYSQL_ROOT_HOST: '%'
-          MYSQL_CHARACTER_SET_SERVER: 'utf8mb4'
-          MYSQL_COLLATION_SERVER: 'utf8mb4_unicode_ci'
-        ports:
-          - 3307:3306
-        options: >-
-          --health-cmd="mysqladmin ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     # -----------------------------------------------------------------------
     # Build matrix
@@ -133,6 +91,41 @@ jobs:
           ini-values: max_input_vars=5000
           coverage: ${{ (matrix.php == '8.3' && matrix.database == 'pgsql' && matrix.moodle-branch == 'MOODLE_500_STABLE') && 'pcov' || 'none' }}
 
+      # Start only the database this leg tests, mirroring the env, charset, and
+      # ports the equivalent service container used. Published on 127.0.0.1 so
+      # moodle-plugin-ci (running on the host runner) reaches it the same way it
+      # reached the old service container. pgsql -> 5432; mariadb/mysqli -> 3306
+      # (only one of them runs per leg, so there is no port clash).
+      - name: Start ${{ matrix.database }} database
+        run: |
+          case "${{ matrix.database }}" in
+            pgsql)
+              docker run -d --name moodle-db \
+                -e POSTGRES_USER=postgres \
+                -e POSTGRES_HOST_AUTH_METHOD=trust \
+                -p 5432:5432 \
+                postgres:16
+              ;;
+            mariadb)
+              docker run -d --name moodle-db \
+                -e MYSQL_USER=root \
+                -e MYSQL_ALLOW_EMPTY_PASSWORD=true \
+                -e MYSQL_CHARACTER_SET_SERVER=utf8mb4 \
+                -e MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci \
+                -p 3306:3306 \
+                mariadb:10.11
+              ;;
+            mysqli)
+              docker run -d --name moodle-db \
+                -e MYSQL_ALLOW_EMPTY_PASSWORD=true \
+                -e MYSQL_ROOT_HOST=% \
+                -e MYSQL_CHARACTER_SET_SERVER=utf8mb4 \
+                -e MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci \
+                -p 3306:3306 \
+                mysql:8.4
+              ;;
+          esac
+
       # Install moodle-plugin-ci v4, add its binaries to PATH,
       # and generate the en_AU locale for AU date/currency tests.
       - name: Initialise moodle-plugin-ci
@@ -143,15 +136,39 @@ jobs:
           sudo locale-gen en_AU.UTF-8
           echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
 
-      # Install Moodle and the plugin. DB_HOST points to 127.0.0.1 so every
-      # service container is reachable; the mysqli leg additionally targets the
-      # MySQL service on port 3307 (pgsql and mariadb use their default ports).
+      # Block until the database accepts connections before installing Moodle.
+      # The container has had the composer step above to warm up; this confirms
+      # readiness (pg_isready for PostgreSQL, mysqladmin/mariadb-admin ping for
+      # the MySQL-protocol engines) and fails fast with logs if it never comes up.
+      - name: Wait for the database to be ready
+        run: |
+          for attempt in $(seq 1 45); do
+            if [ "${{ matrix.database }}" = "pgsql" ]; then
+              if docker exec moodle-db pg_isready -U postgres >/dev/null 2>&1; then
+                echo "PostgreSQL is ready."
+                exit 0
+              fi
+            else
+              if docker exec moodle-db mysqladmin ping --silent >/dev/null 2>&1 \
+                 || docker exec moodle-db mariadb-admin ping --silent >/dev/null 2>&1; then
+                echo "MySQL-protocol database is ready."
+                exit 0
+              fi
+            fi
+            sleep 2
+          done
+          echo "Database did not become ready in time." >&2
+          docker logs moodle-db || true
+          exit 1
+
+      # Install Moodle and the plugin against the single database started above.
+      # DB selects the dbtype; DBPORT is 5432 for PostgreSQL and 3306 otherwise.
       - name: Install moodle-plugin-ci
-        run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1 ${DBPORT:+--db-port=$DBPORT}
+        run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1 --db-port=$DBPORT
         env:
           DB: ${{ matrix.database }}
           MOODLE_BRANCH: ${{ matrix.moodle-branch }}
-          DBPORT: ${{ matrix.database == 'mysqli' && '3307' || '' }}
+          DBPORT: ${{ matrix.database == 'pgsql' && '5432' || '3306' }}
 
       # -----------------------------------------------------------------------
       # Test steps — all use if: ${{ !cancelled() }} so a failure in one step
@@ -225,7 +242,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      # Explicitly fail cancelled jobs so GitHub marks them red, not grey.
+      # Explicitly fail cancelled jobs so GitHub marks them red, not grey
+      # (including runs superseded by the concurrency rule above).
       - name: Mark cancelled jobs as failed
         if: ${{ cancelled() }}
         run: exit 1
