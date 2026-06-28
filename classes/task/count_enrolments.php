@@ -41,6 +41,9 @@ use local_educheckout_core\base_provider;
  * Reporting plugins read the grace period flag and display a warning,
  * but they continue to function throughout.
  *
+ * Kill-switch: the 'enable_enrolment_count' config flag (General settings)
+ * disables this task entirely without a code change — see CLAUDE.md §8.
+ *
  * config_plugins keys written by this task (plugin = 'local_educheckout_core'):
  *   active_enrolment_count  — int, total across all active pathways
  *   current_tier            — string, one of base_provider::TIER_* constants
@@ -77,6 +80,15 @@ class count_enrolments extends \core\task\scheduled_task
      */
     public function execute(): void {
         $now = time();
+
+        // Kill-switch (CLAUDE.md §8): an admin can halt this task from the
+        // General settings page without a code change, for when counts or
+        // overage notices misfire in production. An unset value means enabled;
+        // only an explicitly unticked checkbox disables the run.
+        if ((string) get_config('local_educheckout_core', 'enable_enrolment_count') === '0') {
+            mtrace('EduCheckout Platform: nightly enrolment count is disabled (kill-switch). Skipping.');
+            return;
+        }
 
         mtrace('EduCheckout Platform: starting nightly enrolment count.');
 
