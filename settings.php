@@ -143,22 +143,77 @@ if ($hassiteconfig) {
 
     $ADMIN->add('educheckout_core', $settingspayment);
 
-    // Certificate settings page (stub — populated when certificate
-    // engine classes are built).
+    // Certificate settings page.
     $settingscertificates = new admin_settingpage(
         'local_educheckout_core_certificates',
         new lang_string('settings_certificates', 'local_educheckout_core'),
         'local/educheckout_core:managecertificates'
     );
 
+    // Which renderer produces certificates. Read by the certificate engine
+    // once it is built; stored here so the choice persists until then.
+    $settingscertificates->add(
+        new admin_setting_configselect(
+            'local_educheckout_core/certificate_engine',
+            new lang_string('certificate_engine', 'local_educheckout_core'),
+            new lang_string('certificate_engine_desc', 'local_educheckout_core'),
+            'builtin',
+            [
+                'builtin'  => new lang_string('certificate_engine_builtin', 'local_educheckout_core'),
+                'external' => new lang_string('certificate_engine_external', 'local_educheckout_core'),
+            ]
+        )
+    );
+
+    $settingscertificates->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/certificate_template',
+            new lang_string('certificate_template', 'local_educheckout_core'),
+            new lang_string('certificate_template_desc', 'local_educheckout_core'),
+            'default',
+            PARAM_TEXT
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingscertificates);
 
-    // Communication settings page (stub — populated when email/SMS
-    // framework classes are built).
+    // Communication settings page.
     $settingscommunication = new admin_settingpage(
         'local_educheckout_core_communication',
         new lang_string('settings_communication', 'local_educheckout_core'),
         'local/educheckout_core:managesettings'
+    );
+
+    // Master toggle for outbound platform email. The email framework reads
+    // this before sending; off here means no platform email is dispatched.
+    $settingscommunication->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/email_enabled',
+            new lang_string('email_enabled', 'local_educheckout_core'),
+            new lang_string('email_enabled_desc', 'local_educheckout_core'),
+            1
+        )
+    );
+
+    $settingscommunication->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/email_fromname',
+            new lang_string('email_fromname', 'local_educheckout_core'),
+            new lang_string('email_fromname_desc', 'local_educheckout_core'),
+            '',
+            PARAM_TEXT
+        )
+    );
+
+    // Optional outbound SMS webhook. Left blank, no SMS is attempted.
+    $settingscommunication->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/sms_webhook',
+            new lang_string('sms_hook', 'local_educheckout_core'),
+            new lang_string('sms_hook_desc', 'local_educheckout_core'),
+            '',
+            PARAM_URL
+        )
     );
 
     $ADMIN->add('educheckout_core', $settingscommunication);
