@@ -112,4 +112,35 @@ final class count_enrolments_test extends \advanced_testcase {
         $this->assertEquals(0, (int) get_config('local_educheckout_core', 'tier_overage'));
         $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_expired'));
     }
+
+    /**
+     * The kill-switch halts the task before it writes any result config.
+     *
+     * @return void
+     */
+    public function test_execute_respects_kill_switch(): void {
+        set_config('enable_enrolment_count', 0, 'local_educheckout_core');
+
+        $this->run_task();
+
+        // A disabled task returns early, so none of its result keys are written.
+        $this->assertFalse(get_config('local_educheckout_core', 'last_count_time'));
+        $this->assertFalse(get_config('local_educheckout_core', 'active_enrolment_count'));
+        $this->assertFalse(get_config('local_educheckout_core', 'current_tier'));
+    }
+
+    /**
+     * With the switch left at its default, the task runs and records a count.
+     *
+     * @return void
+     */
+    public function test_execute_runs_when_switch_enabled(): void {
+        $this->require_no_active_pathways();
+
+        set_config('enable_enrolment_count', 1, 'local_educheckout_core');
+
+        $this->run_task();
+
+        $this->assertGreaterThan(0, (int) get_config('local_educheckout_core', 'last_count_time'));
+    }
 }

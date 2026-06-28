@@ -80,6 +80,17 @@ if ($hassiteconfig) {
         )
     );
 
+    // Kill-switch for the nightly enrolment-count task (CLAUDE.md §8).
+    // Ticked by default; unticking halts the count and its overage notices.
+    $settingsgeneral->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/enable_enrolment_count',
+            new lang_string('setting_enable_enrolment_count', 'local_educheckout_core'),
+            new lang_string('setting_enable_enrolment_count_desc', 'local_educheckout_core'),
+            1
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsgeneral);
 
     // Payment settings page.
