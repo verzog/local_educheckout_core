@@ -259,7 +259,7 @@ class pathway_registry
         foreach (self::$knownpathways as $name => $class) {
             $installed = false;
             $licensed  = false;
-            $label     = $name;
+            $label     = self::default_label($name);
             $desc      = '';
             $component = '';
 
@@ -302,6 +302,27 @@ class pathway_registry
     }
 
     // Private helpers.
+
+    /**
+     * Returns a human-readable label for a pathway that is not installed.
+     *
+     * When the pathway plugin is on disk its own get_label() is used instead;
+     * this fallback keeps the registry page readable for pathways that are
+     * known but not yet installed, preferring the localised 'pathway_{name}'
+     * string and dropping back to the raw machine name only if it is missing.
+     *
+     * @param  string $name Machine name (e.g. 'vet').
+     * @return string       Localised label, or the machine name as a last resort.
+     */
+    private static function default_label(string $name): string {
+        $key = 'pathway_' . $name;
+
+        if (get_string_manager()->string_exists($key, 'local_educheckout_core')) {
+            return get_string($key, 'local_educheckout_core');
+        }
+
+        return $name;
+    }
 
     /**
      * Validates that a class exists and extends base_provider.

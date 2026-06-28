@@ -42,6 +42,17 @@ if ($hassiteconfig) {
         )
     );
 
+    // Pathway registry — read-only status page for every known pathway.
+    $ADMIN->add(
+        'educheckout_core',
+        new admin_externalpage(
+            'local_educheckout_core_registry',
+            new lang_string('pathway_registry', 'local_educheckout_core'),
+            new moodle_url('/local/educheckout_core/index.php'),
+            'local/educheckout_core:managepathways'
+        )
+    );
+
     // General settings page.
     $settingsgeneral = new admin_settingpage(
         'local_educheckout_core_general',
