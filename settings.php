@@ -42,6 +42,17 @@ if ($hassiteconfig) {
         )
     );
 
+    // Dashboard — read-only summary landing page for the platform.
+    $ADMIN->add(
+        'educheckout_core',
+        new admin_externalpage(
+            'local_educheckout_core_dashboard',
+            new lang_string('dashboard_nav', 'local_educheckout_core'),
+            new moodle_url('/local/educheckout_core/dashboard.php'),
+            'local/educheckout_core:viewdashboard'
+        )
+    );
+
     // Pathway registry — read-only status page for every known pathway.
     $ADMIN->add(
         'educheckout_core',
