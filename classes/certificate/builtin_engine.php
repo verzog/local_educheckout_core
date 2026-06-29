@@ -50,7 +50,7 @@ class builtin_engine implements engine {
         $pdf->AddPage();
         $pdf->writeHTML($this->build_html($data), true, false, true, false, '');
 
-        // 'S' returns the document as a string rather than streaming it.
+        // Output mode 'S' returns the document as a string rather than streaming it.
         return $pdf->Output('', 'S');
     }
 
