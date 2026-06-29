@@ -116,4 +116,102 @@ final class observer_test extends \advanced_testcase {
             ['userid' => $userid, 'courseid' => $courseid]
         );
     }
+
+    /**
+     * Course completion issues a certificate when auto-issue is enabled.
+     *
+     * @return void
+     */
+    public function test_course_completed_issues_certificate_when_enabled(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        set_config('autoissue_certificates', 1, 'local_educheckout_core');
+
+        $user   = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+
+        observer::course_completed($this->make_completion_event($user->id, $course->id));
+
+        $this->assertTrue($DB->record_exists(
+            'local_educheckout_core_certificates',
+            ['userid' => $user->id, 'courseid' => $course->id]
+        ));
+    }
+
+    /**
+     * No certificate is issued when auto-issue is disabled (the default).
+     *
+     * @return void
+     */
+    public function test_course_completed_skips_when_disabled(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        set_config('autoissue_certificates', 0, 'local_educheckout_core');
+
+        $user   = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+
+        observer::course_completed($this->make_completion_event($user->id, $course->id));
+
+        $this->assertFalse($DB->record_exists(
+            'local_educheckout_core_certificates',
+            ['userid' => $user->id, 'courseid' => $course->id]
+        ));
+    }
+
+    /**
+     * A repeated completion event does not issue a duplicate certificate.
+     *
+     * @return void
+     */
+    public function test_course_completed_does_not_duplicate(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        set_config('autoissue_certificates', 1, 'local_educheckout_core');
+
+        $user   = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+
+        // Reuse one completion event: course_completions has a unique
+        // (userid, course) index, so a second row cannot be inserted anyway.
+        $event = $this->make_completion_event($user->id, $course->id);
+        observer::course_completed($event);
+        observer::course_completed($event);
+
+        $this->assertEquals(1, $DB->count_records(
+            'local_educheckout_core_certificates',
+            ['userid' => $user->id, 'courseid' => $course->id]
+        ));
+    }
+
+    /**
+     * Builds a course_completed event backed by a real completion row.
+     *
+     * @param  int $userid   Moodle user ID.
+     * @param  int $courseid Moodle course ID.
+     * @return \core\event\course_completed
+     */
+    private function make_completion_event(int $userid, int $courseid): \core\event\course_completed {
+        global $DB;
+
+        $ccid = $DB->insert_record('course_completions', (object) [
+            'userid'        => $userid,
+            'course'        => $courseid,
+            'timeenrolled'  => 0,
+            'timestarted'   => 0,
+            'timecompleted' => time(),
+            'reaggregate'   => 0,
+        ]);
+
+        return \core\event\course_completed::create([
+            'objectid'      => $ccid,
+            'relateduserid' => $userid,
+            'courseid'      => $courseid,
+            'context'       => \context_course::instance($courseid),
+            'other'         => ['relateduserid' => $userid],
+        ]);
+    }
 }

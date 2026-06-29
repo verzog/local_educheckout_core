@@ -35,6 +35,7 @@ defined('MOODLE_INTERNAL') || die();
 // user_enrolment_created — write a new platform enrolment record
 // user_enrolment_updated — sync status changes (e.g. suspension)
 // user_enrolment_deleted — mark as withdrawn in platform records
+// course_completed — auto-issue a certificate when that setting is enabled
 //
 // The observer class itself lives in classes/observer.php.
 
@@ -64,6 +65,15 @@ $observers = [
     [
         'eventname'  => '\core\event\user_enrolment_deleted',
         'callback'   => '\local_educheckout_core\observer::enrolment_deleted',
+        'includefile' => null,
+        'internal'   => true,
+        'priority'   => 200,
+    ],
+
+    // Course completed — auto-issue a certificate (gated by an admin setting).
+    [
+        'eventname'  => '\core\event\course_completed',
+        'callback'   => '\local_educheckout_core\observer::course_completed',
         'includefile' => null,
         'internal'   => true,
         'priority'   => 200,

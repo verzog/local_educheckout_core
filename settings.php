@@ -186,6 +186,17 @@ if ($hassiteconfig) {
         )
     );
 
+    // Opt-in: issue a certificate automatically when a learner completes a
+    // course. Off by default; the course_completed observer reads this.
+    $settingscertificates->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/autoissue_certificates',
+            new lang_string('setting_autoissue_certificates', 'local_educheckout_core'),
+            new lang_string('setting_autoissue_certificates_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingscertificates);
 
     // Communication settings page.
