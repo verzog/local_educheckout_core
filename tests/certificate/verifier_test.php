@@ -60,6 +60,35 @@ final class verifier_test extends \advanced_testcase {
     }
 
     /**
+     * The reported holder and course are the issue-time snapshot, not live data.
+     *
+     * Renaming the user and course after issue must not change what the verifier
+     * reports, so it always agrees with the immutable document already issued.
+     *
+     * @return void
+     */
+    public function test_describe_uses_issue_time_snapshot(): void {
+        global $DB;
+
+        $user   = $this->getDataGenerator()->create_user(['firstname' => 'Grace', 'lastname' => 'Hopper']);
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Compilers 101']);
+
+        $cert = manager::issue($user->id, $course->id);
+
+        // Rename the holder and course after the certificate has been issued.
+        $DB->set_field('user', 'firstname', 'Renamed', ['id' => $user->id]);
+        $DB->set_field('user', 'lastname', 'Person', ['id' => $user->id]);
+        $DB->set_field('course', 'fullname', 'Different Course', ['id' => $course->id]);
+
+        $details = verifier::describe($cert->code);
+
+        $this->assertNotNull($details);
+        $this->assertStringContainsString('Grace', $details->holdername);
+        $this->assertStringNotContainsString('Renamed', $details->holdername);
+        $this->assertSame('Compilers 101', $details->coursename);
+    }
+
+    /**
      * An unknown or empty code resolves to null.
      *
      * @return void

@@ -23,9 +23,10 @@ namespace local_educheckout_core\certificate;
 /**
  * Resolves a verification code to the displayable details of a valid certificate.
  *
- * Kept separate from the public verify.php page so the lookup-and-enrich logic
- * can be unit tested directly. Returns null for any code that does not map to a
- * current (existing, unexpired) certificate.
+ * Kept separate from the public verify.php page so the lookup logic can be unit
+ * tested directly. Holder and course names come from the immutable snapshot
+ * stored at issue time, never the live user/course records. Returns null for any
+ * code that does not map to a current (existing, unexpired) certificate.
  *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
@@ -63,26 +64,16 @@ class verifier {
             return null;
         }
 
-        $user = \core_user::get_user($record->userid);
-
-        $coursename = '';
-        if (!empty($record->courseid)) {
-            $course = $DB->get_record('course', ['id' => $record->courseid], 'id, fullname', IGNORE_MISSING);
-            if ($course) {
-                $coursename = format_string(
-                    $course->fullname,
-                    true,
-                    ['context' => \context_course::instance($record->courseid)]
-                );
-            }
-        }
-
+        // Report the holder and course names captured when the certificate was
+        // issued, not the current user/course records. The stored snapshot is
+        // what the immutable PDF shows, so a later rename cannot make the
+        // verifier and the document disagree.
         return (object) [
             'id'          => (int) $record->id,
             'code'        => $record->code,
             'userid'      => (int) $record->userid,
-            'holdername'  => $user ? fullname($user) : '',
-            'coursename'  => $coursename,
+            'holdername'  => (string) $record->holdername,
+            'coursename'  => (string) $record->coursename,
             'timecreated' => (int) $record->timecreated,
             'timeexpiry'  => $record->timeexpiry !== null ? (int) $record->timeexpiry : null,
         ];

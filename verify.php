@@ -25,9 +25,23 @@
 
 // Public page: anyone holding a verification code may confirm a certificate,
 // so there is deliberately no login requirement on this page.
-require(__DIR__ . '/../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
+// Resolve config.php from either the traditional layout (config beside the
+// docroot) or the Moodle 5.1+ public/ layout (config kept at the project root,
+// one level above public/). Trying the nearer path first keeps both working.
+if (file_exists(__DIR__ . '/../../config.php')) {
+    require(__DIR__ . '/../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
+} else {
+    require(__DIR__ . '/../../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
+}
 
-$code = optional_param('code', '', PARAM_RAW_TRIMMED);
+// Verification codes are UUID-style (hex and hyphens), so constrain the public
+// parameter to that shape rather than accepting raw text. This keeps malformed
+// input — including embedded NUL bytes that PostgreSQL rejects — away from the
+// database lookup. Anything longer than the stored column cannot match.
+$code = optional_param('code', '', PARAM_ALPHANUMEXT);
+if (\core_text::strlen($code) > 64) {
+    $code = '';
+}
 
 $component = 'local_educheckout_core';
 $context   = \context_system::instance();
