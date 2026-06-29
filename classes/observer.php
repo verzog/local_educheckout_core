@@ -251,6 +251,60 @@ class observer
         }
     }
 
+    /**
+     * Handles \core\event\course_completed.
+     *
+     * When auto-issue is enabled, issues a certificate to the learner who
+     * completed the course — unless they already hold a current (unexpired)
+     * certificate for it. Errors are logged and swallowed so a certificate
+     * failure never stops Moodle recording the completion.
+     *
+     * @param  \core\event\course_completed $event
+     * @return void
+     */
+    public static function course_completed(\core\event\course_completed $event): void {
+        try {
+            // Gated behind an admin opt-in; off by default.
+            if ((string) get_config('local_educheckout_core', 'autoissue_certificates') !== '1') {
+                return;
+            }
+
+            $userid   = $event->relateduserid;
+            $courseid = $event->courseid;
+
+            if ($courseid <= 1) {
+                return;
+            }
+
+            // Serialise issuance for this learner+course with a lock, so two
+            // concurrent completion events cannot both pass the duplicate check
+            // and issue two certificates. Whoever holds the lock issues; the
+            // other waits, then sees the new certificate and skips.
+            $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckout_core_certificate');
+            $lock = $lockfactory->get_lock("issue_{$courseid}_{$userid}", 10);
+
+            if (!$lock) {
+                // Another process is already issuing for this learner+course.
+                return;
+            }
+
+            try {
+                // A re-aggregated completion can fire this event again; never
+                // issue a second certificate while a current one still exists.
+                if (!self::has_current_certificate($userid, $courseid)) {
+                    certificate\manager::issue($userid, $courseid);
+                }
+            } finally {
+                $lock->release();
+            }
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core observer::course_completed failed: ' . $e->getMessage(),
+                DEBUG_DEVELOPER
+            );
+        }
+    }
+
     // Private helpers.
 
     /**
@@ -284,5 +338,29 @@ class observer
         }
 
         return null;
+    }
+
+    /**
+     * Returns true if the user already holds a current certificate for a course.
+     *
+     * "Current" means a certificate row exists with no expiry, or an expiry
+     * still in the future. Used to avoid issuing duplicates when a course
+     * completion is re-aggregated.
+     *
+     * @param  int $userid   Moodle user ID.
+     * @param  int $courseid Moodle course ID.
+     * @return bool
+     */
+    private static function has_current_certificate(int $userid, int $courseid): bool {
+        global $DB;
+
+        $select = 'userid = :userid AND courseid = :courseid '
+                . 'AND (timeexpiry IS NULL OR timeexpiry > :now)';
+
+        return $DB->record_exists_select('local_educheckout_core_certificates', $select, [
+            'userid'   => $userid,
+            'courseid' => $courseid,
+            'now'      => time(),
+        ]);
     }
 }
