@@ -19,14 +19,20 @@
  */
 
 $string['admincat_educheckout_core'] = 'EduCheckout Platform';
+$string['certificate_awarded_to'] = 'This certifies that';
+$string['certificate_code_label'] = 'Verification code:';
+$string['certificate_date_issued'] = 'Issued on';
 $string['certificate_download'] = 'Download certificate';
 $string['certificate_engine'] = 'Certificate engine';
 $string['certificate_engine_builtin'] = 'Built-in renderer';
 $string['certificate_engine_desc'] = 'Choose how certificates are generated. The built-in renderer produces PDFs on this site; the external service delegates rendering to a configured provider.';
 $string['certificate_engine_external'] = 'External service';
+$string['certificate_expires'] = 'Valid until';
+$string['certificate_for_course'] = 'for completing';
 $string['certificate_issued'] = 'Certificate issued';
 $string['certificate_template'] = 'Certificate template';
 $string['certificate_template_desc'] = 'Select the default certificate template for this site.';
+$string['certificate_title'] = 'Certificate of Completion';
 $string['certificate_verify'] = 'Verify certificate';
 $string['communication_framework'] = 'Communication framework';
 $string['dashboard_breakdown_heading'] = 'Active enrolments by pathway';

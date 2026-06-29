@@ -1,0 +1,188 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Certificate issuance and storage for the EduCheckout Platform.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\certificate;
+
+/**
+ * Issues certificates and serves their stored documents.
+ *
+ * issue() writes a row to local_educheckout_core_certificates, renders the
+ * document with the configured engine, and stores it immutably in a file area
+ * keyed by the certificate id — so the issued artefact never changes even if
+ * the holder's name or the template is edited later. get_file() retrieves it.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+class manager {
+    /** File area the rendered certificate PDFs are stored in. */
+    const FILEAREA = 'certificate';
+
+    /**
+     * Issues a certificate to a user, rendering and storing the document.
+     *
+     * @param  int         $userid     The Moodle user the certificate is for.
+     * @param  int|null    $courseid   The related course, or null for none.
+     * @param  string|null $pathway    The issuing pathway machine name, if any.
+     * @param  int|null    $timeexpiry Expiry timestamp, or null for no expiry.
+     * @return \stdClass                The created certificate record (with id and code).
+     */
+    public static function issue(
+        int $userid,
+        ?int $courseid = null,
+        ?string $pathway = null,
+        ?int $timeexpiry = null
+    ): \stdClass {
+        global $DB;
+
+        $record = (object) [
+            'userid'      => $userid,
+            'courseid'    => $courseid,
+            'pathway'     => $pathway,
+            'templateid'  => null,
+            'code'        => \core\uuid::generate(),
+            'timecreated' => time(),
+            'timeexpiry'  => $timeexpiry,
+        ];
+
+        // Insert, render, and store as one unit. If rendering or file storage
+        // throws, the row is rolled back so verify_certificate() never reports a
+        // certificate as valid when its issued document is missing.
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            $record->id = $DB->insert_record('local_educheckout_core_certificates', $record);
+            $content = self::get_engine()->render(self::build_render_data($record));
+            self::store_file($record, $content);
+        } catch (\Throwable $e) {
+            $transaction->rollback($e);
+        }
+        $transaction->allow_commit();
+
+        return $record;
+    }
+
+    /**
+     * Returns the stored certificate document for a certificate id.
+     *
+     * @param  int               $certid The certificate record id.
+     * @return \stored_file|null          The stored PDF, or null if absent.
+     */
+    public static function get_file(int $certid): ?\stored_file {
+        global $DB;
+
+        $record = $DB->get_record(
+            'local_educheckout_core_certificates',
+            ['id' => $certid],
+            '*',
+            IGNORE_MISSING
+        );
+        if (!$record) {
+            return null;
+        }
+
+        $file = get_file_storage()->get_file(
+            \context_system::instance()->id,
+            'local_educheckout_core',
+            self::FILEAREA,
+            $certid,
+            '/',
+            self::filename($record->code)
+        );
+
+        return $file ?: null;
+    }
+
+    /**
+     * Returns the configured rendering engine.
+     *
+     * Falls back to the built-in engine until an external engine is built, so
+     * selecting "external" never leaves issuance without a renderer.
+     *
+     * @return engine The rendering engine to use.
+     */
+    private static function get_engine(): engine {
+        // Only the built-in engine exists today; external is a future provider.
+        return new builtin_engine();
+    }
+
+    /**
+     * Gathers the data the engine renders, resolving names at issue time.
+     *
+     * @param  \stdClass $record The certificate record.
+     * @return \stdClass          The render data object.
+     */
+    private static function build_render_data(\stdClass $record): \stdClass {
+        global $DB;
+
+        $user = \core_user::get_user($record->userid);
+        $holdername = $user ? fullname($user) : '';
+
+        $coursename = '';
+        if (!empty($record->courseid)) {
+            $course = $DB->get_record('course', ['id' => $record->courseid], 'id, fullname', IGNORE_MISSING);
+            if ($course) {
+                $coursename = format_string(
+                    $course->fullname,
+                    true,
+                    ['context' => \context_course::instance($record->courseid)]
+                );
+            }
+        }
+
+        return (object) [
+            'holdername'  => $holdername,
+            'coursename'  => $coursename,
+            'code'        => $record->code,
+            'timecreated' => $record->timecreated,
+            'timeexpiry'  => $record->timeexpiry,
+        ];
+    }
+
+    /**
+     * Stores the rendered document in the certificate file area.
+     *
+     * @param  \stdClass $record  The certificate record.
+     * @param  string    $content The rendered document bytes.
+     * @return void
+     */
+    private static function store_file(\stdClass $record, string $content): void {
+        $filerecord = [
+            'contextid' => \context_system::instance()->id,
+            'component' => 'local_educheckout_core',
+            'filearea'  => self::FILEAREA,
+            'itemid'    => $record->id,
+            'filepath'  => '/',
+            'filename'  => self::filename($record->code),
+        ];
+
+        get_file_storage()->create_file_from_string($filerecord, $content);
+    }
+
+    /**
+     * Returns the stored filename for a certificate code.
+     *
+     * @param  string $code The verification code.
+     * @return string        The PDF filename.
+     */
+    private static function filename(string $code): string {
+        return 'certificate-' . $code . '.pdf';
+    }
+}

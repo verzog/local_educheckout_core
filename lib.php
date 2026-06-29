@@ -228,3 +228,76 @@ function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
 
     return $record;
 }
+
+// Certificate file serving
+//
+// Serves rendered certificate PDFs stored by the certificate manager through
+// pluginfile.php (never a guessable path). Access is limited to the
+// certificate's owner and users who can manage certificates.
+
+/**
+ * Serves files from the EduCheckout Platform file areas.
+ *
+ * @param  mixed     $course        The course object (unused — files are system-context).
+ * @param  mixed     $cm            The course module (unused).
+ * @param  \context  $context       The context the file lives in.
+ * @param  string    $filearea      The requested file area.
+ * @param  array     $args          The remaining URL path: [itemid, filename].
+ * @param  bool      $forcedownload Whether to force a download.
+ * @param  array     $options       Header options passed to send_stored_file().
+ * @return bool                     False if the file could not be served.
+ */
+function local_educheckout_core_pluginfile(
+    $course,
+    $cm,
+    $context,
+    string $filearea,
+    array $args,
+    bool $forcedownload,
+    array $options = []
+): bool {
+    global $DB, $USER;
+
+    unset($course, $cm); // Required by the callback signature, not used here.
+
+    if ($filearea !== \local_educheckout_core\certificate\manager::FILEAREA) {
+        return false;
+    }
+
+    require_login();
+
+    $itemid   = (int) array_shift($args);
+    $filename = array_pop($args);
+
+    $record = $DB->get_record(
+        'local_educheckout_core_certificates',
+        ['id' => $itemid],
+        '*',
+        IGNORE_MISSING
+    );
+    if (!$record) {
+        return false;
+    }
+
+    // Only the holder or a certificate manager may download the document.
+    $canmanage = has_capability('local/educheckout_core:managecertificates', $context);
+    if ((int) $record->userid !== (int) $USER->id && !$canmanage) {
+        return false;
+    }
+
+    $file = get_file_storage()->get_file(
+        $context->id,
+        'local_educheckout_core',
+        $filearea,
+        $itemid,
+        '/',
+        $filename
+    );
+    if (!$file) {
+        return false;
+    }
+
+    send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+
+    return true;
+}
