@@ -66,11 +66,17 @@ function local_educheckout_core_extend_navigation_course(
 /**
  * Extend the user navigation — no action required for this plugin.
  *
- * @param  \navigation_node $navigation The user navigation node.
- * @param  \stdClass        $user       The user object.
- * @param  \context_user    $usercontext The user context.
- * @param  \stdClass        $course     The current course.
- * @param  \context         $coursecontext The course context, or the system context when the user is viewed outside any course.
+ * $coursecontext is typed as the base \core\context, not \context_course: when
+ * the user navigation is built outside any course (for example on a profile
+ * page), core's global navigation passes a system context here, which would
+ * otherwise raise a TypeError before this no-op body even runs. Do not narrow
+ * it back to \context_course.
+ *
+ * @param  \navigation_node $navigation    The user navigation node.
+ * @param  \stdClass        $user          The user object.
+ * @param  \context_user    $usercontext   The user context.
+ * @param  \stdClass        $course        The current course.
+ * @param  \core\context    $coursecontext The course context, or a system context outside any course.
  * @return void
  */
 function local_educheckout_core_extend_navigation_user(
@@ -78,7 +84,7 @@ function local_educheckout_core_extend_navigation_user(
     \stdClass $user,
     \context_user $usercontext,
     \stdClass $course,
-    \context $coursecontext
+    \core\context $coursecontext
 ): void {
     // Intentionally empty.
     // EduCheckout Platform has no user-level navigation items.
