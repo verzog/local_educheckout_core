@@ -58,16 +58,17 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
     if ($oldversion < 2026062903) {
         // Add issue-time snapshot columns to the certificate log. The verifier
         // reports these frozen names so a later rename of the holder or course
-        // cannot make it disagree with the immutable issued document. Existing
-        // rows take the empty default; their names cannot be reconstructed.
+        // cannot make it disagree with the immutable issued document. The columns
+        // are nullable with no default: XMLDB rejects a CHAR NOT NULL column with
+        // an empty-string default, and existing rows have no name to backfill.
         $table = new xmldb_table('local_educheckout_core_certificates');
 
-        $holdername = new xmldb_field('holdername', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, '', 'code');
+        $holdername = new xmldb_field('holdername', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'code');
         if (!$dbman->field_exists($table, $holdername)) {
             $dbman->add_field($table, $holdername);
         }
 
-        $coursename = new xmldb_field('coursename', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, '', 'holdername');
+        $coursename = new xmldb_field('coursename', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'holdername');
         if (!$dbman->field_exists($table, $coursename)) {
             $dbman->add_field($table, $coursename);
         }
