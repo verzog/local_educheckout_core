@@ -28,6 +28,7 @@ namespace local_educheckout_core;
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  * @covers     ::local_educheckout_core_sync_enrolment
  * @covers     ::local_educheckout_core_verify_certificate
+ * @covers     ::local_educheckout_core_extend_navigation_user
  */
 final class lib_test extends \advanced_testcase {
     /**
@@ -157,6 +158,34 @@ final class lib_test extends \advanced_testcase {
         $this->seed_certificate('CERT-EXPIRED', time() - DAYSECS);
 
         $this->assertNull(local_educheckout_core_verify_certificate('CERT-EXPIRED'));
+    }
+
+    /**
+     * The user navigation callback tolerates a non-course (system) context.
+     *
+     * Core's global navigation passes a system context as $coursecontext when
+     * the user navigation is built outside any course (for example a profile
+     * page in the system context), so the callback must accept the base context
+     * type rather than strictly context_course. This reproduces the reported
+     * TypeError: the call must complete without throwing.
+     *
+     * @return void
+     */
+    public function test_extend_navigation_user_accepts_system_context(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $node = new \navigation_node('EduCheckout test');
+
+        $result = local_educheckout_core_extend_navigation_user(
+            $node,
+            $user,
+            \context_user::instance($user->id),
+            get_site(),
+            \context_system::instance()
+        );
+
+        // The callback is a no-op, so reaching here without a TypeError, with a
+        // null return, is the regression assertion.
+        $this->assertNull($result);
     }
 
     /**
