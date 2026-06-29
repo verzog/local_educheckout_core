@@ -23,7 +23,9 @@
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-require(__DIR__ . '/../../config.php');
+// Public page: anyone holding a verification code may confirm a certificate,
+// so there is deliberately no login requirement on this page.
+require(__DIR__ . '/../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
 
 $code = optional_param('code', '', PARAM_RAW_TRIMMED);
 
