@@ -24,6 +24,7 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
+use local_educheckout_core\certificate\manager;
 
 /**
  * Tests for the privacy provider.
@@ -213,6 +214,35 @@ final class provider_test extends \advanced_testcase {
     }
 
     /**
+     * Erasing a user also removes their stored certificate documents.
+     *
+     * @return void
+     */
+    public function test_delete_data_for_user_removes_certificate_files(): void {
+        $this->resetAfterTest();
+
+        $target   = $this->getDataGenerator()->create_user();
+        $retained = $this->getDataGenerator()->create_user();
+
+        $targetcert   = manager::issue($target->id);
+        $retainedcert = manager::issue($retained->id);
+
+        $this->assertCount(1, $this->certificate_files($targetcert->id));
+        $this->assertCount(1, $this->certificate_files($retainedcert->id));
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($target->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        // The erased user's stored document is gone; the other user's remains.
+        $this->assertCount(0, $this->certificate_files($targetcert->id));
+        $this->assertCount(1, $this->certificate_files($retainedcert->id));
+    }
+
+    /**
      * Inserts a row into the extended user identity table.
      *
      * @param  int $userid Moodle user ID.
@@ -305,6 +335,23 @@ final class provider_test extends \advanced_testcase {
         $this->seed_enrolments_row($userid);
         $this->seed_payments_row($userid);
         $this->seed_certificates_row($userid);
+    }
+
+    /**
+     * Returns the stored documents in a certificate's file area.
+     *
+     * @param  int $certid Certificate record id.
+     * @return array        Stored files, excluding directories.
+     */
+    private function certificate_files(int $certid): array {
+        return get_file_storage()->get_area_files(
+            \context_system::instance()->id,
+            'local_educheckout_core',
+            manager::FILEAREA,
+            $certid,
+            'id',
+            false
+        );
     }
 
     /**

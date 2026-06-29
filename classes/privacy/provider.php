@@ -210,13 +210,22 @@ class provider implements
                 );
             }
 
-            // Export certificate records.
+            // Export certificate records and their issued documents.
             $certs = $DB->get_records('local_educheckout_core_certificates', ['userid' => $userid]);
             if ($certs) {
+                $certsubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Certificates'];
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Certificates'],
+                    $certsubcontext,
                     (object) ['records' => array_values($certs)]
                 );
+                foreach ($certs as $cert) {
+                    writer::with_context($context)->export_area_files(
+                        $certsubcontext,
+                        'local_educheckout_core',
+                        \local_educheckout_core\certificate\manager::FILEAREA,
+                        $cert->id
+                    );
+                }
             }
         }
     }
@@ -234,6 +243,11 @@ class provider implements
         if (!($context instanceof \context_system)) {
             return;
         }
+
+        // Remove the issued certificate documents before their rows.
+        self::delete_certificate_files(
+            $DB->get_fieldset_select('local_educheckout_core_certificates', 'id', '')
+        );
 
         $DB->delete_records('local_educheckout_core_users');
         $DB->delete_records('local_educheckout_core_payments');
@@ -255,6 +269,16 @@ class provider implements
             if (!($context instanceof \context_system)) {
                 continue;
             }
+
+            // Remove the issued certificate documents before their rows.
+            self::delete_certificate_files(
+                $DB->get_fieldset_select(
+                    'local_educheckout_core_certificates',
+                    'id',
+                    'userid = :userid',
+                    ['userid' => $userid]
+                )
+            );
 
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_payments', ['userid' => $userid]);
@@ -285,9 +309,41 @@ class provider implements
 
         [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
 
+        // Remove the issued certificate documents before their rows.
+        self::delete_certificate_files(
+            $DB->get_fieldset_select('local_educheckout_core_certificates', 'id', "userid $insql", $inparams)
+        );
+
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_payments', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_certificates', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_enrolments', "userid $insql", $inparams);
+    }
+
+    /**
+     * Deletes the stored documents for the given certificate ids.
+     *
+     * Certificate PDFs hold personal data (holder name and course), so they
+     * must be removed alongside the certificate rows during a privacy erasure.
+     *
+     * @param  array $certids Certificate record ids whose files to remove.
+     * @return void
+     */
+    protected static function delete_certificate_files(array $certids): void {
+        if (empty($certids)) {
+            return;
+        }
+
+        $fs = get_file_storage();
+        $systemcontextid = \context_system::instance()->id;
+
+        foreach ($certids as $certid) {
+            $fs->delete_area_files(
+                $systemcontextid,
+                'local_educheckout_core',
+                \local_educheckout_core\certificate\manager::FILEAREA,
+                (int) $certid
+            );
+        }
     }
 }

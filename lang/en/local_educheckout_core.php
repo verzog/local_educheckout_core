@@ -27,6 +27,7 @@ $string['certificate_engine'] = 'Certificate engine';
 $string['certificate_engine_builtin'] = 'Built-in renderer';
 $string['certificate_engine_desc'] = 'Choose how certificates are generated. The built-in renderer produces PDFs on this site; the external service delegates rendering to a configured provider.';
 $string['certificate_engine_external'] = 'External service';
+$string['certificate_expires'] = 'Valid until';
 $string['certificate_for_course'] = 'for completing';
 $string['certificate_issued'] = 'Certificate issued';
 $string['certificate_template'] = 'Certificate template';

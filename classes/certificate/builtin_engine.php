@@ -95,6 +95,19 @@ class builtin_engine implements engine {
             get_string('certificate_date_issued', $component) . ' ' . s($dateissued),
             ['style' => 'text-align:center;']
         );
+
+        // Show the expiry whenever the certificate is time-limited, so the
+        // document never looks permanently valid once verify_certificate()
+        // would reject it.
+        if (!empty($data->timeexpiry)) {
+            $expires = userdate($data->timeexpiry, get_string('strftimedaydate', 'langconfig'));
+            $lines[] = \html_writer::tag(
+                'p',
+                get_string('certificate_expires', $component) . ' ' . s($expires),
+                ['style' => 'text-align:center;']
+            );
+        }
+
         $lines[] = \html_writer::tag(
             'p',
             get_string('certificate_code_label', $component) . ' ' . s($data->code),

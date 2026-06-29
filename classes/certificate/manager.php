@@ -62,10 +62,19 @@ class manager {
             'timecreated' => time(),
             'timeexpiry'  => $timeexpiry,
         ];
-        $record->id = $DB->insert_record('local_educheckout_core_certificates', $record);
 
-        $content = self::get_engine()->render(self::build_render_data($record));
-        self::store_file($record, $content);
+        // Insert, render, and store as one unit. If rendering or file storage
+        // throws, the row is rolled back so verify_certificate() never reports a
+        // certificate as valid when its issued document is missing.
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            $record->id = $DB->insert_record('local_educheckout_core_certificates', $record);
+            $content = self::get_engine()->render(self::build_render_data($record));
+            self::store_file($record, $content);
+        } catch (\Throwable $e) {
+            $transaction->rollback($e);
+        }
+        $transaction->allow_commit();
 
         return $record;
     }
