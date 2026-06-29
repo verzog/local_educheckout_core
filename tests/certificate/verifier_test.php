@@ -1,0 +1,99 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Unit tests for the EduCheckout Platform certificate verifier.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\certificate;
+
+/**
+ * Tests for the certificate verifier's lookup-and-enrich behaviour.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ * @covers     \local_educheckout_core\certificate\verifier
+ */
+final class verifier_test extends \advanced_testcase {
+    /**
+     * Resets the database before each test.
+     *
+     * @return void
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+    }
+
+    /**
+     * A valid code resolves to the holder name, course, and issue date.
+     *
+     * @return void
+     */
+    public function test_describe_valid_certificate(): void {
+        $user   = $this->getDataGenerator()->create_user(['firstname' => 'Ada', 'lastname' => 'Lovelace']);
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Intro to Computing']);
+
+        $cert = manager::issue($user->id, $course->id);
+
+        $details = verifier::describe($cert->code);
+
+        $this->assertNotNull($details);
+        $this->assertSame($cert->id, $details->id);
+        $this->assertStringContainsString('Ada', $details->holdername);
+        $this->assertSame('Intro to Computing', $details->coursename);
+        $this->assertGreaterThan(0, $details->timecreated);
+    }
+
+    /**
+     * An unknown or empty code resolves to null.
+     *
+     * @return void
+     */
+    public function test_describe_unknown_or_empty_returns_null(): void {
+        $this->assertNull(verifier::describe('NO-SUCH-CODE'));
+        $this->assertNull(verifier::describe(''));
+        $this->assertNull(verifier::describe('   '));
+    }
+
+    /**
+     * A certificate whose expiry has passed is not verifiable.
+     *
+     * @return void
+     */
+    public function test_describe_expired_returns_null(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $cert = manager::issue($user->id, null, null, time() - DAYSECS);
+
+        $this->assertNull(verifier::describe($cert->code));
+    }
+
+    /**
+     * A certificate with a future expiry is still verifiable.
+     *
+     * @return void
+     */
+    public function test_describe_future_expiry_is_valid(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $cert = manager::issue($user->id, null, null, time() + DAYSECS);
+
+        $details = verifier::describe($cert->code);
+
+        $this->assertNotNull($details);
+        $this->assertSame($cert->code, $details->code);
+    }
+}
