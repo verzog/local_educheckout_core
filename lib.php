@@ -70,7 +70,7 @@ function local_educheckout_core_extend_navigation_course(
  * @param  \stdClass        $user       The user object.
  * @param  \context_user    $usercontext The user context.
  * @param  \stdClass        $course     The current course.
- * @param  \context_course  $coursecontext The course context.
+ * @param  \context         $coursecontext The course context, or the system context when the user is viewed outside any course.
  * @return void
  */
 function local_educheckout_core_extend_navigation_user(
@@ -78,7 +78,7 @@ function local_educheckout_core_extend_navigation_user(
     \stdClass $user,
     \context_user $usercontext,
     \stdClass $course,
-    \context_course $coursecontext
+    \context $coursecontext
 ): void {
     // Intentionally empty.
     // EduCheckout Platform has no user-level navigation items.
