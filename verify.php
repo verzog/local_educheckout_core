@@ -28,7 +28,11 @@
 // Resolve config.php from either the traditional layout (config beside the
 // docroot) or the Moodle 5.1+ public/ layout (config kept at the project root,
 // one level above public/). Trying the nearer path first keeps both working.
-if (file_exists(__DIR__ . '/../../config.php')) {
+// The conditional include is not recognised by moodle.Files.MoodleInternal,
+// which only accepts an unconditional config.php require as the first statement;
+// it is ignored on the line below since config.php is in fact included before
+// any other change in global state.
+if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.MoodleInternal
     require(__DIR__ . '/../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
 } else {
     require(__DIR__ . '/../../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
