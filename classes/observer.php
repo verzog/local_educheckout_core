@@ -276,13 +276,27 @@ class observer
                 return;
             }
 
-            // A re-aggregated completion can fire this event again; never issue
-            // a second certificate while the learner still holds a current one.
-            if (self::has_current_certificate($userid, $courseid)) {
+            // Serialise issuance for this learner+course with a lock, so two
+            // concurrent completion events cannot both pass the duplicate check
+            // and issue two certificates. Whoever holds the lock issues; the
+            // other waits, then sees the new certificate and skips.
+            $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckout_core_certificate');
+            $lock = $lockfactory->get_lock("issue_{$courseid}_{$userid}", 10);
+
+            if (!$lock) {
+                // Another process is already issuing for this learner+course.
                 return;
             }
 
-            certificate\manager::issue($userid, $courseid);
+            try {
+                // A re-aggregated completion can fire this event again; never
+                // issue a second certificate while a current one still exists.
+                if (!self::has_current_certificate($userid, $courseid)) {
+                    certificate\manager::issue($userid, $courseid);
+                }
+            } finally {
+                $lock->release();
+            }
         } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core observer::course_completed failed: ' . $e->getMessage(),
