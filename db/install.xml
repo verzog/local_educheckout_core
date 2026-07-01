@@ -137,6 +137,10 @@
                                    COMMENT="Future FK to certificate templates table."/>
         <FIELD NAME="code"         TYPE="char" LENGTH="64"  NOTNULL="true"
                                    COMMENT="Unique verification code (UUID-style)."/>
+        <FIELD NAME="holdername"   TYPE="char" LENGTH="255" NOTNULL="false"
+                                   COMMENT="Holder full name captured at issue time (immutable snapshot)."/>
+        <FIELD NAME="coursename"   TYPE="char" LENGTH="255" NOTNULL="false"
+                                   COMMENT="Course name captured at issue time (immutable snapshot). NULL for non-course certificates."/>
         <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timeexpiry"   TYPE="int"  LENGTH="10"  NOTNULL="false"
                                    COMMENT="NULL = does not expire."/>

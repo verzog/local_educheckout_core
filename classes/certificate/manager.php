@@ -53,12 +53,19 @@ class manager {
     ): \stdClass {
         global $DB;
 
+        // Capture the holder and course names now so the issued record carries
+        // an immutable snapshot. Later renames of the user or course must not
+        // change what the verifier reports against the document already issued.
+        [$holdername, $coursename] = self::resolve_snapshot($userid, $courseid);
+
         $record = (object) [
             'userid'      => $userid,
             'courseid'    => $courseid,
             'pathway'     => $pathway,
             'templateid'  => null,
             'code'        => \core\uuid::generate(),
+            'holdername'  => $holdername,
+            'coursename'  => $coursename,
             'timecreated' => time(),
             'timeexpiry'  => $timeexpiry,
         ];
@@ -124,36 +131,51 @@ class manager {
     }
 
     /**
-     * Gathers the data the engine renders, resolving names at issue time.
+     * Gathers the data the engine renders from the record's issue-time snapshot.
      *
-     * @param  \stdClass $record The certificate record.
+     * @param  \stdClass $record The certificate record (with snapshot fields).
      * @return \stdClass          The render data object.
      */
     private static function build_render_data(\stdClass $record): \stdClass {
-        global $DB;
-
-        $user = \core_user::get_user($record->userid);
-        $holdername = $user ? fullname($user) : '';
-
-        $coursename = '';
-        if (!empty($record->courseid)) {
-            $course = $DB->get_record('course', ['id' => $record->courseid], 'id, fullname', IGNORE_MISSING);
-            if ($course) {
-                $coursename = format_string(
-                    $course->fullname,
-                    true,
-                    ['context' => \context_course::instance($record->courseid)]
-                );
-            }
-        }
-
         return (object) [
-            'holdername'  => $holdername,
-            'coursename'  => $coursename,
+            'holdername'  => $record->holdername,
+            'coursename'  => $record->coursename,
             'code'        => $record->code,
             'timecreated' => $record->timecreated,
             'timeexpiry'  => $record->timeexpiry,
         ];
+    }
+
+    /**
+     * Resolves the holder and course names as they stand at issue time.
+     *
+     * The returned values are stored on the certificate record so both the
+     * rendered document and the public verifier report the same, frozen detail.
+     *
+     * @param  int      $userid   The Moodle user the certificate is for.
+     * @param  int|null $courseid The related course id, or null for none.
+     * @return string[]            A [holdername, coursename] pair; coursename is
+     *                             an empty string when there is no course.
+     */
+    private static function resolve_snapshot(int $userid, ?int $courseid): array {
+        global $DB;
+
+        $user = \core_user::get_user($userid);
+        $holdername = $user ? fullname($user) : '';
+
+        $coursename = '';
+        if (!empty($courseid)) {
+            $course = $DB->get_record('course', ['id' => $courseid], 'id, fullname', IGNORE_MISSING);
+            if ($course) {
+                $coursename = format_string(
+                    $course->fullname,
+                    true,
+                    ['context' => \context_course::instance($courseid)]
+                );
+            }
+        }
+
+        return [$holdername, $coursename];
     }
 
     /**
