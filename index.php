@@ -21,7 +21,18 @@
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-require(__DIR__ . '/../../config.php');
+// Resolve config.php from either the traditional layout (config beside the
+// docroot) or the Moodle 5.1+ public/ layout (config kept at the project root,
+// one level above public/). Trying the nearer path first keeps both working.
+// The conditional include is not recognised by moodle.Files.MoodleInternal,
+// which only accepts an unconditional config.php require as the first statement;
+// it is ignored on the line below since config.php is in fact included before
+// any other change in global state.
+if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.MoodleInternal
+    require(__DIR__ . '/../../config.php');
+} else {
+    require(__DIR__ . '/../../../config.php');
+}
 require_once($CFG->libdir . '/adminlib.php');
 
 admin_externalpage_setup('local_educheckout_core_registry');
