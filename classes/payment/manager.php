@@ -53,6 +53,9 @@ class manager {
     /** The ledger table. */
     const TABLE = 'local_educheckout_core_payments';
 
+    /** GST rate (per cent) assumed when the setting has never been saved. */
+    const DEFAULT_GST_RATE = 10;
+
     /**
      * Records a new payment, computing its GST component from the gross amount.
      *
@@ -184,7 +187,15 @@ class manager {
      * @return float          The GST component, rounded to 2 decimal places.
      */
     public static function calculate_gst(float $amount): float {
-        $rate = (float) get_config('local_educheckout_core', 'gst_rate');
+        $rate = get_config('local_educheckout_core', 'gst_rate');
+        if ($rate === false || $rate === '') {
+            // The setting has never been saved (fresh install, or config seeded
+            // without it), so fall back to the documented default rather than
+            // silently recording no GST on every payment. An explicit '0' is
+            // honoured as a deliberate GST-free rate.
+            $rate = self::DEFAULT_GST_RATE;
+        }
+        $rate = (float) $rate;
         if ($rate <= 0) {
             return 0.0;
         }
@@ -219,23 +230,76 @@ class manager {
     /**
      * Updates a payment's status and modified time, optionally its Stripe id.
      *
+     * Stripe delivers webhooks out of order and more than once, so this guards
+     * the ledger against stale events: only the intended transitions are applied
+     * (see can_transition()), and the Stripe id first written — the idempotency
+     * key get_by_stripe_id() relies on — is never overwritten by a later id.
+     * An event that is not a legal transition is ignored rather than regressing
+     * a captured payment.
+     *
      * @param  int         $paymentid       The payment record id.
-     * @param  string      $status          The new status.
-     * @param  string|null $stripepaymentid A Stripe id to attach, or null to leave as is.
+     * @param  string      $status          The requested status.
+     * @param  string|null $stripepaymentid A Stripe id to attach if none is set yet.
      * @return void
      */
     private static function set_status(int $paymentid, string $status, ?string $stripepaymentid = null): void {
         global $DB;
+
+        $current = $DB->get_record(
+            self::TABLE,
+            ['id' => $paymentid],
+            'id, status, stripe_payment_id',
+            IGNORE_MISSING
+        );
+        if (!$current) {
+            return;
+        }
+
+        if (!self::can_transition($current->status, $status)) {
+            // Out-of-order or duplicate Stripe event: ignore it so a settled
+            // payment is never regressed to failed or pending.
+            return;
+        }
 
         $update = (object) [
             'id'           => $paymentid,
             'status'       => $status,
             'timemodified' => time(),
         ];
-        if ($stripepaymentid !== null) {
+        // Attach the settling Stripe id only when the row does not already carry
+        // one, so the id first used as the idempotency key survives settlement.
+        if ($stripepaymentid !== null && $stripepaymentid !== '' && empty($current->stripe_payment_id)) {
             $update->stripe_payment_id = $stripepaymentid;
         }
 
         $DB->update_record(self::TABLE, $update);
+    }
+
+    /**
+     * Whether a payment may move from one status to another.
+     *
+     * Encodes the ledger's state machine: a pending payment may settle or fail,
+     * a failed one may still recover to paid on a Stripe retry, and a paid one
+     * may be refunded. Refunded is terminal, and a repeat of the same status is
+     * treated as an idempotent no-op. Any other move (notably paid → failed) is
+     * rejected as a stale event.
+     *
+     * @param  string $from The current status.
+     * @param  string $to   The requested status.
+     * @return bool          True if the transition is permitted.
+     */
+    private static function can_transition(string $from, string $to): bool {
+        if ($from === $to) {
+            return true;
+        }
+
+        $allowed = [
+            self::STATUS_PENDING  => [self::STATUS_PAID, self::STATUS_FAILED],
+            self::STATUS_FAILED   => [self::STATUS_PAID],
+            self::STATUS_PAID     => [self::STATUS_REFUNDED],
+            self::STATUS_REFUNDED => [],
+        ];
+
+        return in_array($to, $allowed[$from] ?? [], true);
     }
 }

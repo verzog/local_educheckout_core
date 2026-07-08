@@ -100,13 +100,70 @@ final class manager_test extends \advanced_testcase {
     public function test_refunded_and_failed_transitions(): void {
         $user = $this->getDataGenerator()->create_user();
 
+        // A refund is only valid once a payment has settled.
         $refunded = manager::record($user->id, 20.00);
+        manager::mark_paid($refunded->id);
         manager::mark_refunded($refunded->id);
         $this->assertSame(manager::STATUS_REFUNDED, manager::get($refunded->id)->status);
 
         $failed = manager::record($user->id, 20.00);
         manager::mark_failed($failed->id);
         $this->assertSame(manager::STATUS_FAILED, manager::get($failed->id)->status);
+    }
+
+    /**
+     * A settled payment is not regressed by a late or duplicate Stripe event.
+     *
+     * @return void
+     */
+    public function test_terminal_status_not_regressed(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 30.00);
+        manager::mark_paid($payment->id, 'pi_settled');
+
+        // A stale failure event for the same payment must be ignored.
+        manager::mark_failed($payment->id);
+        $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
+
+        // A refunded payment is terminal — a repeat paid event cannot revive it.
+        manager::mark_refunded($payment->id);
+        manager::mark_paid($payment->id);
+        $this->assertSame(manager::STATUS_REFUNDED, manager::get($payment->id)->status);
+    }
+
+    /**
+     * Settlement never overwrites the Stripe id first used as the lookup key.
+     *
+     * @return void
+     */
+    public function test_stripe_id_not_overwritten_on_settlement(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // Recorded at checkout against the PaymentIntent id.
+        $payment = manager::record($user->id, 40.00, null, 'pi_original');
+
+        // Settling with a Charge id must not replace the indexed PaymentIntent id.
+        manager::mark_paid($payment->id, 'ch_settlement');
+
+        $stored = manager::get($payment->id);
+        $this->assertSame(manager::STATUS_PAID, $stored->status);
+        $this->assertSame('pi_original', $stored->stripe_payment_id);
+        $this->assertNotNull(manager::get_by_stripe_id('pi_original'));
+    }
+
+    /**
+     * GST falls back to the default rate when the setting was never saved.
+     *
+     * @return void
+     */
+    public function test_gst_defaults_when_config_unset(): void {
+        unset_config('gst_rate', 'local_educheckout_core');
+
+        $this->assertEqualsWithDelta(10.00, manager::calculate_gst(110.00), 0.001);
+
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 110.00);
+        $this->assertEqualsWithDelta(10.00, (float) $payment->gst, 0.001);
     }
 
     /**
