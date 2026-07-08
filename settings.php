@@ -111,6 +111,18 @@ if ($hassiteconfig) {
         'local/educheckout_core:managepayments'
     );
 
+    // Master kill-switch for payments (CLAUDE.md §8). Off by default so no
+    // charge can start until keys are configured and payments deliberately
+    // enabled; the checkout flow refuses to run while this is unticked.
+    $settingspayment->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/payments_enabled',
+            new lang_string('setting_payments_enabled', 'local_educheckout_core'),
+            new lang_string('setting_payments_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $settingspayment->add(
         new admin_setting_configtext(
             'local_educheckout_core/stripe_key',
