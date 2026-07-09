@@ -144,6 +144,23 @@ if ($hassiteconfig) {
         )
     );
 
+    // Surface whether live or test keys are configured, so nobody discovers
+    // the difference by charging a real card. Only the key prefix is read;
+    // the secret value itself is never rendered.
+    $stripesecret = get_config('local_educheckout_core', 'stripe_secret');
+    if (!empty($stripesecret)) {
+        $stripemode = (strpos($stripesecret, 'sk_live_') === 0)
+            ? new lang_string('stripe_mode_live', 'local_educheckout_core')
+            : new lang_string('stripe_mode_test', 'local_educheckout_core');
+        $settingspayment->add(
+            new admin_setting_description(
+                'local_educheckout_core/stripe_mode_notice',
+                new lang_string('stripe_mode', 'local_educheckout_core'),
+                $stripemode
+            )
+        );
+    }
+
     $settingspayment->add(
         new admin_setting_configtext(
             'local_educheckout_core/gst_rate',
