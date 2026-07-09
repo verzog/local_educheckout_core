@@ -125,10 +125,12 @@ foreach ($payments as $payment) {
         : s($payment->status);
 
     $action = '';
-    if ($canrefund
-            && $payment->status === manager::STATUS_PAID
-            && !empty($payment->stripe_payment_id)
-            && manager::is_enabled()) {
+    if (
+        $canrefund
+        && $payment->status === manager::STATUS_PAID
+        && !empty($payment->stripe_payment_id)
+        && manager::is_enabled()
+    ) {
         $action = $OUTPUT->single_button(
             new moodle_url($pageurl, ['refund' => $payment->id]),
             get_string('refund_button', $component),

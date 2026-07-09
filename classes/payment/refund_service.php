@@ -50,9 +50,11 @@ class refund_service {
         }
 
         $payment = manager::get($paymentid);
-        if (!$payment
-                || $payment->status !== manager::STATUS_PAID
-                || empty($payment->stripe_payment_id)) {
+        if (
+            !$payment
+            || $payment->status !== manager::STATUS_PAID
+            || empty($payment->stripe_payment_id)
+        ) {
             throw new \moodle_exception('error_refund_not_allowed', 'local_educheckout_core');
         }
 
