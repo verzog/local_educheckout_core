@@ -132,6 +132,35 @@ class stripe_gateway implements gateway {
     }
 
     /**
+     * Requests a full refund of a settled payment at Stripe.
+     *
+     * Only the request is made here; the ledger row flips to refunded when
+     * Stripe confirms with a charge.refunded webhook, so a failed or partial
+     * refund can never leave the ledger claiming money that was not returned.
+     *
+     * @param  string $paymentintentid The PaymentIntent id to refund.
+     * @return void
+     */
+    public function refund_payment(string $paymentintentid): void {
+        self::load_sdk();
+
+        try {
+            $client = new \Stripe\StripeClient(
+                get_config('local_educheckout_core', 'stripe_secret')
+            );
+            $client->refunds->create(['payment_intent' => $paymentintentid]);
+        } catch (\Throwable $e) {
+            // Log only the exception class: Stripe messages can echo request
+            // detail, and nothing sensitive may reach the logs.
+            debugging(
+                'local_educheckout_core: Stripe refund request failed: ' . get_class($e),
+                DEBUG_DEVELOPER
+            );
+            throw new \moodle_exception('error_refund_failed', 'local_educheckout_core');
+        }
+    }
+
+    /**
      * Converts a decimal currency amount to the minor units Stripe expects.
      *
      * For two-decimal currencies (AUD, the platform default) this is dollars

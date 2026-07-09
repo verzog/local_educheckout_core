@@ -64,6 +64,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // Payments report — recent ledger payments, with a refund action for
+    // holders of the managepayments capability.
+    $ADMIN->add(
+        'educheckout_core',
+        new admin_externalpage(
+            'local_educheckout_core_payments_report',
+            new lang_string('payments_report', 'local_educheckout_core'),
+            new moodle_url('/local/educheckout_core/payments_report.php'),
+            'local/educheckout_core:viewreports'
+        )
+    );
+
     // General settings page.
     $settingsgeneral = new admin_settingpage(
         'local_educheckout_core_general',

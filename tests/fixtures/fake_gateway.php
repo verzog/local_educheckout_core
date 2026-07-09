@@ -40,6 +40,9 @@ final class fake_gateway implements gateway {
     /** @var string|null The description the checkout passed in. */
     public $seendescription = null;
 
+    /** @var string[] Provider ids refund_payment() was called with. */
+    public $refunded = [];
+
     /**
      * Reports the configured flag.
      *
@@ -75,5 +78,19 @@ final class fake_gateway implements gateway {
             'id'  => 'cs_test_fake_1',
             'url' => 'https://checkout.stripe.com/pay/cs_test_fake_1',
         ];
+    }
+
+    /**
+     * Records the refund request, or throws when failing.
+     *
+     * @param  string $paymentintentid The provider payment id to refund.
+     * @return void
+     */
+    public function refund_payment(string $paymentintentid): void {
+        if ($this->failing) {
+            throw new \moodle_exception('error_refund_failed', 'local_educheckout_core');
+        }
+
+        $this->refunded[] = $paymentintentid;
     }
 }
