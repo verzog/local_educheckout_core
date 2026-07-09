@@ -119,6 +119,35 @@
 
     <!--
     =========================================================================
+    local_educheckout_core_stripe_events
+    =========================================================================
+    Processed Stripe webhook events: deduplication and audit trail.
+    One row per event that changed the payment ledger.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_stripe_events" COMMENT="Processed Stripe webhook events (deduplication and audit).">
+      <FIELDS>
+        <FIELD NAME="id"          TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="eventid"     TYPE="char" LENGTH="255" NOTNULL="true"
+                                  COMMENT="Stripe event id (evt_...)."/>
+        <FIELD NAME="eventtype"   TYPE="char" LENGTH="100" NOTNULL="true"
+                                  COMMENT="Stripe event type, e.g. checkout.session.completed."/>
+        <FIELD NAME="paymentid"   TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                  COMMENT="FK to the ledger payment this event acted on."/>
+        <FIELD NAME="timecreated" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"      TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_eventid" UNIQUE="true" FIELDS="eventid"
+                                  COMMENT="Each Stripe event is processed at most once."/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
     local_educheckout_core_certificates
     =========================================================================
     Certificate issuance log. Template content stored separately.

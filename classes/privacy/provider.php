@@ -85,6 +85,17 @@ class provider implements
         );
 
         $collection->add_database_table(
+            'local_educheckout_core_stripe_events',
+            [
+                'eventid'     => 'privacy:metadata:educheckout_core_stripe_events:eventid',
+                'eventtype'   => 'privacy:metadata:educheckout_core_stripe_events:eventtype',
+                'paymentid'   => 'privacy:metadata:educheckout_core_stripe_events:paymentid',
+                'timecreated' => 'privacy:metadata:educheckout_core_stripe_events:timecreated',
+            ],
+            'privacy:metadata:educheckout_core_stripe_events'
+        );
+
+        $collection->add_database_table(
             'local_educheckout_core_enrolments',
             [
                 'userid'       => 'privacy:metadata:educheckout_core_enrolments:userid',
@@ -250,6 +261,8 @@ class provider implements
         );
 
         $DB->delete_records('local_educheckout_core_users');
+        // Webhook event rows reference payments, so they go first.
+        $DB->delete_records('local_educheckout_core_stripe_events');
         $DB->delete_records('local_educheckout_core_payments');
         $DB->delete_records('local_educheckout_core_certificates');
         $DB->delete_records('local_educheckout_core_enrolments');
@@ -281,6 +294,12 @@ class provider implements
             );
 
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
+            // Webhook event rows reference payments, so they go first.
+            $DB->delete_records_select(
+                'local_educheckout_core_stripe_events',
+                'paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid = :userid)',
+                ['userid' => $userid]
+            );
             $DB->delete_records('local_educheckout_core_payments', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_certificates', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_enrolments', ['userid' => $userid]);
@@ -315,6 +334,12 @@ class provider implements
         );
 
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
+        // Webhook event rows reference payments, so they go first.
+        $DB->delete_records_select(
+            'local_educheckout_core_stripe_events',
+            "paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid $insql)",
+            $inparams
+        );
         $DB->delete_records_select('local_educheckout_core_payments', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_certificates', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_enrolments', "userid $insql", $inparams);

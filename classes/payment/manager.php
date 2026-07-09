@@ -278,11 +278,14 @@ class manager {
     /**
      * Whether a payment may move from one status to another.
      *
-     * Encodes the ledger's state machine: a pending payment may settle or fail,
-     * a failed one may still recover to paid on a Stripe retry, and a paid one
-     * may be refunded. Refunded is terminal, and a repeat of the same status is
-     * treated as an idempotent no-op. Any other move (notably paid → failed) is
-     * rejected as a stale event.
+     * Encodes the ledger's state machine: a pending payment may settle or
+     * fail, and a failed one may still recover to paid on a Stripe retry.
+     * Refunds are accepted from paid, and also from pending or failed —
+     * a charge can be refunded before its settlement webhook arrives (or
+     * after a stale row was expired), and a refund event proves money moved.
+     * Refunded is terminal, so the late settlement cannot then flip the row
+     * back to paid. A repeat of the same status is an idempotent no-op, and
+     * any other move (notably paid → failed) is rejected as a stale event.
      *
      * @param  string $from The current status.
      * @param  string $to   The requested status.
@@ -294,8 +297,8 @@ class manager {
         }
 
         $allowed = [
-            self::STATUS_PENDING  => [self::STATUS_PAID, self::STATUS_FAILED],
-            self::STATUS_FAILED   => [self::STATUS_PAID],
+            self::STATUS_PENDING  => [self::STATUS_PAID, self::STATUS_FAILED, self::STATUS_REFUNDED],
+            self::STATUS_FAILED   => [self::STATUS_PAID, self::STATUS_REFUNDED],
             self::STATUS_PAID     => [self::STATUS_REFUNDED],
             self::STATUS_REFUNDED => [],
         ];

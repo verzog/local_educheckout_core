@@ -41,4 +41,18 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Marks payments still pending after seven days as failed. Runs at 03:10
+    // so it never contends with the 02:00 enrolment count; a late settlement
+    // webhook can still recover a row via the failed-to-paid transition.
+    [
+        'classname'  => 'local_educheckout_core\task\expire_stale_payments',
+        'blocking'   => 0,
+        'minute'     => '10',
+        'hour'       => '3',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];
