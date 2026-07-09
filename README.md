@@ -262,6 +262,20 @@ educheckout_core/                          ← folder name for Moodle install (n
 
 ---
 
+## Third-party libraries
+
+| Library | Version | Licence | Copyright | Source | Modified? |
+|---|---|---|---|---|---|
+| Stripe PHP SDK (`thirdparty/stripe-php/`) | 20.3.0 | MIT | 2010–2019 Stripe, Inc. ([stripe.com](https://stripe.com)) | [stripe/stripe-php](https://github.com/stripe/stripe-php) | No — unmodified |
+
+The vendored subset is `init.php`, `lib/`, `data/`, and the upstream `LICENSE`
+only. Provenance (release commit and content checksum) is recorded in
+[thirdpartylibs.xml](thirdpartylibs.xml); upgrades are made as dedicated PRs
+that re-verify both against upstream. The MIT licence permits inclusion in this
+proprietary plugin; the upstream licence text is preserved in-tree as required.
+
+---
+
 ## Licence
 
 EduCheckout Platform is proprietary software. See [LICENSE.txt](LICENSE.txt) for full terms.

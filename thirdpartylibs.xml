@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<libraries>
+    <!--
+    Stripe PHP SDK v20.3.0, vendored for the payment gateway.
+
+    Provenance and integrity:
+    - Upstream release: https://github.com/stripe/stripe-php/releases/tag/v20.3.0
+    - Release commit:   266f0b05890172184cca66a0688abaf1a96b08d8 (verified against
+      the Packagist metadata for stripe/stripe-php v20.3.0 before vendoring).
+    - Vendored subset:  init.php, lib/, data/, LICENSE only. Upstream tests,
+      examples, and tooling are deliberately excluded.
+    - Composite SHA-256 of the vendored files (sorted per-file sha256 list,
+      hashed): 004f438c4db3a2731e030119663c4b236de163a74db0efe3dab4371f546dbbd9
+    - Unmodified: no local changes. Never patch these files; behaviour changes
+      belong in the plugin's own gateway wrapper.
+
+    Upgrades must be their own PR: pin the new tag, verify its release commit
+    against Packagist, re-record both hashes above, and quote the upstream
+    changelog in the PR body.
+    -->
+    <library>
+        <location>thirdparty/stripe-php</location>
+        <name>Stripe PHP SDK</name>
+        <description>Official Stripe client library for PHP. Used by the EduCheckout Platform payment gateway for Checkout sessions and webhook signature verification.</description>
+        <version>20.3.0</version>
+        <license>MIT</license>
+        <repository>https://github.com/stripe/stripe-php</repository>
+        <copyrights>
+            <copyright>2010-2019 Stripe, Inc. (https://stripe.com)</copyright>
+        </copyrights>
+    </library>
+</libraries>

@@ -5,6 +5,12 @@
         proprietary (non-GPL) in-house plugin. See CLAUDE.md sections 2.1 and 9.
     </description>
 
+    <!-- Vendored third-party code (declared in thirdpartylibs.xml) is not held
+         to the Moodle standard and must never be auto-fixed by phpcbf.
+         moodle-plugin-ci also excludes it automatically; this makes local runs
+         match CI. -->
+    <exclude-pattern>thirdparty/*</exclude-pattern>
+
     <rule ref="moodle">
         <!-- Proprietary, in-house plugin: not GPL, so the Moodle GPL
              boilerplate sniff does not apply. The file headers carry a
