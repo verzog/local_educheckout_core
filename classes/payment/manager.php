@@ -124,42 +124,6 @@ class manager {
     }
 
     /**
-     * Attaches a provider id to a payment that does not yet carry one.
-     *
-     * The checkout flow records the ledger row first (the provider needs the
-     * payment id for its metadata) and attaches the session id afterwards.
-     * An id already on the row is never overwritten — it is the idempotency
-     * key get_by_stripe_id() relies on.
-     *
-     * @param  int    $paymentid       The payment record id.
-     * @param  string $stripepaymentid The provider id to attach.
-     * @return void
-     */
-    public static function attach_stripe_id(int $paymentid, string $stripepaymentid): void {
-        global $DB;
-
-        if ($stripepaymentid === '') {
-            return;
-        }
-
-        $current = $DB->get_record(
-            self::TABLE,
-            ['id' => $paymentid],
-            'id, stripe_payment_id',
-            IGNORE_MISSING
-        );
-        if (!$current || !empty($current->stripe_payment_id)) {
-            return;
-        }
-
-        $DB->update_record(self::TABLE, (object) [
-            'id'                => $paymentid,
-            'stripe_payment_id' => $stripepaymentid,
-            'timemodified'      => time(),
-        ]);
-    }
-
-    /**
      * Returns a payment record by id, or null if it does not exist.
      *
      * @param  int             $paymentid The payment record id.

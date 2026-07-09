@@ -35,6 +35,15 @@ namespace local_educheckout_core\payment;
  */
 class stripe_gateway implements gateway {
     /**
+     * Currencies Stripe treats as zero-decimal: amounts are sent as whole
+     * units, not multiplied into cents. Per https://docs.stripe.com/currencies.
+     */
+    const ZERO_DECIMAL_CURRENCIES = [
+        'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
+        'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+    ];
+
+    /**
      * Whether both Stripe keys are configured.
      *
      * @return bool True when the publishable and secret keys are present.
@@ -82,7 +91,10 @@ class stripe_gateway implements gateway {
                     [
                         'price_data' => [
                             'currency'     => strtolower($payment->currency),
-                            'unit_amount'  => self::minor_units((float) $payment->amount),
+                            'unit_amount'  => self::minor_units(
+                                (float) $payment->amount,
+                                (string) $payment->currency
+                            ),
                             'product_data' => ['name' => $description],
                         ],
                         'quantity'   => 1,
@@ -113,14 +125,21 @@ class stripe_gateway implements gateway {
     /**
      * Converts a decimal currency amount to the minor units Stripe expects.
      *
-     * AUD is a two-decimal currency, so this is dollars to cents. Kept as the
+     * For two-decimal currencies (AUD, the platform default) this is dollars
+     * to cents; for Stripe's zero-decimal currencies (such as JPY) the amount
+     * is already in its minor unit and must not be multiplied. Kept as the
      * single conversion point so floating-point handling cannot diverge
      * between call sites.
      *
-     * @param  float $amount The amount in major units (dollars).
-     * @return int            The amount in minor units (cents).
+     * @param  float  $amount   The amount in major units (dollars).
+     * @param  string $currency The ISO currency code the amount is in.
+     * @return int              The amount in the currency's minor units.
      */
-    public static function minor_units(float $amount): int {
+    public static function minor_units(float $amount, string $currency = 'AUD'): int {
+        if (in_array(strtoupper($currency), self::ZERO_DECIMAL_CURRENCIES, true)) {
+            return (int) round($amount);
+        }
+
         return (int) round($amount * 100);
     }
 

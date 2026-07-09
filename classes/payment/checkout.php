@@ -90,10 +90,12 @@ class checkout {
             throw $e;
         }
 
-        // The session id is the idempotency key the webhook handler will use
-        // to find this row again; once set it is never overwritten.
-        manager::attach_stripe_id($payment->id, $session->id);
-
+        // The ledger payment id travels in the session's client_reference_id
+        // and metadata, which is how settlement webhooks find the row again.
+        // Deliberately nothing is written to stripe_payment_id here: that
+        // column is reserved for the PaymentIntent id attached at settlement,
+        // because refund and charge events reference that id — never the
+        // checkout session id.
         return new \moodle_url($session->url);
     }
 }

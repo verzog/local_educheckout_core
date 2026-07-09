@@ -69,8 +69,8 @@ final class checkout_test extends \advanced_testcase {
         $this->assertStringContainsString('cs_test_fake_1', $url->out(false));
         $this->assertSame('Course fee', $gateway->seendescription);
 
-        // The ledger row exists, is pending, and carries the session id.
-        $payment = manager::get_by_stripe_id('cs_test_fake_1');
+        // The gateway saw the recorded payment, so its id reached the metadata.
+        $payment = manager::get($gateway->seenpayment->id);
         $this->assertNotNull($payment);
         $this->assertSame(manager::STATUS_PENDING, $payment->status);
         $this->assertEquals($user->id, $payment->userid);
@@ -78,8 +78,11 @@ final class checkout_test extends \advanced_testcase {
         $this->assertEqualsWithDelta(10.00, (float) $payment->gst, 0.001);
         $this->assertSame('shortcourses', $payment->pathway);
 
-        // The gateway saw the recorded payment, so its id reached the metadata.
-        $this->assertEquals($payment->id, $gateway->seenpayment->id);
+        // Nothing is written to stripe_payment_id at checkout: that column is
+        // reserved for the PaymentIntent id the settlement webhook attaches,
+        // because refund and charge events reference that id — never the
+        // checkout session id.
+        $this->assertEmpty($payment->stripe_payment_id);
     }
 
     /**
@@ -188,30 +191,21 @@ final class checkout_test extends \advanced_testcase {
     }
 
     /**
-     * Dollar amounts convert to the exact minor units Stripe expects.
+     * Amounts convert to the exact minor units Stripe expects per currency.
      *
      * @return void
      */
     public function test_minor_units_conversion(): void {
+        // Two-decimal currencies (the AUD default) convert dollars to cents.
         $this->assertSame(11000, stripe_gateway::minor_units(110.00));
-        $this->assertSame(1999, stripe_gateway::minor_units(19.99));
+        $this->assertSame(1999, stripe_gateway::minor_units(19.99, 'AUD'));
         $this->assertSame(30, stripe_gateway::minor_units(0.1 + 0.2));
         $this->assertSame(1, stripe_gateway::minor_units(0.01));
-    }
 
-    /**
-     * attach_stripe_id() sets an id once and never overwrites it.
-     *
-     * @return void
-     */
-    public function test_attach_stripe_id_never_overwrites(): void {
-        $user = $this->getDataGenerator()->create_user();
-        $payment = manager::record($user->id, 10.00);
-
-        manager::attach_stripe_id($payment->id, 'cs_first');
-        $this->assertSame('cs_first', manager::get($payment->id)->stripe_payment_id);
-
-        manager::attach_stripe_id($payment->id, 'cs_second');
-        $this->assertSame('cs_first', manager::get($payment->id)->stripe_payment_id);
+        // Zero-decimal currencies are already in their minor unit and must
+        // not be multiplied — 500 yen is sent to Stripe as 500, not 50000.
+        $this->assertSame(500, stripe_gateway::minor_units(500.0, 'JPY'));
+        $this->assertSame(500, stripe_gateway::minor_units(500.0, 'jpy'));
+        $this->assertSame(1000, stripe_gateway::minor_units(1000.0, 'KRW'));
     }
 }
