@@ -138,17 +138,17 @@ class stripe_gateway implements gateway {
      * Stripe confirms with a charge.refunded webhook, so a failed or partial
      * refund can never leave the ledger claiming money that was not returned.
      *
-     * @param  string $paymentintentid The PaymentIntent id to refund.
+     * @param  string $providerid The PaymentIntent or Charge id to refund.
      * @return void
      */
-    public function refund_payment(string $paymentintentid): void {
+    public function refund_payment(string $providerid): void {
         self::load_sdk();
 
         try {
             $client = new \Stripe\StripeClient(
                 get_config('local_educheckout_core', 'stripe_secret')
             );
-            $client->refunds->create(['payment_intent' => $paymentintentid]);
+            $client->refunds->create(self::refund_params($providerid));
         } catch (\Throwable $e) {
             // Log only the exception class: Stripe messages can echo request
             // detail, and nothing sensitive may reach the logs.
@@ -158,6 +158,25 @@ class stripe_gateway implements gateway {
             );
             throw new \moodle_exception('error_refund_failed', 'local_educheckout_core');
         }
+    }
+
+    /**
+     * Builds the refund request parameters for a stored provider id.
+     *
+     * The ledger's stripe_payment_id may hold either a PaymentIntent or a
+     * Charge id, and Stripe requires each in a different parameter — a ch_
+     * value sent as payment_intent is rejected. Public and pure so the
+     * branching is unit testable.
+     *
+     * @param  string $providerid The stored PaymentIntent or Charge id.
+     * @return array               The parameters for the refunds API call.
+     */
+    public static function refund_params(string $providerid): array {
+        if (strpos($providerid, 'ch_') === 0) {
+            return ['charge' => $providerid];
+        }
+
+        return ['payment_intent' => $providerid];
     }
 
     /**

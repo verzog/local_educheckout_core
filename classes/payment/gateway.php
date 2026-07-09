@@ -63,8 +63,8 @@ interface gateway {
      * This only asks the provider to refund; the ledger row is updated when
      * the provider confirms via its refund webhook, never inline.
      *
-     * @param  string $paymentintentid The provider payment id to refund.
+     * @param  string $providerid The provider payment id to refund.
      * @return void
      */
-    public function refund_payment(string $paymentintentid): void;
+    public function refund_payment(string $providerid): void;
 }

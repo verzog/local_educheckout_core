@@ -83,14 +83,14 @@ final class fake_gateway implements gateway {
     /**
      * Records the refund request, or throws when failing.
      *
-     * @param  string $paymentintentid The provider payment id to refund.
+     * @param  string $providerid The provider payment id to refund.
      * @return void
      */
-    public function refund_payment(string $paymentintentid): void {
+    public function refund_payment(string $providerid): void {
         if ($this->failing) {
             throw new \moodle_exception('error_refund_failed', 'local_educheckout_core');
         }
 
-        $this->refunded[] = $paymentintentid;
+        $this->refunded[] = $providerid;
     }
 }

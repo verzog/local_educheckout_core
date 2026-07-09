@@ -156,6 +156,26 @@ final class refund_service_test extends \advanced_testcase {
     }
 
     /**
+     * Refund parameters branch on the stored provider id type.
+     *
+     * @return void
+     */
+    public function test_refund_params_branch_on_provider_id_type(): void {
+        // A PaymentIntent id (the normal case) is sent as payment_intent.
+        $this->assertSame(
+            ['payment_intent' => 'pi_normal_1'],
+            stripe_gateway::refund_params('pi_normal_1')
+        );
+
+        // A Charge id must go in the charge parameter — Stripe rejects a ch_
+        // value sent as payment_intent.
+        $this->assertSame(
+            ['charge' => 'ch_legacy_1'],
+            stripe_gateway::refund_params('ch_legacy_1')
+        );
+    }
+
+    /**
      * An unconfigured gateway refuses before any provider call.
      *
      * @return void

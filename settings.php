@@ -31,51 +31,56 @@ defined('MOODLE_INTERNAL') || die();
 // All admin pages use the $ADMIN->add() pattern exclusively —
 // no custom navigation code.
 
+// The category and external pages are registered OUTSIDE the $hassiteconfig
+// guard: each page carries its own capability, so a delegated role holding
+// (for example) viewreports must reach the payments report without
+// moodle/site:config. Only the settings pages stay behind the guard.
+
+// Top-level category: "EduCheckout Platform"
+// Appears in Site Administration alongside standard Moodle categories.
+$ADMIN->add(
+    'root',
+    new admin_category(
+        'educheckout_core',
+        new lang_string('admincat_educheckout_core', 'local_educheckout_core')
+    )
+);
+
+// Dashboard — read-only summary landing page for the platform.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_dashboard',
+        new lang_string('dashboard_nav', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/dashboard.php'),
+        'local/educheckout_core:viewdashboard'
+    )
+);
+
+// Pathway registry — read-only status page for every known pathway.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_registry',
+        new lang_string('pathway_registry', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/index.php'),
+        'local/educheckout_core:managepathways'
+    )
+);
+
+// Payments report — recent ledger payments, with a refund action for
+// holders of the managepayments capability.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_payments_report',
+        new lang_string('payments_report', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/payments_report.php'),
+        'local/educheckout_core:viewreports'
+    )
+);
+
 if ($hassiteconfig) {
-    // Top-level category: "EduCheckout Platform"
-    // Appears in Site Administration alongside standard Moodle categories.
-    $ADMIN->add(
-        'root',
-        new admin_category(
-            'educheckout_core',
-            new lang_string('admincat_educheckout_core', 'local_educheckout_core')
-        )
-    );
-
-    // Dashboard — read-only summary landing page for the platform.
-    $ADMIN->add(
-        'educheckout_core',
-        new admin_externalpage(
-            'local_educheckout_core_dashboard',
-            new lang_string('dashboard_nav', 'local_educheckout_core'),
-            new moodle_url('/local/educheckout_core/dashboard.php'),
-            'local/educheckout_core:viewdashboard'
-        )
-    );
-
-    // Pathway registry — read-only status page for every known pathway.
-    $ADMIN->add(
-        'educheckout_core',
-        new admin_externalpage(
-            'local_educheckout_core_registry',
-            new lang_string('pathway_registry', 'local_educheckout_core'),
-            new moodle_url('/local/educheckout_core/index.php'),
-            'local/educheckout_core:managepathways'
-        )
-    );
-
-    // Payments report — recent ledger payments, with a refund action for
-    // holders of the managepayments capability.
-    $ADMIN->add(
-        'educheckout_core',
-        new admin_externalpage(
-            'local_educheckout_core_payments_report',
-            new lang_string('payments_report', 'local_educheckout_core'),
-            new moodle_url('/local/educheckout_core/payments_report.php'),
-            'local/educheckout_core:viewreports'
-        )
-    );
-
     // General settings page.
     $settingsgeneral = new admin_settingpage(
         'local_educheckout_core_general',
@@ -295,8 +300,8 @@ if ($hassiteconfig) {
     );
 
     $ADMIN->add('educheckout_core', $settingscommunication);
-
-    // Prevent Moodle from auto-generating a default settings page —
-    // we have registered our own pages above.
-    $settings = null;
 }
+
+// Prevent Moodle from auto-generating a default settings page —
+// we have registered our own pages above.
+$settings = null;
