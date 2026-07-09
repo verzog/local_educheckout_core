@@ -105,16 +105,7 @@ class webhook_handler {
             return self::result(200, 'payment not settled yet');
         }
 
-        // Never settle on the event's say-so alone: the amount and currency
-        // must match what the ledger row was recorded for.
-        $expected = stripe_gateway::minor_units((float) $payment->amount, (string) $payment->currency);
-        $amountok = (int) ($session->amount_total ?? -1) === $expected;
-        $currencyok = strtolower((string) ($session->currency ?? '')) === strtolower((string) $payment->currency);
-        if (!$amountok || !$currencyok) {
-            debugging(
-                'local_educheckout_core: webhook amount/currency mismatch for payment ' . $payment->id,
-                DEBUG_DEVELOPER
-            );
+        if (!self::session_matches_payment($session, $payment)) {
             // Acknowledged but not settled: redelivery cannot fix a mismatch,
             // and the row stays pending for a human to investigate.
             return self::result(200, 'amount mismatch - not settled');
@@ -140,6 +131,13 @@ class webhook_handler {
             return self::result(200, 'no matching payment');
         }
 
+        // The failure path verifies amount and currency exactly like the
+        // settlement path, so a coincidentally matching reference from another
+        // Checkout integration on the same Stripe account cannot fail this row.
+        if (!self::session_matches_payment($session, $payment)) {
+            return self::result(200, 'amount mismatch - ignored');
+        }
+
         manager::mark_failed($payment->id);
         self::record_event($event, (int) $payment->id);
 
@@ -163,6 +161,19 @@ class webhook_handler {
 
         $paymentintent = (string) ($charge->payment_intent ?? '');
         $payment = $paymentintent !== '' ? manager::get_by_stripe_id($paymentintent) : null;
+
+        if (!$payment) {
+            // A refund can arrive before the settlement webhook has attached
+            // the PaymentIntent id to the row. The charge carries the ledger
+            // id in its metadata (stamped at session creation) for exactly
+            // this window, and refunded is terminal, so the late settlement
+            // cannot flip the row back to paid afterwards.
+            $metaid = (string) ($charge->metadata->paymentid ?? '');
+            if ($metaid !== '' && ctype_digit($metaid)) {
+                $payment = manager::get((int) $metaid);
+            }
+        }
+
         if (!$payment) {
             return self::result(200, 'no matching payment');
         }
@@ -177,15 +188,47 @@ class webhook_handler {
      * Resolves the ledger payment a checkout session was started for.
      *
      * The checkout flow places the ledger payment id in client_reference_id,
-     * so no Stripe id needs to be stored before settlement.
+     * so no Stripe id needs to be stored before settlement. Only an exactly
+     * numeric reference resolves: another integration on the same Stripe
+     * account might use references like "123-order", and a loose integer cast
+     * would wrongly bind those to ledger row 123.
      *
      * @param  object          $session The event's checkout session object.
      * @return \stdClass|null            The ledger payment, or null if unknown.
      */
     private static function payment_for_session(object $session): ?\stdClass {
-        $paymentid = (int) ($session->client_reference_id ?? 0);
+        $reference = (string) ($session->client_reference_id ?? '');
+        if ($reference === '' || !ctype_digit($reference)) {
+            return null;
+        }
 
-        return $paymentid > 0 ? manager::get($paymentid) : null;
+        return manager::get((int) $reference);
+    }
+
+    /**
+     * Whether a session's amount and currency match the ledger row exactly.
+     *
+     * Nothing acts on the event's say-so alone: settlement and failure both
+     * require the event to describe the same money the row was recorded for.
+     * Absent or malformed values fail closed.
+     *
+     * @param  object    $session The event's checkout session object.
+     * @param  \stdClass $payment The ledger payment record.
+     * @return bool               True when amount and currency both match.
+     */
+    private static function session_matches_payment(object $session, \stdClass $payment): bool {
+        $expected = stripe_gateway::minor_units((float) $payment->amount, (string) $payment->currency);
+        $amountok = (int) ($session->amount_total ?? -1) === $expected;
+        $currencyok = strtolower((string) ($session->currency ?? '')) === strtolower((string) $payment->currency);
+
+        if (!$amountok || !$currencyok) {
+            debugging(
+                'local_educheckout_core: webhook amount/currency mismatch for payment ' . $payment->id,
+                DEBUG_DEVELOPER
+            );
+        }
+
+        return $amountok && $currencyok;
     }
 
     /**

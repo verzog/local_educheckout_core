@@ -23,9 +23,10 @@
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-// phpcs:disable moodle.Files.MoodleInternal -- config.php is included before any
-// other change in global state; the NO_MOODLE_COOKIES define and the dual-location
-// bootstrap (CLAUDE.md 5.7) are not shapes this sniff recognises.
+// phpcs:disable moodle.Files.MoodleInternal
+// Config.php is included below before any other change in global state. The
+// NO_MOODLE_COOKIES define and the dual-location bootstrap (CLAUDE.md 5.7)
+// are not shapes the MoodleInternal sniff recognises, hence the disable above.
 
 // Server-to-server endpoint: no user session is wanted or used.
 define('NO_MOODLE_COOKIES', true);

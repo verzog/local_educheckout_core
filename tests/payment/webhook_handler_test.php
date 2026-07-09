@@ -235,6 +235,67 @@ final class webhook_handler_test extends \advanced_testcase {
     }
 
     /**
+     * A reference that merely starts with a ledger id does not resolve.
+     *
+     * @return void
+     */
+    public function test_non_numeric_client_reference_rejected(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 110.00);
+
+        // Another integration on the same Stripe account might use references
+        // like "<id>-order"; a loose cast would wrongly bind them to our row.
+        $event = $this->session_event('evt_looseref_1', $payment->id, 11000);
+        $event['data']['object']['client_reference_id'] = $payment->id . '-order';
+        $outcome = $this->deliver($event);
+
+        $this->assertSame('no matching payment', $outcome->reason);
+        $this->assertSame(manager::STATUS_PENDING, manager::get($payment->id)->status);
+    }
+
+    /**
+     * An async failure event must also describe the row's amount and currency.
+     *
+     * @return void
+     */
+    public function test_async_failure_requires_matching_amount(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 110.00);
+
+        $event = $this->session_event('evt_failmismatch', $payment->id, 999);
+        $event['type'] = 'checkout.session.async_payment_failed';
+        $outcome = $this->deliver($event);
+
+        $this->assertSame('amount mismatch - ignored', $outcome->reason);
+        $this->assertSame(manager::STATUS_PENDING, manager::get($payment->id)->status);
+        $this->assertDebuggingCalled();
+    }
+
+    /**
+     * A refund arriving before settlement resolves via the charge metadata.
+     *
+     * @return void
+     */
+    public function test_refund_before_settlement_resolves_via_metadata(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 110.00);
+
+        // No PaymentIntent id is attached yet (settlement has not arrived),
+        // so the handler must fall back to the metadata stamped on the charge.
+        $refund = $this->charge_event('evt_early_refund', 'pi_early_1', true);
+        $refund['data']['object']['metadata'] = ['paymentid' => (string) $payment->id];
+        $outcome = $this->deliver($refund);
+
+        $this->assertSame('payment refunded', $outcome->reason);
+        $this->assertSame(manager::STATUS_REFUNDED, manager::get($payment->id)->status);
+
+        // The settlement webhook then arrives late: refunded is terminal, so
+        // the row must not flip back to paid.
+        $this->deliver($this->session_event('evt_late_settle', $payment->id, 11000));
+        $this->assertSame(manager::STATUS_REFUNDED, manager::get($payment->id)->status);
+    }
+
+    /**
      * Event types outside the handled set are acknowledged and ignored.
      *
      * @return void

@@ -105,6 +105,15 @@ class stripe_gateway implements gateway {
                     'userid'    => (string) $payment->userid,
                     'pathway'   => (string) ($payment->pathway ?? ''),
                 ],
+                // Stamp the PaymentIntent (and so its charges) with the ledger
+                // id too: refund webhooks reference the charge, and this lets
+                // the handler resolve the row even before settlement attaches
+                // the PaymentIntent id to it.
+                'payment_intent_data' => [
+                    'metadata' => [
+                        'paymentid' => (string) $payment->id,
+                    ],
+                ],
             ]);
         } catch (\Throwable $e) {
             // Log only the exception class: Stripe messages can echo request
