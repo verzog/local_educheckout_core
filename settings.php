@@ -146,12 +146,16 @@ if ($hassiteconfig) {
 
     // Surface whether live or test keys are configured, so nobody discovers
     // the difference by charging a real card. Only the key prefix is read;
-    // the secret value itself is never rendered.
+    // the secret value itself is never rendered. Anything that is not a known
+    // test prefix is treated as live — a restricted live key (rk_live_) can
+    // create real charges, so the label must fail toward the warning.
     $stripesecret = get_config('local_educheckout_core', 'stripe_secret');
     if (!empty($stripesecret)) {
-        $stripemode = (strpos($stripesecret, 'sk_live_') === 0)
-            ? new lang_string('stripe_mode_live', 'local_educheckout_core')
-            : new lang_string('stripe_mode_test', 'local_educheckout_core');
+        $isteststripekey = (strpos($stripesecret, 'sk_test_') === 0)
+            || (strpos($stripesecret, 'rk_test_') === 0);
+        $stripemode = $isteststripekey
+            ? new lang_string('stripe_mode_test', 'local_educheckout_core')
+            : new lang_string('stripe_mode_live', 'local_educheckout_core');
         $settingspayment->add(
             new admin_setting_description(
                 'local_educheckout_core/stripe_mode_notice',
