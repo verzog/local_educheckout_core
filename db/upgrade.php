@@ -77,5 +77,36 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026062903, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026070901) {
+        // Add the processed-Stripe-events table: the webhook handler records
+        // each event that changed the ledger, giving replay deduplication and
+        // an audit trail of what settled or refunded each payment.
+        $table = new xmldb_table('local_educheckout_core_stripe_events');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('eventid', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('eventtype', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('paymentid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key(
+            'fk_paymentid',
+            XMLDB_KEY_FOREIGN,
+            ['paymentid'],
+            'local_educheckout_core_payments',
+            ['id']
+        );
+
+        $table->add_index('idx_eventid', XMLDB_INDEX_UNIQUE, ['eventid']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026070901, 'local', 'educheckout_core');
+    }
+
     return true;
 }

@@ -144,6 +144,17 @@ if ($hassiteconfig) {
         )
     );
 
+    // The webhook signing secret (whsec_...) authenticates Stripe's event
+    // deliveries to webhook.php; without it no webhook is accepted.
+    $settingspayment->add(
+        new admin_setting_configpasswordunmask(
+            'local_educheckout_core/stripe_webhook_secret',
+            new lang_string('setting_stripe_webhook_secret', 'local_educheckout_core'),
+            new lang_string('setting_stripe_webhook_secret_desc', 'local_educheckout_core'),
+            ''
+        )
+    );
+
     // Surface whether live or test keys are configured, so nobody discovers
     // the difference by charging a real card. Only the key prefix is read;
     // the secret value itself is never rendered. Anything that is not a known
