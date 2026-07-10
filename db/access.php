@@ -88,4 +88,13 @@ $capabilities = [
         ],
     ],
 
+    // Licence and tier management.
+    'local/educheckout_core:managelicensing' => [
+        'captype'       => 'write',
+        'contextlevel'  => CONTEXT_SYSTEM,
+        'archetypes'    => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
 ];

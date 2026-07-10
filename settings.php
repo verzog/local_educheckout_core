@@ -80,6 +80,17 @@ $ADMIN->add(
     )
 );
 
+// Licensing — set the billing tier and activate pathways.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_licensing',
+        new lang_string('licence_nav', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/licensing.php'),
+        'local/educheckout_core:managelicensing'
+    )
+);
+
 if ($hassiteconfig) {
     // General settings page.
     $settingsgeneral = new admin_settingpage(

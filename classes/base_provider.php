@@ -265,6 +265,42 @@ abstract class base_provider
     }
 
     /**
+     * Returns the numeric rank of a tier for ordering and comparison.
+     *
+     * Community = 0, Starter = 1, Professional = 2, Enterprise = 3 — a higher
+     * number is a higher (more expensive) tier. An unknown tier ranks as
+     * Community. This is the single source of truth for tier ordering, used by
+     * the nightly overage check and the licensing manager.
+     *
+     * @param  string $tier One of the TIER_* constants.
+     * @return int           Numeric rank, 0–3.
+     */
+    public static function get_tier_rank(string $tier): int {
+        $ranks = [
+            self::TIER_COMMUNITY    => 0,
+            self::TIER_STARTER      => 1,
+            self::TIER_PROFESSIONAL => 2,
+            self::TIER_ENTERPRISE   => 3,
+        ];
+
+        return $ranks[$tier] ?? 0;
+    }
+
+    /**
+     * Returns all tier constants in ascending rank order.
+     *
+     * @return string[] The TIER_* values, lowest tier first.
+     */
+    public static function get_tiers(): array {
+        return [
+            self::TIER_COMMUNITY,
+            self::TIER_STARTER,
+            self::TIER_PROFESSIONAL,
+            self::TIER_ENTERPRISE,
+        ];
+    }
+
+    /**
      * Returns a localised human-readable label for a tier constant.
      *
      * @param  string $tier One of the TIER_* constants.
