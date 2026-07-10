@@ -172,6 +172,26 @@ final class licence_manager_test extends \advanced_testcase {
     }
 
     /**
+     * The expiry-warned flag is stored, cleared on renewal, and on revoke.
+     *
+     * @return void
+     */
+    public function test_expiry_warned_flag_lifecycle(): void {
+        licence_manager::license_pathway('vet', 'purchase-1', 2000000000);
+        licence_manager::mark_expiry_warned('vet', 2000000000);
+        $this->assertSame(2000000000, licence_manager::get_expiry_warned('vet'));
+
+        // Re-granting (a renewal) clears the flag so the new term warns again.
+        licence_manager::license_pathway('vet', 'purchase-2', 2100000000);
+        $this->assertSame(0, licence_manager::get_expiry_warned('vet'));
+
+        // Revoking clears it too.
+        licence_manager::mark_expiry_warned('vet', 2100000000);
+        licence_manager::revoke_pathway('vet');
+        $this->assertSame(0, licence_manager::get_expiry_warned('vet'));
+    }
+
+    /**
      * Revoking a term licence clears both its token and its expiry.
      *
      * @return void
