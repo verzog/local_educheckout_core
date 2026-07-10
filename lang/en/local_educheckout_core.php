@@ -72,6 +72,7 @@ $string['error_certificate_expired'] = 'This certificate has expired and is no l
 $string['error_certificate_failed'] = 'Certificate generation failed. Please contact your administrator.';
 $string['error_certificate_invalid'] = 'This certificate code is not valid.';
 $string['error_enrolment_sync_failed'] = 'Enrolment record could not be synchronised. Please contact your administrator.';
+$string['error_licence_already_active'] = 'This pathway is already licensed. Revoke the current licence before buying a new term.';
 $string['error_licence_not_purchasable'] = 'This pathway cannot be purchased. Configure a Stripe price for it in the licensing settings first.';
 $string['error_pathway_not_found'] = 'The requested pathway could not be found.';
 $string['error_payment_failed'] = 'Payment could not be processed. Please try again or contact support.';

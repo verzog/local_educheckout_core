@@ -94,6 +94,30 @@ final class webhook_handler_test extends \advanced_testcase {
     }
 
     /**
+     * Refunding a settled licence purchase revokes the granted pathway licence.
+     *
+     * @return void
+     */
+    public function test_refund_of_licence_purchase_revokes_it(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 50.00, 'vet');
+
+        // Settle the licence purchase: the pathway is granted and the PI id is
+        // attached to the row.
+        $event = $this->session_event('evt_lic_settle', $payment->id, 5000);
+        $event['data']['object']['metadata'] = ['purchase' => 'licence', 'pathway' => 'vet'];
+        $this->deliver($event);
+        $this->assertTrue(\local_educheckout_core\licence_manager::is_pathway_licensed('vet'));
+
+        // The full refund then flips the row and pulls the licence with it.
+        $outcome = $this->deliver($this->charge_event('evt_lic_refund', 'pi_unit_1', true));
+
+        $this->assertSame('payment refunded', $outcome->reason);
+        $this->assertSame(manager::STATUS_REFUNDED, manager::get($payment->id)->status);
+        $this->assertFalse(\local_educheckout_core\licence_manager::is_pathway_licensed('vet'));
+    }
+
+    /**
      * A delivery with a bad signature is rejected and changes nothing.
      *
      * @return void

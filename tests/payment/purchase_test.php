@@ -86,8 +86,14 @@ final class purchase_test extends \advanced_testcase {
         $url = purchase::start('vet', (int) $user->id, $gateway);
 
         $this->assertInstanceOf(\moodle_url::class, $url);
+        // The price is read back for the ledger amount and charged by id.
         $this->assertSame('price_test_vet', $gateway->seenpriceid);
-        $this->assertSame(['purchase' => 'licence'], $gateway->seenmetadata);
+        $this->assertSame('price_test_vet', $gateway->seencheckoutpriceid);
+        // The session is tagged as a licence purchase and carries the term.
+        $this->assertSame(
+            ['purchase' => 'licence', 'purchase_term' => '12'],
+            $gateway->seenmetadata
+        );
 
         $payment = $DB->get_record(manager::TABLE, ['userid' => $user->id]);
         $this->assertNotFalse($payment);
@@ -96,6 +102,41 @@ final class purchase_test extends \advanced_testcase {
         $this->assertSame(manager::STATUS_PENDING, $payment->status);
         // Nothing is licensed yet: the grant waits for the settlement webhook.
         $this->assertFalse(licence_manager::is_pathway_licensed('vet'));
+    }
+
+    /**
+     * A pathway with an active licence cannot be bought again.
+     *
+     * @return void
+     */
+    public function test_start_rejected_when_already_active(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // A perpetual (manual) licence is active, so a purchase is refused
+        // before any charge — no double-charge, no overwrite of the grant.
+        licence_manager::license_pathway('vet');
+
+        try {
+            purchase::start('vet', (int) $user->id, $this->gateway());
+            $this->fail('Expected an already-active exception.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_licence_already_active', $e->errorcode);
+        }
+    }
+
+    /**
+     * A lapsed term licence no longer blocks a fresh purchase.
+     *
+     * @return void
+     */
+    public function test_start_allowed_after_term_lapses(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // An expired term is not "active", so re-buying is allowed.
+        licence_manager::license_pathway('vet', 'purchase-old', time() - MINSECS);
+
+        $url = purchase::start('vet', (int) $user->id, $this->gateway());
+        $this->assertInstanceOf(\moodle_url::class, $url);
     }
 
     /**
@@ -221,6 +262,25 @@ final class purchase_test extends \advanced_testcase {
     }
 
     /**
+     * Fulfilment honours the term carried from checkout, not the live setting.
+     *
+     * @return void
+     */
+    public function test_fulfil_honours_metadata_term(): void {
+        $paymentid = $this->paid_payment('vet');
+
+        // The site setting is 12 months, but this checkout was quoted a 1-month
+        // term; the grant must honour the 1 month the buyer was shown.
+        set_config('licence_term_months', '12', 'local_educheckout_core');
+        purchase::fulfil_from_session($this->session('licence', 'vet', (string) $paymentid, '1'));
+
+        $expiry = licence_manager::get_pathway_expiry('vet');
+        $this->assertGreaterThan(time(), $expiry);
+        // One month out — far short of the 12-month setting.
+        $this->assertLessThan(time() + (40 * DAYSECS), $expiry);
+    }
+
+    /**
      * A redelivered settlement grants nothing new (idempotent by payment).
      *
      * @return void
@@ -286,6 +346,37 @@ final class purchase_test extends \advanced_testcase {
     }
 
     /**
+     * Refunding a licence purchase revokes exactly the licence it granted.
+     *
+     * @return void
+     */
+    public function test_revoke_from_payment_pulls_only_its_own_licence(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record((int) $user->id, 50.00, 'vet');
+        licence_manager::license_pathway('vet', 'purchase-' . $payment->id, time() + (30 * DAYSECS));
+        $this->assertTrue(licence_manager::is_pathway_licensed('vet'));
+
+        purchase::revoke_from_payment($payment);
+        $this->assertFalse(licence_manager::is_pathway_licensed('vet'));
+    }
+
+    /**
+     * A refund does not pull a licence a different grant now owns.
+     *
+     * @return void
+     */
+    public function test_revoke_from_payment_leaves_other_grants(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record((int) $user->id, 50.00, 'vet');
+
+        // The pathway is now held by a manual grant, not this payment's token.
+        licence_manager::license_pathway('vet');
+
+        purchase::revoke_from_payment($payment);
+        $this->assertTrue(licence_manager::is_pathway_licensed('vet'));
+    }
+
+    /**
      * A licence session naming an unknown pathway grants nothing and logs.
      *
      * @return void
@@ -329,13 +420,15 @@ final class purchase_test extends \advanced_testcase {
      * @param  string $purchase  The purchase marker (metadata->purchase).
      * @param  string $pathway   The pathway (metadata->pathway).
      * @param  string $reference The client_reference_id (ledger payment id).
+     * @param  string $term      The term months carried in metadata.
      * @return \stdClass           The session object.
      */
-    private function session(string $purchase, string $pathway, string $reference): \stdClass {
+    private function session(string $purchase, string $pathway, string $reference, string $term = '12'): \stdClass {
         return (object) [
             'metadata'            => (object) [
-                'purchase' => $purchase,
-                'pathway'  => $pathway,
+                'purchase'      => $purchase,
+                'pathway'       => $pathway,
+                'purchase_term' => $term,
             ],
             'client_reference_id' => $reference,
         ];

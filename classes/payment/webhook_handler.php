@@ -185,6 +185,11 @@ class webhook_handler {
         }
 
         manager::mark_refunded($payment->id);
+
+        // If this payment bought a pathway licence, a refund should also pull
+        // that licence rather than leaving it active until its term expires.
+        purchase::revoke_from_payment($payment);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment refunded');

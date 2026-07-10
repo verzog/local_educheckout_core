@@ -49,11 +49,16 @@ interface gateway {
      * purchase). The core keys the ledger relies on always take precedence, so
      * extra metadata can never overwrite them.
      *
+     * When a provider price id is given the session charges that price directly,
+     * so the provider's own product, tax behaviour, and active/inactive state
+     * apply; otherwise an inline line item is built from the ledger amount.
+     *
      * @param  \stdClass   $payment       The ledger payment record (id, amount, currency, ...).
      * @param  string      $description   What the customer is paying for, shown at checkout.
      * @param  \moodle_url $successurl    Where the customer lands after paying.
      * @param  \moodle_url $cancelurl     Where the customer lands after cancelling.
      * @param  array       $extrametadata Extra string metadata to tag the session with.
+     * @param  string|null $priceid       A provider price id to charge, or null for an inline amount.
      * @return \stdClass                   An object with the provider session 'id' and redirect 'url'.
      */
     public function create_checkout_session(
@@ -61,7 +66,8 @@ interface gateway {
         string $description,
         \moodle_url $successurl,
         \moodle_url $cancelurl,
-        array $extrametadata = []
+        array $extrametadata = [],
+        ?string $priceid = null
     ): \stdClass;
 
     /**

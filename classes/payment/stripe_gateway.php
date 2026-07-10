@@ -63,11 +63,18 @@ class stripe_gateway implements gateway {
      * metadata, and the returned session id is what the webhook handler will
      * use to find the ledger row again.
      *
+     * When a price id is supplied the session charges that Stripe Price
+     * directly, so its dashboard-owned product, tax behaviour, and active state
+     * apply; otherwise an inline price_data line item is built from the ledger
+     * amount. Either way the charged amount matches the amount recorded on the
+     * ledger row, so the settlement webhook's amount check still holds.
+     *
      * @param  \stdClass   $payment       The ledger payment record (id, amount, currency, ...).
      * @param  string      $description   What the customer is paying for, shown at checkout.
      * @param  \moodle_url $successurl    Where the customer lands after paying.
      * @param  \moodle_url $cancelurl     Where the customer lands after cancelling.
      * @param  array       $extrametadata Extra string metadata to tag the session with.
+     * @param  string|null $priceid       A Stripe price id to charge, or null for an inline amount.
      * @return \stdClass                   An object with the Stripe session 'id' and redirect 'url'.
      */
     public function create_checkout_session(
@@ -75,9 +82,28 @@ class stripe_gateway implements gateway {
         string $description,
         \moodle_url $successurl,
         \moodle_url $cancelurl,
-        array $extrametadata = []
+        array $extrametadata = [],
+        ?string $priceid = null
     ): \stdClass {
         self::load_sdk();
+
+        // A configured price charges by id so its dashboard product and tax
+        // behaviour apply; a bare payment builds an inline amount instead.
+        if ($priceid !== null && $priceid !== '') {
+            $lineitem = ['price' => $priceid, 'quantity' => 1];
+        } else {
+            $lineitem = [
+                'price_data' => [
+                    'currency'     => strtolower($payment->currency),
+                    'unit_amount'  => self::minor_units(
+                        (float) $payment->amount,
+                        (string) $payment->currency
+                    ),
+                    'product_data' => ['name' => $description],
+                ],
+                'quantity'   => 1,
+            ];
+        }
 
         try {
             $client = new \Stripe\StripeClient(
@@ -89,19 +115,7 @@ class stripe_gateway implements gateway {
                 'client_reference_id' => (string) $payment->id,
                 'success_url'         => $successurl->out(false),
                 'cancel_url'          => $cancelurl->out(false),
-                'line_items'          => [
-                    [
-                        'price_data' => [
-                            'currency'     => strtolower($payment->currency),
-                            'unit_amount'  => self::minor_units(
-                                (float) $payment->amount,
-                                (string) $payment->currency
-                            ),
-                            'product_data' => ['name' => $description],
-                        ],
-                        'quantity'   => 1,
-                    ],
-                ],
+                'line_items'          => [$lineitem],
                 // Extra metadata is merged first so the ledger's own keys always
                 // win: a caller-supplied tag can never overwrite paymentid,
                 // userid, or pathway, which settlement and fulfilment rely on.

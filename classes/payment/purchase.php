@@ -58,6 +58,9 @@ class purchase {
     /** Session metadata value marking a checkout as a licence purchase. */
     const META_VALUE = 'licence';
 
+    /** Session metadata key carrying the term (months) quoted at checkout. */
+    const META_TERM = 'purchase_term';
+
     /**
      * Returns the Stripe price id configured for a pathway, or ''.
      *
@@ -141,6 +144,16 @@ class purchase {
             throw new \moodle_exception('error_licence_not_purchasable', 'local_educheckout_core');
         }
 
+        // Refuse a redundant purchase for a pathway that is already actively
+        // licensed (a perpetual manual grant, or a term that has not yet
+        // lapsed). The UI hides the buy button, but a stale form, a direct
+        // POST, or a second admin could still reach here — and buying again
+        // would double-charge and overwrite the live licence.
+        $currentexpiry = licence_manager::get_pathway_expiry($pathway);
+        if (licence_manager::is_pathway_licensed($pathway) && ($currentexpiry === 0 || $currentexpiry > time())) {
+            throw new \moodle_exception('error_licence_already_active', 'local_educheckout_core');
+        }
+
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
             throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
@@ -170,9 +183,13 @@ class purchase {
             ['status' => 'cancelled']
         );
 
+        // Capture the term once, here at checkout time, and carry it in the
+        // session metadata so fulfilment honours the term the buyer was shown
+        // even if the setting is changed while the payment is pending.
+        $termmonths = self::term_months();
         $descdata = (object) [
             'pathway' => self::pathway_label($pathway),
-            'months'  => self::term_months(),
+            'months'  => $termmonths,
         ];
         $description = get_string('licence_purchase_desc', 'local_educheckout_core', $descdata);
 
@@ -187,7 +204,11 @@ class purchase {
                 $description,
                 $successurl,
                 $cancelurl,
-                [self::META_KEY => self::META_VALUE]
+                [
+                    self::META_KEY  => self::META_VALUE,
+                    self::META_TERM => (string) $termmonths,
+                ],
+                $priceid
             );
         } catch (\Throwable $e) {
             manager::mark_failed($payment->id);
@@ -250,11 +271,49 @@ class purchase {
                 return;
             }
 
-            $expires = strtotime('+' . self::term_months() . ' months');
+            // Honour the term quoted to the buyer at checkout (carried in the
+            // session metadata), falling back to the current setting only if an
+            // older session did not record one.
+            $term = is_object($metadata) ? (int) ($metadata->purchase_term ?? 0) : 0;
+            if ($term <= 0) {
+                $term = self::term_months();
+            }
+
+            $expires = strtotime('+' . $term . ' months');
             licence_manager::license_pathway($pathway, $token, $expires !== false ? (int) $expires : 0);
         } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core: licence fulfilment failed: ' . get_class($e),
+                DEBUG_DEVELOPER
+            );
+        }
+    }
+
+    /**
+     * Revokes the pathway licence a refunded purchase had granted.
+     *
+     * Called when a payment is refunded. It revokes only when the pathway's
+     * current token is exactly the one this payment granted ('purchase-<id>'),
+     * so a refund cannot pull a licence a different payment or a manual grant
+     * now owns, and a routine (non-licence) refund is a no-op. Like fulfilment
+     * it never throws, so it cannot turn a recorded refund into a Stripe retry.
+     *
+     * @param  \stdClass $payment The refunded ledger payment record.
+     * @return void
+     */
+    public static function revoke_from_payment(\stdClass $payment): void {
+        $pathway = (string) ($payment->pathway ?? '');
+        if ($pathway === '' || !pathway_registry::is_known($pathway)) {
+            return;
+        }
+
+        try {
+            if (licence_manager::get_pathway_token($pathway) === 'purchase-' . $payment->id) {
+                licence_manager::revoke_pathway($pathway);
+            }
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: licence refund revocation failed: ' . get_class($e),
                 DEBUG_DEVELOPER
             );
         }

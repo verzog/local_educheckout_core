@@ -46,6 +46,9 @@ final class fake_gateway implements gateway {
     /** @var array The extra metadata the checkout passed in. */
     public $seenmetadata = [];
 
+    /** @var string|null The price id the checkout passed in, if any. */
+    public $seencheckoutpriceid = null;
+
     /** @var string[] Provider ids refund_payment() was called with. */
     public $refunded = [];
 
@@ -72,6 +75,7 @@ final class fake_gateway implements gateway {
      * @param  \moodle_url $successurl    Success landing URL.
      * @param  \moodle_url $cancelurl     Cancel landing URL.
      * @param  array       $extrametadata Extra metadata to tag the session with.
+     * @param  string|null $priceid       A price id to charge, or null for an inline amount.
      * @return \stdClass                   The fake session (id and url).
      */
     public function create_checkout_session(
@@ -79,15 +83,17 @@ final class fake_gateway implements gateway {
         string $description,
         \moodle_url $successurl,
         \moodle_url $cancelurl,
-        array $extrametadata = []
+        array $extrametadata = [],
+        ?string $priceid = null
     ): \stdClass {
         if ($this->failing) {
             throw new \moodle_exception('error_payment_failed', 'local_educheckout_core');
         }
 
-        $this->seenpayment     = $payment;
-        $this->seendescription = $description;
-        $this->seenmetadata    = $extrametadata;
+        $this->seenpayment         = $payment;
+        $this->seendescription     = $description;
+        $this->seenmetadata        = $extrametadata;
+        $this->seencheckoutpriceid = $priceid;
 
         return (object) [
             'id'  => 'cs_test_fake_1',
