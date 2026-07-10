@@ -55,4 +55,18 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Revokes purchased term pathway licences once their expiry has passed.
+    // Runs at 03:25, after the stale-payment sweep and clear of the 02:00
+    // enrolment count; it only writes config and touches no network.
+    [
+        'classname'  => 'local_educheckout_core\task\expire_licences',
+        'blocking'   => 0,
+        'minute'     => '25',
+        'hour'       => '3',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];

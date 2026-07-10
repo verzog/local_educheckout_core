@@ -226,6 +226,60 @@ if ($hassiteconfig) {
 
     $ADMIN->add('educheckout_core', $settingspayment);
 
+    // Licensing settings page — term length, the expiry kill-switch, and the
+    // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
+    // dashboard; only the price id is referenced here, so this plugin never owns
+    // an amount. Held behind managelicensing, matching the licensing page.
+    $settingslicensing = new admin_settingpage(
+        'local_educheckout_core_licensing_settings',
+        new lang_string('settings_licensing', 'local_educheckout_core'),
+        'local/educheckout_core:managelicensing'
+    );
+
+    // Term a purchased pathway licence lasts before the nightly expiry sweep
+    // revokes it. Whole months, applied from the moment the purchase settles.
+    $settingslicensing->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/licence_term_months',
+            new lang_string('setting_licence_term_months', 'local_educheckout_core'),
+            new lang_string('setting_licence_term_months_desc', 'local_educheckout_core'),
+            '12',
+            PARAM_INT
+        )
+    );
+
+    // Kill-switch for the expiry sweep (CLAUDE.md §8). Ticked by default;
+    // unticking pauses automatic revocation of lapsed term licences.
+    $settingslicensing->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/enable_licence_expiry',
+            new lang_string('setting_enable_licence_expiry', 'local_educheckout_core'),
+            new lang_string('setting_enable_licence_expiry_desc', 'local_educheckout_core'),
+            1
+        )
+    );
+
+    // One Stripe price id per known pathway. A pathway with a price set here
+    // becomes buyable on the licensing page; left blank, it stays manual-only.
+    foreach (array_keys(\local_educheckout_core\pathway_registry::get_all_known_pathways()) as $pathwayname) {
+        $pathwaylabelkey = 'pathway_' . $pathwayname;
+        $pathwaylabel = get_string_manager()->string_exists($pathwaylabelkey, 'local_educheckout_core')
+            ? get_string($pathwaylabelkey, 'local_educheckout_core')
+            : $pathwayname;
+
+        $settingslicensing->add(
+            new admin_setting_configtext(
+                'local_educheckout_core/licence_price_' . $pathwayname,
+                new lang_string('setting_licence_price', 'local_educheckout_core', $pathwaylabel),
+                new lang_string('setting_licence_price_desc', 'local_educheckout_core', $pathwaylabel),
+                '',
+                PARAM_TEXT
+            )
+        );
+    }
+
+    $ADMIN->add('educheckout_core', $settingslicensing);
+
     // Certificate settings page.
     $settingscertificates = new admin_settingpage(
         'local_educheckout_core_certificates',

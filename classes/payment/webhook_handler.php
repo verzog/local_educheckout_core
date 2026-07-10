@@ -112,6 +112,12 @@ class webhook_handler {
         }
 
         manager::mark_paid($payment->id, (string) ($session->payment_intent ?? ''));
+
+        // If this checkout was a licence purchase, grant the term licence now
+        // that the money has settled. Fulfilment is idempotent and never throws,
+        // so it cannot turn a recorded settlement into a Stripe retry.
+        purchase::fulfil_from_session($session);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment settled');
@@ -179,6 +185,11 @@ class webhook_handler {
         }
 
         manager::mark_refunded($payment->id);
+
+        // If this payment bought a pathway licence, a refund should also pull
+        // that licence rather than leaving it active until its term expires.
+        purchase::revoke_from_payment($payment);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment refunded');

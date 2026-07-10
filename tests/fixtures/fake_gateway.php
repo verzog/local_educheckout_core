@@ -34,14 +34,29 @@ final class fake_gateway implements gateway {
     /** @var bool Whether create_checkout_session() throws. */
     public $failing = false;
 
+    /** @var bool Whether retrieve_price() throws. */
+    public $failprice = false;
+
     /** @var \stdClass|null The payment record the checkout passed in. */
     public $seenpayment = null;
 
     /** @var string|null The description the checkout passed in. */
     public $seendescription = null;
 
+    /** @var array The extra metadata the checkout passed in. */
+    public $seenmetadata = [];
+
+    /** @var string|null The price id the checkout passed in, if any. */
+    public $seencheckoutpriceid = null;
+
     /** @var string[] Provider ids refund_payment() was called with. */
     public $refunded = [];
+
+    /** @var \stdClass The price retrieve_price() returns. */
+    public $price;
+
+    /** @var string|null The price id retrieve_price() was called with. */
+    public $seenpriceid = null;
 
     /**
      * Reports the configured flag.
@@ -55,29 +70,51 @@ final class fake_gateway implements gateway {
     /**
      * Records the call and returns a fake session, or throws when failing.
      *
-     * @param  \stdClass   $payment     The ledger payment record.
-     * @param  string      $description What the customer is paying for.
-     * @param  \moodle_url $successurl  Success landing URL.
-     * @param  \moodle_url $cancelurl   Cancel landing URL.
-     * @return \stdClass                 The fake session (id and url).
+     * @param  \stdClass   $payment       The ledger payment record.
+     * @param  string      $description   What the customer is paying for.
+     * @param  \moodle_url $successurl    Success landing URL.
+     * @param  \moodle_url $cancelurl     Cancel landing URL.
+     * @param  array       $extrametadata Extra metadata to tag the session with.
+     * @param  string|null $priceid       A price id to charge, or null for an inline amount.
+     * @return \stdClass                   The fake session (id and url).
      */
     public function create_checkout_session(
         \stdClass $payment,
         string $description,
         \moodle_url $successurl,
-        \moodle_url $cancelurl
+        \moodle_url $cancelurl,
+        array $extrametadata = [],
+        ?string $priceid = null
     ): \stdClass {
         if ($this->failing) {
             throw new \moodle_exception('error_payment_failed', 'local_educheckout_core');
         }
 
-        $this->seenpayment     = $payment;
-        $this->seendescription = $description;
+        $this->seenpayment         = $payment;
+        $this->seendescription     = $description;
+        $this->seenmetadata        = $extrametadata;
+        $this->seencheckoutpriceid = $priceid;
 
         return (object) [
             'id'  => 'cs_test_fake_1',
             'url' => 'https://checkout.stripe.com/pay/cs_test_fake_1',
         ];
+    }
+
+    /**
+     * Returns the preset fake price, recording the id it was asked for.
+     *
+     * @param  string $priceid The provider price id.
+     * @return \stdClass         The fake price (amount and currency).
+     */
+    public function retrieve_price(string $priceid): \stdClass {
+        if ($this->failprice) {
+            throw new \moodle_exception('error_price_unavailable', 'local_educheckout_core');
+        }
+
+        $this->seenpriceid = $priceid;
+
+        return $this->price ?? (object) ['amount' => 50.00, 'currency' => 'AUD'];
     }
 
     /**

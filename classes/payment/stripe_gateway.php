@@ -63,19 +63,47 @@ class stripe_gateway implements gateway {
      * metadata, and the returned session id is what the webhook handler will
      * use to find the ledger row again.
      *
-     * @param  \stdClass   $payment     The ledger payment record (id, amount, currency, ...).
-     * @param  string      $description What the customer is paying for, shown at checkout.
-     * @param  \moodle_url $successurl  Where the customer lands after paying.
-     * @param  \moodle_url $cancelurl   Where the customer lands after cancelling.
-     * @return \stdClass                 An object with the Stripe session 'id' and redirect 'url'.
+     * When a price id is supplied the session charges that Stripe Price
+     * directly, so its dashboard-owned product, tax behaviour, and active state
+     * apply; otherwise an inline price_data line item is built from the ledger
+     * amount. Either way the charged amount matches the amount recorded on the
+     * ledger row, so the settlement webhook's amount check still holds.
+     *
+     * @param  \stdClass   $payment       The ledger payment record (id, amount, currency, ...).
+     * @param  string      $description   What the customer is paying for, shown at checkout.
+     * @param  \moodle_url $successurl    Where the customer lands after paying.
+     * @param  \moodle_url $cancelurl     Where the customer lands after cancelling.
+     * @param  array       $extrametadata Extra string metadata to tag the session with.
+     * @param  string|null $priceid       A Stripe price id to charge, or null for an inline amount.
+     * @return \stdClass                   An object with the Stripe session 'id' and redirect 'url'.
      */
     public function create_checkout_session(
         \stdClass $payment,
         string $description,
         \moodle_url $successurl,
-        \moodle_url $cancelurl
+        \moodle_url $cancelurl,
+        array $extrametadata = [],
+        ?string $priceid = null
     ): \stdClass {
         self::load_sdk();
+
+        // A configured price charges by id so its dashboard product and tax
+        // behaviour apply; a bare payment builds an inline amount instead.
+        if ($priceid !== null && $priceid !== '') {
+            $lineitem = ['price' => $priceid, 'quantity' => 1];
+        } else {
+            $lineitem = [
+                'price_data' => [
+                    'currency'     => strtolower($payment->currency),
+                    'unit_amount'  => self::minor_units(
+                        (float) $payment->amount,
+                        (string) $payment->currency
+                    ),
+                    'product_data' => ['name' => $description],
+                ],
+                'quantity'   => 1,
+            ];
+        }
 
         try {
             $client = new \Stripe\StripeClient(
@@ -87,24 +115,15 @@ class stripe_gateway implements gateway {
                 'client_reference_id' => (string) $payment->id,
                 'success_url'         => $successurl->out(false),
                 'cancel_url'          => $cancelurl->out(false),
-                'line_items'          => [
-                    [
-                        'price_data' => [
-                            'currency'     => strtolower($payment->currency),
-                            'unit_amount'  => self::minor_units(
-                                (float) $payment->amount,
-                                (string) $payment->currency
-                            ),
-                            'product_data' => ['name' => $description],
-                        ],
-                        'quantity'   => 1,
-                    ],
-                ],
-                'metadata'            => [
+                'line_items'          => [$lineitem],
+                // Extra metadata is merged first so the ledger's own keys always
+                // win: a caller-supplied tag can never overwrite paymentid,
+                // userid, or pathway, which settlement and fulfilment rely on.
+                'metadata'            => array_merge($extrametadata, [
                     'paymentid' => (string) $payment->id,
                     'userid'    => (string) $payment->userid,
                     'pathway'   => (string) ($payment->pathway ?? ''),
-                ],
+                ]),
                 // Stamp the PaymentIntent (and so its charges) with the ledger
                 // id too: refund webhooks reference the charge, and this lets
                 // the handler resolve the row even before settlement attaches
@@ -180,6 +199,46 @@ class stripe_gateway implements gateway {
     }
 
     /**
+     * Retrieves a Stripe Price and returns its amount in major units.
+     *
+     * The administrator owns the price in the Stripe dashboard; the plugin
+     * only reads it so the ledger records a matching amount. Prices without a
+     * fixed unit amount (tiered or usage-based) cannot be mirrored and are
+     * rejected. As elsewhere, only the exception class is logged so no request
+     * detail or key material can leak.
+     *
+     * @param  string $priceid The Stripe price id (price_...).
+     * @return \stdClass         An object with the major-unit 'amount' (float) and ISO 'currency'.
+     */
+    public function retrieve_price(string $priceid): \stdClass {
+        self::load_sdk();
+
+        try {
+            $client = new \Stripe\StripeClient(
+                get_config('local_educheckout_core', 'stripe_secret')
+            );
+            $price = $client->prices->retrieve($priceid, []);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: Stripe price retrieval failed: ' . get_class($e),
+                DEBUG_DEVELOPER
+            );
+            throw new \moodle_exception('error_price_unavailable', 'local_educheckout_core');
+        }
+
+        $unitamount = $price->unit_amount ?? null;
+        $currency = (string) ($price->currency ?? '');
+        if ($unitamount === null || $currency === '') {
+            throw new \moodle_exception('error_price_unavailable', 'local_educheckout_core');
+        }
+
+        return (object) [
+            'amount'   => self::major_units((int) $unitamount, $currency),
+            'currency' => strtoupper($currency),
+        ];
+    }
+
+    /**
      * Converts a decimal currency amount to the minor units Stripe expects.
      *
      * For two-decimal currencies (AUD, the platform default) this is dollars
@@ -198,6 +257,26 @@ class stripe_gateway implements gateway {
         }
 
         return (int) round($amount * 100);
+    }
+
+    /**
+     * Converts a provider minor-unit amount back to major units.
+     *
+     * The inverse of minor_units(): zero-decimal currencies (such as JPY) are
+     * already in their major unit and are not divided, while two-decimal
+     * currencies (AUD, the platform default) convert cents to dollars. Kept
+     * beside minor_units() so the two never diverge.
+     *
+     * @param  int    $minor    The amount in the currency's minor units.
+     * @param  string $currency The ISO currency code the amount is in.
+     * @return float           The amount in major units.
+     */
+    public static function major_units(int $minor, string $currency = 'AUD'): float {
+        if (in_array(strtoupper($currency), self::ZERO_DECIMAL_CURRENCIES, true)) {
+            return (float) $minor;
+        }
+
+        return $minor / 100;
     }
 
     /**
