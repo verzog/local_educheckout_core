@@ -46,7 +46,10 @@ final class messenger_test extends \advanced_testcase {
      */
     public function test_notify_user_sends_when_enabled(): void {
         $sink = $this->redirectMessages();
-        $user = $this->getDataGenerator()->create_user();
+        // The tier_overage provider is admin-scoped, so the recipient must hold
+        // moodle/site:config or Moodle filters the notification out before it
+        // reaches the sink; the site administrator does.
+        $user = get_admin();
 
         $sent = messenger::notify_user($user, 'tier_overage', 'A subject', 'A body');
 
@@ -131,7 +134,8 @@ final class messenger_test extends \advanced_testcase {
     public function test_configured_fromname_still_delivers(): void {
         set_config('email_fromname', 'EduCheckout Billing', 'local_educheckout_core');
         $sink = $this->redirectMessages();
-        $user = $this->getDataGenerator()->create_user();
+        // The admin holds the capability the tier_overage provider requires.
+        $user = get_admin();
 
         $this->assertTrue(messenger::notify_user($user, 'tier_overage', 'Subject', 'Body'));
         $this->assertCount(1, $sink->get_messages());
