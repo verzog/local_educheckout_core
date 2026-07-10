@@ -156,7 +156,7 @@ final class base_provider_test extends \advanced_testcase {
         // An unknown tier ranks as the lowest.
         $this->assertSame(0, base_provider::get_tier_rank('not_a_tier'));
 
-        // get_tiers() lists every tier once, in ascending rank order.
+        // Every tier appears exactly once, in ascending rank order; get_tiers() is the source.
         $tiers = base_provider::get_tiers();
         $this->assertSame([
             base_provider::TIER_COMMUNITY,

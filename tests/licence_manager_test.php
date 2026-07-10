@@ -78,17 +78,20 @@ final class licence_manager_test extends \advanced_testcase {
     }
 
     /**
-     * Raising the tier clears an active grace period and overage flags.
+     * Licensing a tier that covers the counted usage clears the grace period.
      *
      * @return void
      */
-    public function test_raising_tier_clears_grace_period(): void {
-        set_config('licensed_tier', base_provider::TIER_STARTER, 'local_educheckout_core');
+    public function test_licensing_to_cover_usage_clears_grace_period(): void {
+        // The site is counted at professional usage but only licensed for community.
+        set_config('current_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckout_core');
+        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckout_core');
         set_config('grace_period_start', 1000, 'local_educheckout_core');
         set_config('grace_period_expired', 1, 'local_educheckout_core');
         set_config('tier_overage', 1, 'local_educheckout_core');
 
-        licence_manager::set_tier(base_provider::TIER_ENTERPRISE);
+        // Licensing exactly to the usage tier removes the overage, so grace clears.
+        licence_manager::set_tier(base_provider::TIER_PROFESSIONAL);
 
         $this->assertSame('0', get_config('local_educheckout_core', 'grace_period_start'));
         $this->assertSame('0', get_config('local_educheckout_core', 'grace_period_expired'));
@@ -96,18 +99,39 @@ final class licence_manager_test extends \advanced_testcase {
     }
 
     /**
-     * Lowering (or re-affirming) the tier leaves an active grace period intact.
+     * A partial upgrade that still leaves the site over its tier keeps grace.
      *
      * @return void
      */
-    public function test_lowering_tier_keeps_grace_period(): void {
-        set_config('licensed_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckout_core');
+    public function test_partial_upgrade_keeps_grace_period(): void {
+        // The site is counted at professional usage but only licensed for community.
+        set_config('current_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckout_core');
+        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckout_core');
         set_config('grace_period_start', 1000, 'local_educheckout_core');
+        set_config('tier_overage', 1, 'local_educheckout_core');
 
+        // Nudging up to starter is still below the counted usage, so grace holds.
         licence_manager::set_tier(base_provider::TIER_STARTER);
 
-        // Downgrading can only deepen an overage, so the grace must not reset.
         $this->assertSame('1000', get_config('local_educheckout_core', 'grace_period_start'));
+        $this->assertSame('1', get_config('local_educheckout_core', 'tier_overage'));
+    }
+
+    /**
+     * With no counted usage yet, licensing any tier clears a stale grace period.
+     *
+     * @return void
+     */
+    public function test_licensing_with_no_usage_clears_grace_period(): void {
+        // No current_tier has been written by the nightly task, so usage ranks community.
+        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckout_core');
+        set_config('grace_period_start', 1000, 'local_educheckout_core');
+        set_config('tier_overage', 1, 'local_educheckout_core');
+
+        licence_manager::set_tier(base_provider::TIER_ENTERPRISE);
+
+        $this->assertSame('0', get_config('local_educheckout_core', 'grace_period_start'));
+        $this->assertSame('0', get_config('local_educheckout_core', 'tier_overage'));
     }
 
     /**

@@ -49,9 +49,12 @@ class licence_manager {
     /**
      * Sets the site's licensed billing tier.
      *
-     * Raising the tier clears any active grace period: the overage the grace
-     * covered is now paid for, so the nightly task should resume from a clean
-     * state rather than counting down against an obsolete limit.
+     * When the new tier covers the last counted usage — i.e. no overage
+     * remains — any active grace period and the overage flag are cleared so
+     * the change takes effect immediately rather than waiting for the nightly
+     * task. A partial upgrade that still leaves the site above its paid tier
+     * keeps the running grace window intact, so it cannot be reset (and a fresh
+     * 30 days granted) by nudging the tier up one step at a time.
      *
      * @param  string $tier One of the base_provider::TIER_* constants.
      * @return void
@@ -62,14 +65,31 @@ class licence_manager {
             throw new \invalid_parameter_exception('Unknown licence tier: ' . $tier);
         }
 
-        $previous = self::get_tier();
         set_config('licensed_tier', $tier, self::COMPONENT);
 
-        if (base_provider::get_tier_rank($tier) > base_provider::get_tier_rank($previous)) {
+        if (base_provider::get_tier_rank($tier) >= self::current_usage_rank()) {
             set_config('grace_period_start', 0, self::COMPONENT);
             set_config('grace_period_expired', 0, self::COMPONENT);
             set_config('tier_overage', 0, self::COMPONENT);
         }
+    }
+
+    /**
+     * Returns the rank of the last counted usage tier, or 0 if never counted.
+     *
+     * The nightly task writes current_tier from the actual enrolment count.
+     * Comparing a newly licensed tier against it tells us whether the site is
+     * still in overage after the change, and so whether the grace period may be
+     * cleared.
+     *
+     * @return int The current_tier rank, 0–3.
+     */
+    private static function current_usage_rank(): int {
+        $currenttier = get_config(self::COMPONENT, 'current_tier');
+
+        return (is_string($currenttier) && $currenttier !== '')
+            ? base_provider::get_tier_rank($currenttier)
+            : 0;
     }
 
     /**
