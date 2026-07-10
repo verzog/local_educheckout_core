@@ -22,6 +22,7 @@ namespace local_educheckout_core\task;
 
 use local_educheckout_core\pathway_registry;
 use local_educheckout_core\base_provider;
+use local_educheckout_core\messenger;
 
 /**
  * Nightly active enrolment count and tier enforcement task.
@@ -200,8 +201,9 @@ class count_enrolments extends \core\task\scheduled_task
     /**
      * Sends a tier overage notification to site administrators.
      *
-     * Uses Moodle's messaging API so admins receive it via their
-     * configured notification channel (email, web, etc.).
+     * Delivery goes through the platform messenger, so the email_enabled
+     * kill-switch and the configured sender name apply; admins receive it via
+     * their own notification channel (email, web, etc.).
      *
      * @param  string $currenttier  The tier the site is now on.
      * @param  string $licensedtier The tier the site has paid for.
@@ -215,12 +217,6 @@ class count_enrolments extends \core\task\scheduled_task
         int $count,
         bool $expired
     ): void {
-        $admins = get_admins();
-
-        if (empty($admins)) {
-            return;
-        }
-
         $subject = $expired
             ? get_string('notification_overage_expired_subject', 'local_educheckout_core')
             : get_string('notification_overage_subject', 'local_educheckout_core');
@@ -236,22 +232,6 @@ class count_enrolments extends \core\task\scheduled_task
             'upgradeurl'   => 'https://educheckout.com/upgrade',
         ]);
 
-        $noreplyuser = \core_user::get_noreply_user();
-
-        foreach ($admins as $admin) {
-            $message                     = new \core\message\message();
-            $message->component          = 'local_educheckout_core';
-            $message->name               = 'tier_overage';
-            $message->userfrom           = $noreplyuser;
-            $message->userto             = $admin;
-            $message->subject            = $subject;
-            $message->fullmessage        = $body;
-            $message->fullmessageformat  = FORMAT_PLAIN;
-            $message->fullmessagehtml    = text_to_html($body);
-            $message->smallmessage       = $subject;
-            $message->notification       = 1;
-
-            message_send($message);
-        }
+        messenger::notify_admins('tier_overage', $subject, $body);
     }
 }

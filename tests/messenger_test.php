@@ -1,0 +1,139 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Unit tests for the EduCheckout Platform messenger.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core;
+
+/**
+ * Tests for platform notification dispatch and the kill-switch.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ * @covers     \local_educheckout_core\messenger
+ */
+final class messenger_test extends \advanced_testcase {
+    /**
+     * Resets the database before each test.
+     *
+     * @return void
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+    }
+
+    /**
+     * A single-user notification is dispatched with the right envelope.
+     *
+     * @return void
+     */
+    public function test_notify_user_sends_when_enabled(): void {
+        $sink = $this->redirectMessages();
+        $user = $this->getDataGenerator()->create_user();
+
+        $sent = messenger::notify_user($user, 'tier_overage', 'A subject', 'A body');
+
+        $this->assertTrue($sent);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame('local_educheckout_core', $messages[0]->component);
+        $this->assertSame('tier_overage', $messages[0]->eventtype);
+        $this->assertSame((int) $user->id, (int) $messages[0]->useridto);
+        $this->assertSame('A subject', $messages[0]->subject);
+    }
+
+    /**
+     * The kill-switch suppresses a single-user notification entirely.
+     *
+     * @return void
+     */
+    public function test_notify_user_suppressed_by_killswitch(): void {
+        set_config('email_enabled', '0', 'local_educheckout_core');
+        $sink = $this->redirectMessages();
+        $user = $this->getDataGenerator()->create_user();
+
+        $sent = messenger::notify_user($user, 'tier_overage', 'A subject', 'A body');
+
+        $this->assertFalse($sent);
+        $this->assertCount(0, $sink->get_messages());
+    }
+
+    /**
+     * An admin broadcast reaches every administrator and reports the count.
+     *
+     * @return void
+     */
+    public function test_notify_admins_reaches_all_admins(): void {
+        $sink = $this->redirectMessages();
+
+        $sent = messenger::notify_admins('tier_overage', 'Overage', 'Body');
+
+        $messages = $sink->get_messages();
+        $this->assertGreaterThanOrEqual(1, $sent);
+        $this->assertCount($sent, $messages);
+
+        $adminids = array_map(static fn($a) => (int) $a->id, get_admins());
+        $this->assertContains((int) $messages[0]->useridto, $adminids);
+    }
+
+    /**
+     * The kill-switch suppresses an admin broadcast and reports zero.
+     *
+     * @return void
+     */
+    public function test_notify_admins_suppressed_by_killswitch(): void {
+        set_config('email_enabled', '0', 'local_educheckout_core');
+        $sink = $this->redirectMessages();
+
+        $sent = messenger::notify_admins('tier_overage', 'Overage', 'Body');
+
+        $this->assertSame(0, $sent);
+        $this->assertCount(0, $sink->get_messages());
+    }
+
+    /**
+     * is_enabled reflects the setting, treating an unset value as enabled.
+     *
+     * @return void
+     */
+    public function test_is_enabled_defaults_on(): void {
+        $this->assertTrue(messenger::is_enabled());
+
+        set_config('email_enabled', '0', 'local_educheckout_core');
+        $this->assertFalse(messenger::is_enabled());
+
+        set_config('email_enabled', '1', 'local_educheckout_core');
+        $this->assertTrue(messenger::is_enabled());
+    }
+
+    /**
+     * A configured sender name does not stop delivery.
+     *
+     * @return void
+     */
+    public function test_configured_fromname_still_delivers(): void {
+        set_config('email_fromname', 'EduCheckout Billing', 'local_educheckout_core');
+        $sink = $this->redirectMessages();
+        $user = $this->getDataGenerator()->create_user();
+
+        $this->assertTrue(messenger::notify_user($user, 'tier_overage', 'Subject', 'Body'));
+        $this->assertCount(1, $sink->get_messages());
+    }
+}
