@@ -71,6 +71,29 @@ final class webhook_handler_test extends \advanced_testcase {
     }
 
     /**
+     * A settled licence-purchase session grants the pathway term licence.
+     *
+     * @return void
+     */
+    public function test_licence_purchase_grants_on_settlement(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 50.00, 'vet');
+
+        // The session carries the purchase marker and pathway the checkout set.
+        $event = $this->session_event('evt_licence_1', $payment->id, 5000);
+        $event['data']['object']['metadata'] = ['purchase' => 'licence', 'pathway' => 'vet'];
+        $outcome = $this->deliver($event);
+
+        $this->assertSame('payment settled', $outcome->reason);
+        $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
+        $this->assertTrue(\local_educheckout_core\licence_manager::is_pathway_licensed('vet'));
+        $this->assertSame(
+            'purchase-' . $payment->id,
+            \local_educheckout_core\licence_manager::get_pathway_token('vet')
+        );
+    }
+
+    /**
      * A delivery with a bad signature is rejected and changes nothing.
      *
      * @return void

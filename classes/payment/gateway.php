@@ -44,18 +44,38 @@ interface gateway {
     /**
      * Creates a hosted checkout session for a recorded payment.
      *
-     * @param  \stdClass   $payment     The ledger payment record (id, amount, currency, ...).
-     * @param  string      $description What the customer is paying for, shown at checkout.
-     * @param  \moodle_url $successurl  Where the customer lands after paying.
-     * @param  \moodle_url $cancelurl   Where the customer lands after cancelling.
-     * @return \stdClass                 An object with the provider session 'id' and redirect 'url'.
+     * The optional extra metadata is merged into the session's metadata so a
+     * caller can tag the session with its purpose (for example a licence
+     * purchase). The core keys the ledger relies on always take precedence, so
+     * extra metadata can never overwrite them.
+     *
+     * @param  \stdClass   $payment       The ledger payment record (id, amount, currency, ...).
+     * @param  string      $description   What the customer is paying for, shown at checkout.
+     * @param  \moodle_url $successurl    Where the customer lands after paying.
+     * @param  \moodle_url $cancelurl     Where the customer lands after cancelling.
+     * @param  array       $extrametadata Extra string metadata to tag the session with.
+     * @return \stdClass                   An object with the provider session 'id' and redirect 'url'.
      */
     public function create_checkout_session(
         \stdClass $payment,
         string $description,
         \moodle_url $successurl,
-        \moodle_url $cancelurl
+        \moodle_url $cancelurl,
+        array $extrametadata = []
     ): \stdClass;
+
+    /**
+     * Retrieves a configured provider price so the ledger can mirror its amount.
+     *
+     * A term-licence purchase charges a price the administrator created in the
+     * provider dashboard. The ledger row must record the same amount for the
+     * settlement webhook to verify, so the amount and currency are read back
+     * here before the payment is recorded.
+     *
+     * @param  string $priceid The provider price identifier (e.g. price_...).
+     * @return \stdClass         An object with the major-unit 'amount' (float) and ISO 'currency'.
+     */
+    public function retrieve_price(string $priceid): \stdClass;
 
     /**
      * Requests a full refund of a settled payment at the provider.

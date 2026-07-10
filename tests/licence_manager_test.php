@@ -153,6 +153,40 @@ final class licence_manager_test extends \advanced_testcase {
     }
 
     /**
+     * A term licence stores its expiry; a perpetual grant clears any prior one.
+     *
+     * @return void
+     */
+    public function test_license_pathway_expiry_handling(): void {
+        licence_manager::license_pathway('vet', 'purchase-1', 1700000000);
+        $this->assertSame(1700000000, licence_manager::get_pathway_expiry('vet'));
+        $this->assertSame('purchase-1', licence_manager::get_pathway_token('vet'));
+
+        // Re-granting perpetually (the manual path) clears the stored expiry.
+        licence_manager::license_pathway('vet');
+        $this->assertSame(0, licence_manager::get_pathway_expiry('vet'));
+
+        // An unset pathway reports no expiry and no token.
+        $this->assertSame(0, licence_manager::get_pathway_expiry('he'));
+        $this->assertSame('', licence_manager::get_pathway_token('he'));
+    }
+
+    /**
+     * Revoking a term licence clears both its token and its expiry.
+     *
+     * @return void
+     */
+    public function test_revoke_clears_expiry(): void {
+        licence_manager::license_pathway('vet', 'purchase-1', 1700000000);
+
+        licence_manager::revoke_pathway('vet');
+
+        $this->assertFalse(licence_manager::is_pathway_licensed('vet'));
+        $this->assertSame(0, licence_manager::get_pathway_expiry('vet'));
+        $this->assertFalse(get_config('local_educheckout_core', 'licence_vet_expires'));
+    }
+
+    /**
      * A supplied token is stored verbatim; otherwise one is generated.
      *
      * @return void

@@ -219,6 +219,18 @@ class manager {
     /**
      * Returns the configured currency code, defaulting to AUD.
      *
+     * Exposed so the purchase flow can confirm a Stripe price is quoted in the
+     * same currency the ledger records, before any money moves.
+     *
+     * @return string The upper-case ISO currency code.
+     */
+    public static function get_currency(): string {
+        return self::currency();
+    }
+
+    /**
+     * Returns the configured currency code, defaulting to AUD.
+     *
      * @return string The upper-case ISO currency code.
      */
     private static function currency(): string {

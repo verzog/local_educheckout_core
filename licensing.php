@@ -42,6 +42,7 @@ require_once($CFG->libdir . '/formslib.php');
 use local_educheckout_core\base_provider;
 use local_educheckout_core\licence_manager;
 use local_educheckout_core\pathway_registry;
+use local_educheckout_core\payment\purchase;
 use local_educheckout_core\form\licence_tier_form;
 
 admin_externalpage_setup('local_educheckout_core_licensing');
@@ -61,6 +62,13 @@ if ($action === 'license' && confirm_sesskey()) {
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
+}
+
+// Buy a pathway term licence: sesskey-checked, then redirect to Stripe. The
+// buyer is the current admin, and the licence is granted site-wide only once
+// the settlement webhook confirms the payment (never on this redirect).
+if ($action === 'buy' && confirm_sesskey()) {
+    redirect(purchase::start($pathway, (int) $USER->id));
 }
 
 // Revoke a pathway licence: confirm first, then a sesskey-checked write.
@@ -130,27 +138,49 @@ $table->head = [
 ];
 
 foreach (pathway_registry::get_registry_status() as $row) {
-    $islicensed = licence_manager::is_pathway_licensed($row['name']);
+    $name       = $row['name'];
+    $islicensed = licence_manager::is_pathway_licensed($name);
 
     if ($islicensed) {
-        $actionbutton = $OUTPUT->single_button(
-            new moodle_url($pageurl, ['action' => 'revoke', 'pathway' => $row['name']]),
+        $actions = $OUTPUT->single_button(
+            new moodle_url($pageurl, ['action' => 'revoke', 'pathway' => $name]),
             get_string('licence_button_revoke', $component),
             'get'
         );
     } else {
-        $actionbutton = $OUTPUT->single_button(
-            new moodle_url($pageurl, ['action' => 'license', 'pathway' => $row['name']]),
+        $actions = $OUTPUT->single_button(
+            new moodle_url($pageurl, ['action' => 'license', 'pathway' => $name]),
             get_string('licence_button_grant', $component),
             'post'
+        );
+        // Offer a buy button only when a click would actually reach Stripe.
+        if (purchase::is_purchasable($name)) {
+            $actions .= $OUTPUT->single_button(
+                new moodle_url($pageurl, ['action' => 'buy', 'pathway' => $name]),
+                get_string('licence_button_buy', $component),
+                'post'
+            );
+        }
+    }
+
+    // The licensed cell notes when a purchased term lapses; manual grants show
+    // as perpetual.
+    $licensedcell = $islicensed ? $yes : $no;
+    if ($islicensed) {
+        $expiry = licence_manager::get_pathway_expiry($name);
+        $licensedcell .= html_writer::empty_tag('br') . html_writer::tag(
+            'small',
+            $expiry > 0
+                ? get_string('licence_expires_on', $component, userdate($expiry))
+                : get_string('licence_expires_never', $component)
         );
     }
 
     $table->data[] = [
         s($row['label']),
         $row['installed'] ? $yes : $no,
-        $islicensed ? $yes : $no,
-        $actionbutton,
+        $licensedcell,
+        $actions,
     ];
 }
 

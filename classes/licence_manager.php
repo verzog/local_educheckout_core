@@ -116,16 +116,27 @@ class licence_manager {
     /**
      * Licenses a pathway by storing an opaque activation token.
      *
+     * An optional expiry timestamp records when a term licence lapses; the
+     * nightly expire_licences task revokes the pathway once it passes. An
+     * expiry of zero (the default) is a perpetual licence — the manual grant
+     * path uses this — and clears any expiry a previous term had left behind.
+     *
      * @param  string      $pathway The pathway machine name (e.g. 'vet').
      * @param  string|null $token   The token to store; a UUID is generated if null.
+     * @param  int         $expires Unix time the licence lapses, or 0 for perpetual.
      * @return string               The token that was stored.
      * @throws \invalid_parameter_exception If the pathway name is malformed.
      */
-    public static function license_pathway(string $pathway, ?string $token = null): string {
+    public static function license_pathway(string $pathway, ?string $token = null, int $expires = 0): string {
         $pathway = self::normalise_pathway($pathway);
         $token = ($token !== null && $token !== '') ? $token : \core\uuid::generate();
 
         set_config('licence_' . $pathway, $token, self::COMPONENT);
+        if ($expires > 0) {
+            set_config('licence_' . $pathway . '_expires', $expires, self::COMPONENT);
+        } else {
+            unset_config('licence_' . $pathway . '_expires', self::COMPONENT);
+        }
         pathway_registry::reset_cache();
 
         return $token;
@@ -142,7 +153,39 @@ class licence_manager {
         $pathway = self::normalise_pathway($pathway);
 
         unset_config('licence_' . $pathway, self::COMPONENT);
+        unset_config('licence_' . $pathway . '_expires', self::COMPONENT);
         pathway_registry::reset_cache();
+    }
+
+    /**
+     * Returns the opaque token currently stored for a pathway, or ''.
+     *
+     * The purchase fulfilment uses this to stay idempotent: a redelivered
+     * settlement webhook whose token already matches grants nothing new.
+     *
+     * @param  string $pathway The pathway machine name.
+     * @return string          The stored token, or '' if none.
+     * @throws \invalid_parameter_exception If the pathway name is malformed.
+     */
+    public static function get_pathway_token(string $pathway): string {
+        $pathway = self::normalise_pathway($pathway);
+        $token = get_config(self::COMPONENT, 'licence_' . $pathway);
+
+        return is_string($token) ? $token : '';
+    }
+
+    /**
+     * Returns the Unix time a pathway's term licence lapses, or 0 if perpetual.
+     *
+     * @param  string $pathway The pathway machine name.
+     * @return int             The expiry timestamp, or 0 when there is none.
+     * @throws \invalid_parameter_exception If the pathway name is malformed.
+     */
+    public static function get_pathway_expiry(string $pathway): int {
+        $pathway = self::normalise_pathway($pathway);
+        $expires = get_config(self::COMPONENT, 'licence_' . $pathway . '_expires');
+
+        return $expires !== false ? (int) $expires : 0;
     }
 
     /**

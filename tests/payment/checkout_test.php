@@ -208,4 +208,20 @@ final class checkout_test extends \advanced_testcase {
         $this->assertSame(500, stripe_gateway::minor_units(500.0, 'jpy'));
         $this->assertSame(1000, stripe_gateway::minor_units(1000.0, 'KRW'));
     }
+
+    /**
+     * Reading a price back inverts the minor-unit conversion per currency.
+     *
+     * @return void
+     */
+    public function test_major_units_conversion(): void {
+        // Two-decimal currencies convert cents back to dollars.
+        $this->assertSame(110.00, stripe_gateway::major_units(11000));
+        $this->assertSame(19.99, stripe_gateway::major_units(1999, 'AUD'));
+        $this->assertSame(0.01, stripe_gateway::major_units(1));
+
+        // Zero-decimal currencies are already in major units and are not divided.
+        $this->assertSame(500.0, stripe_gateway::major_units(500, 'JPY'));
+        $this->assertSame(1000.0, stripe_gateway::major_units(1000, 'krw'));
+    }
 }

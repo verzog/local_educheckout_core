@@ -1,0 +1,281 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Payment-driven pathway licence purchases for the EduCheckout Platform.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\payment;
+
+use local_educheckout_core\licence_manager;
+use local_educheckout_core\pathway_registry;
+
+/**
+ * Turns a settled Stripe payment into a term pathway licence.
+ *
+ * This is the buy side of licensing. A purchase charges a price the
+ * administrator created in the Stripe dashboard (configured per pathway as
+ * licence_price_{name}); the ledger records a matching amount so the existing
+ * settlement webhook verifies it unchanged. On settlement the session is
+ * fulfilled here: the pathway is granted a term licence through
+ * licence_manager (the single writer of licence config), so a verified Stripe
+ * webhook and a manual admin grant reach the same place.
+ *
+ * The subsystem reuses the reviewed one-off checkout plumbing wholesale — the
+ * only new trust surface is reading the price back before recording, and
+ * granting a licence keyed to the paying ledger row so redelivery is a no-op.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+class purchase {
+    /** Config key prefix holding the Stripe price id for each pathway. */
+    const CONFIG_PRICE_PREFIX = 'licence_price_';
+
+    /** Config key holding the licence term length in months. */
+    const CONFIG_TERM_MONTHS = 'licence_term_months';
+
+    /** Term length used when the setting has never been saved. */
+    const DEFAULT_TERM_MONTHS = 12;
+
+    /** Session metadata key marking a checkout as a licence purchase. */
+    const META_KEY = 'purchase';
+
+    /** Session metadata value marking a checkout as a licence purchase. */
+    const META_VALUE = 'licence';
+
+    /**
+     * Returns the Stripe price id configured for a pathway, or ''.
+     *
+     * @param  string $pathway The pathway machine name.
+     * @return string          The configured price id, trimmed, or ''.
+     */
+    public static function price_id(string $pathway): string {
+        $priceid = get_config('local_educheckout_core', self::CONFIG_PRICE_PREFIX . $pathway);
+
+        return is_string($priceid) ? trim($priceid) : '';
+    }
+
+    /**
+     * Returns the configured licence term in months, defaulting sensibly.
+     *
+     * @return int The term length in months (at least 1).
+     */
+    public static function term_months(): int {
+        $months = (int) get_config('local_educheckout_core', self::CONFIG_TERM_MONTHS);
+
+        return $months > 0 ? $months : self::DEFAULT_TERM_MONTHS;
+    }
+
+    /**
+     * Whether a pathway can be bought right now.
+     *
+     * True only when payments are enabled, the pathway is known, a price is
+     * configured for it, and the gateway is ready — so the buy control is only
+     * offered when a click would actually reach Stripe.
+     *
+     * @param  string       $pathway The pathway machine name.
+     * @param  gateway|null $gateway Gateway override for tests; defaults to Stripe.
+     * @return bool                  True when the pathway is purchasable.
+     */
+    public static function is_purchasable(string $pathway, ?gateway $gateway = null): bool {
+        if (!manager::is_enabled() || !pathway_registry::is_known($pathway)) {
+            return false;
+        }
+        if (self::price_id($pathway) === '') {
+            return false;
+        }
+
+        $gateway = $gateway ?? new stripe_gateway();
+
+        return $gateway->is_configured();
+    }
+
+    /**
+     * Starts a checkout to buy a term licence for a pathway.
+     *
+     * The configured Stripe price is read back so the ledger records the same
+     * amount the customer will be charged; recording any other amount would
+     * make the settlement webhook reject the session. On gateway failure the
+     * just-recorded payment is marked failed before the exception propagates.
+     *
+     * @param  string          $pathway    The pathway machine name to license.
+     * @param  int             $userid     The paying Moodle user.
+     * @param  gateway|null    $gateway    Gateway override for tests; defaults to Stripe.
+     * @param  \moodle_url|null $successurl Success landing override; defaults to payment_return.php.
+     * @param  \moodle_url|null $cancelurl  Cancel landing override; defaults to payment_return.php.
+     * @return \moodle_url                  The hosted checkout URL to redirect to.
+     * @throws \moodle_exception            If payments are off, the pathway is not purchasable, or Stripe fails.
+     */
+    public static function start(
+        string $pathway,
+        int $userid,
+        ?gateway $gateway = null,
+        ?\moodle_url $successurl = null,
+        ?\moodle_url $cancelurl = null
+    ): \moodle_url {
+        if (!manager::is_enabled()) {
+            throw new \moodle_exception('error_payments_disabled', 'local_educheckout_core');
+        }
+
+        if (!pathway_registry::is_known($pathway)) {
+            throw new \moodle_exception('error_pathway_not_found', 'local_educheckout_core');
+        }
+
+        $priceid = self::price_id($pathway);
+        if ($priceid === '') {
+            throw new \moodle_exception('error_licence_not_purchasable', 'local_educheckout_core');
+        }
+
+        $gateway = $gateway ?? new stripe_gateway();
+        if (!$gateway->is_configured()) {
+            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
+        }
+
+        $price = $gateway->retrieve_price($priceid);
+        if (strtoupper((string) $price->currency) !== manager::get_currency()) {
+            throw new \moodle_exception(
+                'error_price_currency_mismatch',
+                'local_educheckout_core',
+                '',
+                manager::get_currency()
+            );
+        }
+
+        $amount = round((float) $price->amount, 2);
+        if ($amount <= 0) {
+            throw new \invalid_parameter_exception('Configured licence price must be greater than zero.');
+        }
+
+        $successurl = $successurl ?? new \moodle_url(
+            '/local/educheckout_core/payment_return.php',
+            ['status' => 'success']
+        );
+        $cancelurl = $cancelurl ?? new \moodle_url(
+            '/local/educheckout_core/payment_return.php',
+            ['status' => 'cancelled']
+        );
+
+        $descdata = (object) [
+            'pathway' => self::pathway_label($pathway),
+            'months'  => self::term_months(),
+        ];
+        $description = get_string('licence_purchase_desc', 'local_educheckout_core', $descdata);
+
+        // Tag the ledger row with the pathway so the settled session carries it
+        // back in metadata; the purchase marker distinguishes it from a routine
+        // pathway payment (a learner buying a course) that must not grant a licence.
+        $payment = manager::record($userid, $amount, $pathway);
+
+        try {
+            $session = $gateway->create_checkout_session(
+                $payment,
+                $description,
+                $successurl,
+                $cancelurl,
+                [self::META_KEY => self::META_VALUE]
+            );
+        } catch (\Throwable $e) {
+            manager::mark_failed($payment->id);
+            throw $e;
+        }
+
+        return new \moodle_url($session->url);
+    }
+
+    /**
+     * Grants the term licence a settled licence-purchase session paid for.
+     *
+     * Called from the webhook handler only after the ledger row has settled, so
+     * a licence is never granted for money that did not move. It is deliberately
+     * total — any bad or unexpected data is logged and swallowed rather than
+     * thrown, because throwing would make Stripe redeliver a settlement that has
+     * already been recorded. Idempotent: a redelivery whose token already
+     * matches this payment grants nothing new.
+     *
+     * @param  object $session The verified Stripe checkout session object.
+     * @return void
+     */
+    public static function fulfil_from_session(object $session): void {
+        $metadata = $session->metadata ?? null;
+        $purchase = is_object($metadata) ? (string) ($metadata->purchase ?? '') : '';
+        if ($purchase !== self::META_VALUE) {
+            // A routine payment, not a licence purchase — nothing to fulfil.
+            return;
+        }
+
+        $pathway = is_object($metadata) ? (string) ($metadata->pathway ?? '') : '';
+        $reference = (string) ($session->client_reference_id ?? '');
+        if ($pathway === '' || $reference === '' || !ctype_digit($reference) || !pathway_registry::is_known($pathway)) {
+            debugging(
+                'local_educheckout_core: licence purchase settled without a resolvable pathway or payment',
+                DEBUG_DEVELOPER
+            );
+            return;
+        }
+
+        // Self-verify against the ledger rather than trusting the event alone:
+        // grant only if the referenced row exists, is settled, and is the same
+        // pathway the checkout recorded. The sole production caller has already
+        // verified the money, but this keeps the grant safe if another caller
+        // is ever added.
+        $payment = manager::get((int) $reference);
+        if (!$payment || $payment->status !== manager::STATUS_PAID || (string) $payment->pathway !== $pathway) {
+            debugging(
+                'local_educheckout_core: licence purchase settlement did not match a paid ledger row',
+                DEBUG_DEVELOPER
+            );
+            return;
+        }
+
+        try {
+            // Key the token to the paying ledger row so a redelivered settlement
+            // webhook grants nothing new and cannot extend the term twice.
+            $token = 'purchase-' . $reference;
+            if (licence_manager::get_pathway_token($pathway) === $token) {
+                return;
+            }
+
+            $expires = strtotime('+' . self::term_months() . ' months');
+            licence_manager::license_pathway($pathway, $token, $expires !== false ? (int) $expires : 0);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: licence fulfilment failed: ' . get_class($e),
+                DEBUG_DEVELOPER
+            );
+        }
+    }
+
+    /**
+     * Returns a human-readable label for a pathway.
+     *
+     * Prefers the localised pathway_{name} string, dropping back to the machine
+     * name only when it is missing, matching the registry's own fallback.
+     *
+     * @param  string $pathway The pathway machine name.
+     * @return string          A display label.
+     */
+    private static function pathway_label(string $pathway): string {
+        $key = 'pathway_' . $pathway;
+
+        if (get_string_manager()->string_exists($key, 'local_educheckout_core')) {
+            return get_string($key, 'local_educheckout_core');
+        }
+
+        return $pathway;
+    }
+}
