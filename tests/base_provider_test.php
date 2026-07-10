@@ -141,4 +141,28 @@ final class base_provider_test extends \advanced_testcase {
             base_provider::get_tier_for_count(base_provider::THRESHOLD_ENTERPRISE)
         );
     }
+
+    /**
+     * Tier ranks ascend with tier and cover exactly the four known tiers.
+     *
+     * @return void
+     */
+    public function test_get_tier_rank_and_get_tiers(): void {
+        $this->assertSame(0, base_provider::get_tier_rank(base_provider::TIER_COMMUNITY));
+        $this->assertSame(1, base_provider::get_tier_rank(base_provider::TIER_STARTER));
+        $this->assertSame(2, base_provider::get_tier_rank(base_provider::TIER_PROFESSIONAL));
+        $this->assertSame(3, base_provider::get_tier_rank(base_provider::TIER_ENTERPRISE));
+
+        // An unknown tier ranks as the lowest.
+        $this->assertSame(0, base_provider::get_tier_rank('not_a_tier'));
+
+        // Every tier appears exactly once, in ascending rank order; get_tiers() is the source.
+        $tiers = base_provider::get_tiers();
+        $this->assertSame([
+            base_provider::TIER_COMMUNITY,
+            base_provider::TIER_STARTER,
+            base_provider::TIER_PROFESSIONAL,
+            base_provider::TIER_ENTERPRISE,
+        ], $tiers);
+    }
 }

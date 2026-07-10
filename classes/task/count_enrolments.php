@@ -136,8 +136,8 @@ class count_enrolments extends \core\task\scheduled_task
         ));
 
         // Step 3 — Tier overage and grace period logic.
-        $tiernumeric = $this->tier_to_numeric($currenttier);
-        $licensednumeric = $this->tier_to_numeric($licensedtier);
+        $tiernumeric = base_provider::get_tier_rank($currenttier);
+        $licensednumeric = base_provider::get_tier_rank($licensedtier);
         $overage = ($tiernumeric > $licensednumeric);
 
         $gracestart   = (int) get_config('local_educheckout_core', 'grace_period_start');
@@ -196,26 +196,6 @@ class count_enrolments extends \core\task\scheduled_task
     }
 
     // Private helpers.
-
-    /**
-     * Converts a tier constant to a numeric rank for comparison.
-     *
-     * Community = 0, Starter = 1, Professional = 2, Enterprise = 3.
-     * A higher number means a higher (more expensive) tier.
-     *
-     * @param  string $tier One of the base_provider::TIER_* constants.
-     * @return int           Numeric rank.
-     */
-    private function tier_to_numeric(string $tier): int {
-        $map = [
-            base_provider::TIER_COMMUNITY    => 0,
-            base_provider::TIER_STARTER      => 1,
-            base_provider::TIER_PROFESSIONAL => 2,
-            base_provider::TIER_ENTERPRISE   => 3,
-        ];
-
-        return $map[$tier] ?? 0;
-    }
 
     /**
      * Sends a tier overage notification to site administrators.
