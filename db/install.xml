@@ -189,5 +189,47 @@
       </INDEXES>
     </TABLE>
 
+    <!--
+    =========================================================================
+    local_educheckout_core_certtemplates
+    =========================================================================
+    Admin-authored certificate (and, later, transcript) layouts. The document
+    body carries {{token}} placeholders and @@PLUGINFILE@@ image references;
+    the built-in engine substitutes and embeds them at render time. This is
+    site configuration authored by managers, not learner personal data.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_certtemplates" COMMENT="EduCheckout Platform certificate/transcript layout templates.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="name"         TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="Untitled"
+                                   COMMENT="Admin-facing template name."/>
+        <FIELD NAME="type"         TYPE="char" LENGTH="20"  NOTNULL="true" DEFAULT="certificate"
+                                   COMMENT="Document type this template renders: certificate or transcript."/>
+        <FIELD NAME="pathway"      TYPE="char" LENGTH="64"  NOTNULL="false"
+                                   COMMENT="Pathway this template applies to. NULL = site-wide."/>
+        <FIELD NAME="isdefault"    TYPE="int"  LENGTH="1"   NOTNULL="true" DEFAULT="0"
+                                   COMMENT="1 = the site-wide default for its type."/>
+        <FIELD NAME="enabled"      TYPE="int"  LENGTH="1"   NOTNULL="true" DEFAULT="1"
+                                   COMMENT="Per-template kill-switch; 0 = not used for resolution."/>
+        <FIELD NAME="bodyhtml"     TYPE="text" NOTNULL="false"
+                                   COMMENT="Template body HTML with {{token}} and @@PLUGINFILE@@ refs."/>
+        <FIELD NAME="css"          TYPE="text" NOTNULL="false"
+                                   COMMENT="Optional CSS injected as a style block before the body."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id of the authoring admin."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"        TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_type_pathway" UNIQUE="false" FIELDS="type, pathway"/>
+        <INDEX NAME="idx_type_default" UNIQUE="false" FIELDS="type, isdefault"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

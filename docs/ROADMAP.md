@@ -86,6 +86,62 @@ registry and tier logic already read.
 - **Notes:** AUD with 2-decimal precision and GST per CLAUDE.md §3; never log secret
   values.
 
+## 7. Certificate template builder
+
+Let admins author certificate layouts through the UI instead of the layout being
+fixed in `builtin_engine::build_html()`. Decisions taken: templates are scoped
+**per pathway with a site-wide default**, support **embedded images** (logos /
+backgrounds) from the first version, and are edited with the **Moodle WYSIWYG
+editor**.
+
+- **Anchors:** the already-nullable `templateid` column on
+  `local_educheckout_core_certificates` (stamped at issue time for provenance);
+  the unused `certificate_template` setting (retired in favour of a real
+  selector); `builtin_engine` (becomes both the token renderer and the fallback);
+  the `local/educheckout_core:managecertificates` capability (gates the CRUD UI).
+- **Data model:** `local_educheckout_core_certtemplates` (name, nullable
+  `pathway`, `isdefault`, `enabled` per-template kill-switch, `bodyhtml`, `css`,
+  a `type` discriminator defaulting to `certificate` so the transcript below can
+  share the table, plus the usual time/usermodified columns). A `template` file
+  area holds embedded images.
+- **Resolution precedence** (`template_manager::resolve($pathway, $type)`):
+  enabled pathway-specific template → enabled site default → the hard-coded
+  fallback layout. The fallback is what keeps a template-free install
+  byte-for-byte unchanged.
+- **Rendering:** `s()`-escaped token substitution (`{{holdername}}`,
+  `{{coursename}}`, `{{dateissued}}`, `{{expirydate}}`, `{{code}}`) — the token
+  *values* carry user/course data so they are escaped exactly as the current
+  `build_html()` does. TCPDF cannot fetch pluginfile URLs, so embedded images are
+  resolved from their `stored_file` to `data:` URIs before `writeHTML()` — no
+  network, CI-safe. Issued PDFs are stored files and never re-rendered, so editing
+  a template never alters an already-issued certificate.
+- **Phasing:** PR 1 — store + engine + image resolution + fallback + `templateid`
+  stamping (no UI, so observably a no-op on a template-free install). PR 2 — admin
+  CRUD with the WYSIWYG editor + file picker, per-pathway/default selection,
+  retire the old text setting, Behat. PR 3 — live PDF preview + token reference.
+- **Note:** templates are admin-authored site configuration, not learner personal
+  data; `usermodified` records the authoring admin only, so the table is out of
+  scope for the learner-facing Privacy API provider.
+
+## 8. Academic transcript
+
+A generic (not per-pathway) transcript PDF that aggregates a learner's issued
+certificates / completed courses into one document. Reuses the certificate
+plumbing wholesale: the same `builtin_engine` (TCPDF HTML → PDF), the same
+system-context file storage, and the same code-based verification pattern.
+
+- **Anchors:** the `type` discriminator on `local_educheckout_core_certtemplates`
+  (a `transcript` template, generic across pathways); `builtin_engine::render()`
+  (already takes arbitrary HTML render data); the certificate verify/download
+  boundary in `lib.php` as the template to copy.
+- **To build:** an aggregator that gathers a learner's certificate rows (course
+  name, date issued, code, expiry) into a repeating section, a transcript token
+  set with a rows/loop construct (the one genuinely new rendering primitive over
+  the single-value certificate tokens), and a transcript generator + download
+  route mirroring the certificate one. Generic layout — no per-pathway branding.
+- **Sequencing:** after the certificate template builder lands, so it can reuse
+  the token engine and `type`-aware `template_manager::resolve()`.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow

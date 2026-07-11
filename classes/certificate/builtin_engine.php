@@ -48,10 +48,91 @@ class builtin_engine implements engine {
         $pdf->SetMargins(20, 20, 20);
         $pdf->SetAutoPageBreak(false);
         $pdf->AddPage();
-        $pdf->writeHTML($this->build_html($data), true, false, true, false, '');
+        $pdf->writeHTML($this->build_document_html($data), true, false, true, false, '');
 
         // Output mode 'S' returns the document as a string rather than streaming it.
         return $pdf->Output('', 'S');
+    }
+
+    /**
+     * Builds the final certificate HTML from a template, or the fallback layout.
+     *
+     * An admin-authored template with a non-empty body is rendered with its
+     * tokens substituted and images embedded. When no template applies, the
+     * hard-coded layout is used so a template-free install is unchanged.
+     *
+     * @param  \stdClass $data Render data (see engine::render()).
+     * @return string          HTML suitable for TCPDF writeHTML().
+     */
+    public function build_document_html(\stdClass $data): string {
+        $template = $data->template ?? null;
+
+        if ($template !== null && trim((string) ($template->bodyhtml ?? '')) !== '') {
+            return $this->render_template($template, $data);
+        }
+
+        return $this->build_html($data);
+    }
+
+    /**
+     * Renders an admin-authored template body to certificate HTML.
+     *
+     * @param  \stdClass $template The resolved template record.
+     * @param  \stdClass $data     Render data (see engine::render()).
+     * @return string              The rendered body HTML.
+     */
+    private function render_template(\stdClass $template, \stdClass $data): string {
+        $html = tokens::substitute((string) $template->bodyhtml, $data);
+        $html = self::embed_images($html, (int) $template->id);
+
+        $css = trim((string) ($template->css ?? ''));
+        if ($css !== '') {
+            // Strip any closing style tag so admin CSS cannot break out of the
+            // style block into arbitrary markup.
+            $css = str_ireplace('</style', '', $css);
+            $html = \html_writer::tag('style', $css) . "\n" . $html;
+        }
+
+        return $html;
+    }
+
+    /**
+     * Inlines a template's embedded images as data URIs.
+     *
+     * TCPDF cannot fetch pluginfile URLs, so each @@PLUGINFILE@@ reference is
+     * replaced with a base64 data URI of the stored image. Any placeholder left
+     * unresolved is stripped so no broken reference survives into the document.
+     *
+     * @param  string $html       The body HTML with @@PLUGINFILE@@ references.
+     * @param  int    $templateid The template id whose file area holds the images.
+     * @return string             The body with images inlined.
+     */
+    public static function embed_images(string $html, int $templateid): string {
+        if (strpos($html, '@@PLUGINFILE@@') === false) {
+            return $html;
+        }
+
+        $files = get_file_storage()->get_area_files(
+            \context_system::instance()->id,
+            'local_educheckout_core',
+            template_manager::FILEAREA,
+            $templateid,
+            'filepath, filename',
+            false
+        );
+
+        foreach ($files as $file) {
+            $path = $file->get_filepath() . $file->get_filename();
+            $datauri = 'data:' . $file->get_mimetype() . ';base64,' . base64_encode($file->get_content());
+
+            $html = str_replace('@@PLUGINFILE@@' . $path, $datauri, $html);
+            // The editor may percent-encode the filename in the src attribute.
+            $encoded = $file->get_filepath() . rawurlencode($file->get_filename());
+            $html = str_replace('@@PLUGINFILE@@' . $encoded, $datauri, $html);
+        }
+
+        // Remove any reference that matched no stored file.
+        return preg_replace('#@@PLUGINFILE@@[^\s"\'<>]*#', '', $html);
     }
 
     /**

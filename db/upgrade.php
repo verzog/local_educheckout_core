@@ -133,5 +133,38 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071006, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071100) {
+        // Add the certificate/transcript template store. Admins author layouts
+        // here; the built-in engine resolves and renders them, falling back to
+        // the hard-coded layout when none applies. Templates are site
+        // configuration, so the table stays out of the learner Privacy provider.
+        $table = new xmldb_table('local_educheckout_core_certtemplates');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, 'Untitled');
+        $table->add_field('type', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'certificate');
+        $table->add_field('pathway', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('isdefault', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('enabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+        $table->add_field('bodyhtml', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('css', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $table->add_index('idx_type_pathway', XMLDB_INDEX_NOTUNIQUE, ['type', 'pathway']);
+        $table->add_index('idx_type_default', XMLDB_INDEX_NOTUNIQUE, ['type', 'isdefault']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071100, 'local', 'educheckout_core');
+    }
+
     return true;
 }

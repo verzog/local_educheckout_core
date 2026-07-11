@@ -58,11 +58,16 @@ class manager {
         // change what the verifier reports against the document already issued.
         [$holdername, $coursename] = self::resolve_snapshot($userid, $courseid);
 
+        // Resolve the layout now and record which template produced the document,
+        // so the certificate carries its provenance even if the template is later
+        // edited or deleted. A null means the engine used its fallback layout.
+        $template = template_manager::resolve($pathway, template_manager::TYPE_CERTIFICATE);
+
         $record = (object) [
             'userid'      => $userid,
             'courseid'    => $courseid,
             'pathway'     => $pathway,
-            'templateid'  => null,
+            'templateid'  => $template ? (int) $template->id : null,
             'code'        => \core\uuid::generate(),
             'holdername'  => $holdername,
             'coursename'  => $coursename,
@@ -76,7 +81,7 @@ class manager {
         $transaction = $DB->start_delegated_transaction();
         try {
             $record->id = $DB->insert_record('local_educheckout_core_certificates', $record);
-            $content = self::get_engine()->render(self::build_render_data($record));
+            $content = self::get_engine()->render(self::build_render_data($record, $template));
             self::store_file($record, $content);
         } catch (\Throwable $e) {
             $transaction->rollback($e);
@@ -133,16 +138,18 @@ class manager {
     /**
      * Gathers the data the engine renders from the record's issue-time snapshot.
      *
-     * @param  \stdClass $record The certificate record (with snapshot fields).
-     * @return \stdClass          The render data object.
+     * @param  \stdClass      $record   The certificate record (with snapshot fields).
+     * @param  \stdClass|null $template The resolved layout template, or null for fallback.
+     * @return \stdClass                 The render data object.
      */
-    private static function build_render_data(\stdClass $record): \stdClass {
+    private static function build_render_data(\stdClass $record, ?\stdClass $template = null): \stdClass {
         return (object) [
             'holdername'  => $record->holdername,
             'coursename'  => $record->coursename,
             'code'        => $record->code,
             'timecreated' => $record->timecreated,
             'timeexpiry'  => $record->timeexpiry,
+            'template'    => $template,
         ];
     }
 

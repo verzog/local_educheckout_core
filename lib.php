@@ -260,11 +260,40 @@ function local_educheckout_core_pluginfile(
 
     unset($course, $cm); // Required by the callback signature, not used here.
 
-    if ($filearea !== \local_educheckout_core\certificate\manager::FILEAREA) {
+    $certarea     = \local_educheckout_core\certificate\manager::FILEAREA;
+    $templatearea = \local_educheckout_core\certificate\template_manager::FILEAREA;
+
+    if ($filearea !== $certarea && $filearea !== $templatearea) {
         return false;
     }
 
     require_login();
+
+    // Template images are admin-authored assets, not learner documents; only a
+    // certificate manager may fetch them (e.g. the editor previewing a logo).
+    if ($filearea === $templatearea) {
+        require_capability('local/educheckout_core:managecertificates', $context);
+
+        $itemid   = (int) array_shift($args);
+        $filename = array_pop($args);
+        $filepath = empty($args) ? '/' : '/' . implode('/', $args) . '/';
+
+        $file = get_file_storage()->get_file(
+            $context->id,
+            'local_educheckout_core',
+            $templatearea,
+            $itemid,
+            $filepath,
+            $filename
+        );
+        if (!$file) {
+            return false;
+        }
+
+        send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+
+        return true;
+    }
 
     $itemid   = (int) array_shift($args);
     $filename = array_pop($args);
@@ -288,7 +317,7 @@ function local_educheckout_core_pluginfile(
     $file = get_file_storage()->get_file(
         $context->id,
         'local_educheckout_core',
-        $filearea,
+        $certarea,
         $itemid,
         '/',
         $filename

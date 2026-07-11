@@ -106,4 +106,85 @@ final class manager_test extends \advanced_testcase {
     public function test_get_file_unknown_returns_null(): void {
         $this->assertNull(manager::get_file(999999));
     }
+
+    /**
+     * Saves a certificate template and returns its id.
+     *
+     * @param  array $overrides Field values overriding the defaults.
+     * @return int              The saved template id.
+     */
+    private function save_template(array $overrides = []): int {
+        return template_manager::save((object) ($overrides + [
+            'name'      => 'Template',
+            'type'      => template_manager::TYPE_CERTIFICATE,
+            'pathway'   => null,
+            'isdefault' => 0,
+            'enabled'   => 1,
+            'bodyhtml'  => '<h1>{{holdername}}</h1>',
+            'css'       => '',
+        ]));
+    }
+
+    /**
+     * Issuing with no template stamps a null templateid (fallback layout).
+     *
+     * @return void
+     */
+    public function test_issue_without_template_stamps_null(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $cert = manager::issue($user->id);
+
+        $this->assertNull($cert->templateid);
+    }
+
+    /**
+     * Issuing records which template rendered the certificate.
+     *
+     * @return void
+     */
+    public function test_issue_stamps_default_templateid(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $templateid = $this->save_template(['isdefault' => 1]);
+
+        $cert = manager::issue($user->id);
+
+        $this->assertSame($templateid, (int) $cert->templateid);
+    }
+
+    /**
+     * A pathway-specific template is preferred over the site default at issue.
+     *
+     * @return void
+     */
+    public function test_issue_prefers_pathway_template(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $this->save_template(['isdefault' => 1]);
+        $vetid = $this->save_template(['pathway' => 'vet']);
+
+        $cert = manager::issue($user->id, null, 'vet');
+
+        $this->assertSame($vetid, (int) $cert->templateid);
+    }
+
+    /**
+     * Editing a template never alters an already-issued certificate document.
+     *
+     * @return void
+     */
+    public function test_template_edit_does_not_change_issued_pdf(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $templateid = $this->save_template(['isdefault' => 1]);
+
+        $cert = manager::issue($user->id);
+        $before = manager::get_file($cert->id)->get_content();
+
+        // Change the template body after the certificate was issued.
+        $template = template_manager::get($templateid);
+        $template->bodyhtml = '<h1>Completely different layout</h1>';
+        template_manager::save($template);
+
+        $after = manager::get_file($cert->id)->get_content();
+        $this->assertSame($before, $after);
+    }
 }
