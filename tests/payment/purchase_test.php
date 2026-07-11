@@ -89,9 +89,10 @@ final class purchase_test extends \advanced_testcase {
         // The price is read back for the ledger amount and charged by id.
         $this->assertSame('price_test_vet', $gateway->seenpriceid);
         $this->assertSame('price_test_vet', $gateway->seencheckoutpriceid);
-        // The session is tagged as a licence purchase and carries the term.
+        // The session is tagged as a licence purchase and carries the term; a
+        // fresh (non-renewal) buy captures no renewal base.
         $this->assertSame(
-            ['purchase' => 'licence', 'purchase_term' => '12'],
+            ['purchase' => 'licence', 'purchase_term' => '12', 'renew_from' => '0'],
             $gateway->seenmetadata
         );
 
@@ -364,6 +365,31 @@ final class purchase_test extends \advanced_testcase {
     }
 
     /**
+     * A delayed renewal extends from the captured base, not from settlement.
+     *
+     * @return void
+     */
+    public function test_fulfil_renewal_uses_captured_base_after_lapse(): void {
+        // The renewal was bought before expiry but settles after it: the old term
+        // has lapsed and been swept, so no current config remains. The base
+        // captured at checkout still anchors the extension.
+        $capturedbase = time() - (20 * DAYSECS);
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record((int) $user->id, 50.00, 'vet');
+        manager::mark_paid($payment->id, 'pi_late');
+
+        purchase::fulfil_from_session(
+            $this->session('licence', 'vet', (string) $payment->id, '12', (string) $capturedbase)
+        );
+
+        // Extended from the captured base (~20 days ago) plus 12 months — under a
+        // year from now, not a full year from settlement.
+        $expiry = licence_manager::get_pathway_expiry('vet');
+        $this->assertGreaterThan(time(), $expiry);
+        $this->assertLessThan(time() + (350 * DAYSECS), $expiry);
+    }
+
+    /**
      * A redelivered settlement grants nothing new (idempotent by payment).
      *
      * @return void
@@ -504,14 +530,22 @@ final class purchase_test extends \advanced_testcase {
      * @param  string $pathway   The pathway (metadata->pathway).
      * @param  string $reference The client_reference_id (ledger payment id).
      * @param  string $term      The term months carried in metadata.
+     * @param  string $renewfrom The renewed expiry captured at checkout, or '0'.
      * @return \stdClass           The session object.
      */
-    private function session(string $purchase, string $pathway, string $reference, string $term = '12'): \stdClass {
+    private function session(
+        string $purchase,
+        string $pathway,
+        string $reference,
+        string $term = '12',
+        string $renewfrom = '0'
+    ): \stdClass {
         return (object) [
             'metadata'            => (object) [
                 'purchase'      => $purchase,
                 'pathway'       => $pathway,
                 'purchase_term' => $term,
+                'renew_from'    => $renewfrom,
             ],
             'client_reference_id' => $reference,
         ];

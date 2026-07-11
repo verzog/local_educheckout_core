@@ -61,6 +61,9 @@ class purchase {
     /** Session metadata key carrying the term (months) quoted at checkout. */
     const META_TERM = 'purchase_term';
 
+    /** Session metadata key carrying the expiry being renewed, captured at checkout. */
+    const META_RENEW_FROM = 'renew_from';
+
     /**
      * Returns the Stripe price id configured for a pathway, or ''.
      *
@@ -215,8 +218,12 @@ class purchase {
 
         // Capture the term once, here at checkout time, and carry it in the
         // session metadata so fulfilment honours the term the buyer was shown
-        // even if the setting is changed while the payment is pending.
+        // even if the setting is changed while the payment is pending. Capture
+        // the expiry being renewed too (0 unless this is a live-term renewal),
+        // so a delayed settlement extends from it even if the term has since
+        // lapsed or been swept away by the time the webhook arrives.
         $termmonths = self::term_months();
+        $renewfrom = $currentexpiry > time() ? $currentexpiry : 0;
         $descdata = (object) [
             'pathway' => self::pathway_label($pathway),
             'months'  => $termmonths,
@@ -235,8 +242,9 @@ class purchase {
                 $successurl,
                 $cancelurl,
                 [
-                    self::META_KEY  => self::META_VALUE,
-                    self::META_TERM => (string) $termmonths,
+                    self::META_KEY        => self::META_VALUE,
+                    self::META_TERM       => (string) $termmonths,
+                    self::META_RENEW_FROM => (string) $renewfrom,
                 ],
                 $priceid
             );
@@ -309,18 +317,24 @@ class purchase {
                 $term = self::term_months();
             }
 
-            // An early renewal — a new payment while a term is still live —
-            // extends from the current expiry so no paid time is lost; a fresh
-            // purchase, or one after the term lapsed, starts from now. The token
-            // check above short-circuits a redelivery of this same payment, so a
-            // given payment extends the term at most once.
-            $base = time();
-            $currentexpiry = licence_manager::get_pathway_expiry($pathway);
-            if ($currentexpiry > $base) {
-                $base = $currentexpiry;
-            }
+            // An early renewal extends from the expiry it was bought against,
+            // captured at checkout, so no paid time is lost even when a delayed
+            // (async) settlement arrives after the old term lapsed or the nightly
+            // sweep cleared it. A fresh purchase carries no captured base and
+            // extends from the current expiry, or from now if there is none. The
+            // token check above short-circuits a redelivery of this same payment,
+            // so a given payment extends the term at most once.
+            $renewfrom = is_object($metadata) ? (int) ($metadata->renew_from ?? 0) : 0;
+            $base = $renewfrom > 0 ? $renewfrom : max(time(), licence_manager::get_pathway_expiry($pathway));
 
             $expires = strtotime('+' . $term . ' months', $base);
+            // An extreme settlement delay could leave even the extended expiry in
+            // the past; never grant an already-lapsed licence — take a full term
+            // from now instead.
+            if ($expires === false || $expires <= time()) {
+                $expires = strtotime('+' . $term . ' months');
+            }
+
             licence_manager::license_pathway($pathway, $token, $expires !== false ? (int) $expires : 0);
         } catch (\Throwable $e) {
             debugging(

@@ -183,6 +183,8 @@ Outside that window an active-licence purchase is still rejected (`error_licence
 
 **Refunds and renewals.** A term is a single stored expiry per pathway, not a stack, so a **refund revokes the whole pathway licence** (`purchase::revoke_from_payment()`). If a renewal is refunded, any remaining time from the term it extended is pulled with it — bounded by the renewal window, since a renewal can only have been bought within `licence_expiry_warn_days` of the previous expiry. Refund the payment that matches the outcome you intend.
 
+**Concurrent purchases.** There is no in-flight lock across the checkout flow, so two rapid *Buy*/*Renew* submissions (a double-click, a browser back-submit, or a second admin) before the first webhook settles can create two Stripe sessions and, if both are paid, two charges — the same exposure the base `checkout::start` flow already has. For a renewal the two paid terms stack, so the buyer receives the terms they paid for. A robust in-flight lock belongs at the checkout layer and would need to distinguish licence purchases from course payments in the ledger (both currently record a pathway-tagged row); it is tracked as future hardening rather than bolted onto renewal.
+
 ---
 
 ## Development
