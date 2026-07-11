@@ -60,7 +60,10 @@ $editoroptions = [
 
 if ($id) {
     $template = template_manager::get($id);
-    if (!$template) {
+    // Guard the shared table: this page edits certificate templates only, so a
+    // direct request for another type (e.g. a transcript) must not load or,
+    // once saved, have its type rewritten to certificate.
+    if (!$template || $template->type !== template_manager::TYPE_CERTIFICATE) {
         redirect($listurl);
     }
 } else {
