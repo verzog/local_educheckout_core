@@ -63,9 +63,45 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_payments',
                 'local_educheckout_core_stripe_events',
                 'local_educheckout_core_certificates',
+                'local_educheckout_core_certtemplates',
             ],
             $tables
         );
+    }
+
+    /**
+     * A template author is discovered and anonymised, not deleted with the layout.
+     *
+     * @return void
+     */
+    public function test_template_author_discovered_and_anonymised(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $author = $this->getDataGenerator()->create_user();
+        $templateid = $this->seed_template_row($author->id);
+
+        // The author is discoverable both by context and within the context.
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($author->id)->get_contextids()
+        );
+        $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+        // Loose comparison: userlist ids come back as strings from some databases.
+        $this->assertContainsEquals($author->id, $userlist->get_userids());
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($author->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        // The shared template survives; only the authorship link is cleared.
+        $this->assertTrue($DB->record_exists('local_educheckout_core_certtemplates', ['id' => $templateid]));
+        $this->assertEquals(0, $DB->get_field('local_educheckout_core_certtemplates', 'usermodified', ['id' => $templateid]));
     }
 
     /**
@@ -322,6 +358,30 @@ final class provider_test extends \advanced_testcase {
             'code'        => 'CERT-' . $userid,
             'timecreated' => $now,
             'timeexpiry'  => null,
+        ]);
+    }
+
+    /**
+     * Inserts a certificate template authored by the given user.
+     *
+     * @param  int $userid Moodle user ID of the authoring admin.
+     * @return int          The template id.
+     */
+    private function seed_template_row(int $userid): int {
+        global $DB;
+
+        $now = time();
+        return (int) $DB->insert_record('local_educheckout_core_certtemplates', (object) [
+            'name'         => 'Seeded',
+            'type'         => 'certificate',
+            'pathway'      => null,
+            'isdefault'    => 0,
+            'enabled'      => 1,
+            'bodyhtml'     => '<p>{{holdername}}</p>',
+            'css'          => '',
+            'timecreated'  => $now,
+            'timemodified' => $now,
+            'usermodified' => $userid,
         ]);
     }
 
