@@ -89,7 +89,8 @@ final class provider_test extends \advanced_testcase {
         );
         $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
         provider::get_users_in_context($userlist);
-        $this->assertContains($author->id, $userlist->get_userids());
+        // Loose comparison: userlist ids come back as strings from some databases.
+        $this->assertContainsEquals($author->id, $userlist->get_userids());
 
         $contextlist = new approved_contextlist(
             \core_user::get_user($author->id),
