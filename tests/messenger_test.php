@@ -140,4 +140,71 @@ final class messenger_test extends \advanced_testcase {
         $this->assertTrue(messenger::notify_user($user, 'tier_overage', 'Subject', 'Body'));
         $this->assertCount(1, $sink->get_messages());
     }
+
+    /**
+     * A certificate is emailed to its recipient.
+     *
+     * @return void
+     */
+    public function test_email_certificate_sends_to_recipient(): void {
+        $sink = $this->redirectEmails();
+        $user = $this->getDataGenerator()->create_user();
+        $cert = \local_educheckout_core\certificate\manager::issue($user->id);
+
+        $sent = messenger::email_certificate($cert->id);
+
+        $this->assertTrue($sent);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame($user->email, $messages[0]->to);
+        $this->assertStringContainsString('Your certificate', $messages[0]->subject);
+    }
+
+    /**
+     * The email kill-switch suppresses the certificate email.
+     *
+     * @return void
+     */
+    public function test_email_certificate_suppressed_by_killswitch(): void {
+        set_config('email_enabled', '0', 'local_educheckout_core');
+        $sink = $this->redirectEmails();
+        $user = $this->getDataGenerator()->create_user();
+        $cert = \local_educheckout_core\certificate\manager::issue($user->id);
+
+        $this->assertFalse(messenger::email_certificate($cert->id));
+        $this->assertCount(0, $sink->get_messages());
+    }
+
+    /**
+     * Emailing an unknown certificate id reports failure without sending.
+     *
+     * @return void
+     */
+    public function test_email_certificate_unknown_returns_false(): void {
+        $sink = $this->redirectEmails();
+
+        $this->assertFalse(messenger::email_certificate(999999));
+        $this->assertCount(0, $sink->get_messages());
+    }
+
+    /**
+     * Issuing a certificate emails it only when the on-issue toggle is set.
+     *
+     * @return void
+     */
+    public function test_issue_auto_emails_only_when_enabled(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // Toggle off (default): issuing sends nothing.
+        $sink = $this->redirectEmails();
+        \local_educheckout_core\certificate\manager::issue($user->id);
+        $this->assertCount(0, $sink->get_messages());
+        $sink->close();
+
+        // Toggle on: issuing emails the certificate.
+        set_config('email_certificate_on_issue', '1', 'local_educheckout_core');
+        $sink = $this->redirectEmails();
+        \local_educheckout_core\certificate\manager::issue($user->id);
+        $this->assertCount(1, $sink->get_messages());
+    }
 }

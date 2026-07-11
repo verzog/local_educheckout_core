@@ -108,6 +108,71 @@ class messenger {
     }
 
     /**
+     * Emails an issued certificate to its recipient as a PDF attachment.
+     *
+     * The layout is preserved because the certificate travels as its rendered
+     * PDF — email clients never re-render it — with a short plain-text body and
+     * a verification link. Honours the email_enabled kill-switch. Returns false
+     * (rather than throwing) when it cannot send, so a caller on the issue path
+     * is never broken by a mail failure.
+     *
+     * @param  int  $certid The certificate record id.
+     * @return bool          True if the email was handed to Moodle for delivery.
+     */
+    public static function email_certificate(int $certid): bool {
+        global $CFG, $DB, $SITE;
+
+        if (!self::is_enabled()) {
+            return false;
+        }
+
+        $cert = $DB->get_record(
+            'local_educheckout_core_certificates',
+            ['id' => $certid],
+            '*',
+            IGNORE_MISSING
+        );
+        if (!$cert) {
+            return false;
+        }
+
+        $user = \core_user::get_user($cert->userid);
+        if (!$user || empty($user->email)) {
+            return false;
+        }
+
+        $file = \local_educheckout_core\certificate\manager::get_file($certid);
+        if (!$file) {
+            return false;
+        }
+
+        // Moodle attaches a file to an email by a dataroot-relative path, so copy
+        // the stored PDF into a temp directory (under dataroot) and pass that
+        // path — the same approach the core certificate modules use.
+        $tempdir  = make_temp_directory('local_educheckout_core/certificate');
+        $temppath = $tempdir . '/' . $file->get_filename();
+        $file->copy_content_to($temppath);
+        $relpath  = str_replace($CFG->dataroot . '/', '', $temppath);
+
+        $sitename = format_string($SITE->fullname);
+        $body = get_string('email_certificate_body', self::COMPONENT, (object) [
+            'holder'    => fullname($user),
+            'verifyurl' => (new \moodle_url('/local/educheckout_core/verify.php', ['code' => $cert->code]))->out(false),
+            'site'      => $sitename,
+        ]);
+
+        return email_to_user(
+            $user,
+            self::sender(),
+            get_string('email_certificate_subject', self::COMPONENT, $sitename),
+            $body,
+            text_to_html($body),
+            $relpath,
+            $file->get_filename()
+        );
+    }
+
+    /**
      * Returns the user notifications are sent from.
      *
      * The no-reply user carries the outbound address; when email_fromname is
