@@ -97,6 +97,17 @@ $mform->set_data($template);
 if ($mform->is_cancelled()) {
     redirect($listurl);
 } else if ($data = $mform->get_data()) {
+    // Validate the id actually being written (the submitted hidden field), not
+    // just the URL id used on load: a tampered submit must never let save()
+    // rewrite another type's row (e.g. a transcript) to a certificate.
+    $submittedid = (int) ($data->id ?? 0);
+    if ($submittedid) {
+        $existing = template_manager::get($submittedid);
+        if (!$existing || $existing->type !== template_manager::TYPE_CERTIFICATE) {
+            redirect($listurl);
+        }
+    }
+
     $record = (object) [
         'name'      => $data->name,
         'type'      => template_manager::TYPE_CERTIFICATE,
@@ -111,8 +122,8 @@ if ($mform->is_cancelled()) {
     if ($record->isdefault) {
         $record->pathway = null;
     }
-    if (!empty($data->id)) {
-        $record->id = (int) $data->id;
+    if ($submittedid) {
+        $record->id = $submittedid;
     }
 
     // Insert or update to obtain the id, then process the editor's draft files
