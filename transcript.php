@@ -37,8 +37,8 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 
 use local_educheckout_core\certificate\transcript;
 
-// send_file() lives in filelib.php, which the bare config.php bootstrap does not
-// load, so require it explicitly before streaming the generated PDF.
+// The send_file() helper lives in filelib.php, which the bare config.php
+// bootstrap does not load, so require it before streaming the generated PDF.
 require_once($CFG->libdir . '/filelib.php');
 
 require_login();
