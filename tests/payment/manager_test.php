@@ -63,6 +63,77 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * A payment defaults to the course purpose but can be recorded as a licence.
+     *
+     * @return void
+     */
+    public function test_record_purpose(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $course = manager::record($user->id, 10.00, 'vet');
+        $this->assertSame(manager::PURPOSE_COURSE, $course->purpose);
+
+        $licence = manager::record(
+            $user->id,
+            50.00,
+            'vet',
+            null,
+            manager::STATUS_PENDING,
+            manager::PURPOSE_LICENCE
+        );
+        $this->assertSame(manager::PURPOSE_LICENCE, $licence->purpose);
+        $this->assertSame(manager::PURPOSE_LICENCE, manager::get($licence->id)->purpose);
+    }
+
+    /**
+     * The in-flight check sees only recent, matching, still-pending rows.
+     *
+     * @return void
+     */
+    public function test_has_recent_pending(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+
+        // A fresh pending licence purchase for vet is in flight.
+        $licence = manager::record(
+            $user->id,
+            50.00,
+            'vet',
+            null,
+            manager::STATUS_PENDING,
+            manager::PURPOSE_LICENCE
+        );
+        $this->assertTrue(manager::has_recent_pending(manager::PURPOSE_LICENCE, 'vet'));
+
+        // A different pathway, a different purpose, or no pathway scope differ.
+        $this->assertFalse(manager::has_recent_pending(manager::PURPOSE_LICENCE, 'he'));
+        $this->assertFalse(manager::has_recent_pending(manager::PURPOSE_COURSE, 'vet'));
+        $this->assertTrue(manager::has_recent_pending(manager::PURPOSE_LICENCE));
+
+        // A settled row is no longer in flight.
+        manager::mark_paid($licence->id, 'pi_inflight');
+        $this->assertFalse(manager::has_recent_pending(manager::PURPOSE_LICENCE, 'vet'));
+
+        // A pending row older than the in-flight window no longer blocks.
+        $old = manager::record(
+            $user->id,
+            50.00,
+            'vet',
+            null,
+            manager::STATUS_PENDING,
+            manager::PURPOSE_LICENCE
+        );
+        $DB->set_field(
+            manager::TABLE,
+            'timecreated',
+            time() - manager::INFLIGHT_SECONDS - 1,
+            ['id' => $old->id]
+        );
+        $this->assertFalse(manager::has_recent_pending(manager::PURPOSE_LICENCE, 'vet'));
+    }
+
+    /**
      * GST is the tax component of a GST-inclusive amount, zero when unrated.
      *
      * @return void
