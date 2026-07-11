@@ -187,31 +187,9 @@ class purchase {
             throw new \moodle_exception('error_licence_already_active', 'local_educheckout_core');
         }
 
-        // In-flight lock: refuse a second licence checkout for this pathway while
-        // one is still awaiting settlement, so a double-click, back-submit, or a
-        // second admin cannot open two charges before the first webhook lands.
-        if (manager::has_recent_pending(manager::PURPOSE_LICENCE, $pathway)) {
-            throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckout_core');
-        }
-
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
             throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
-        }
-
-        $price = $gateway->retrieve_price($priceid);
-        if (strtoupper((string) $price->currency) !== manager::get_currency()) {
-            throw new \moodle_exception(
-                'error_price_currency_mismatch',
-                'local_educheckout_core',
-                '',
-                manager::get_currency()
-            );
-        }
-
-        $amount = round((float) $price->amount, 2);
-        if ($amount <= 0) {
-            throw new \invalid_parameter_exception('Configured licence price must be greater than zero.');
         }
 
         $successurl = $successurl ?? new \moodle_url(
@@ -237,18 +215,54 @@ class purchase {
         ];
         $description = get_string('licence_purchase_desc', 'local_educheckout_core', $descdata);
 
-        // Tag the ledger row with the pathway so the settled session carries it
-        // back in metadata; the purchase marker distinguishes it from a routine
-        // pathway payment (a learner buying a course) that must not grant a
-        // licence, and lets the in-flight lock see licence checkouts specifically.
-        $payment = manager::record(
-            $userid,
-            $amount,
-            $pathway,
-            null,
-            manager::STATUS_PENDING,
-            manager::PURPOSE_LICENCE
-        );
+        // In-flight lock: refuse a second licence checkout for this pathway while
+        // one is still awaiting settlement, so a double-click, back-submit, or a
+        // second admin cannot open two charges before the first webhook lands. A
+        // named per-pathway lock makes the otherwise non-atomic pending-row check
+        // and the record() below one critical section, so two concurrent
+        // submissions cannot both pass the check before either inserts its row;
+        // failing to acquire it means another checkout for this pathway is live.
+        $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckout_core');
+        $lock = $lockfactory->get_lock('licence_purchase_' . $pathway, 10);
+        if (!$lock) {
+            throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckout_core');
+        }
+
+        try {
+            if (manager::has_recent_pending(manager::PURPOSE_LICENCE, $pathway)) {
+                throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckout_core');
+            }
+
+            $price = $gateway->retrieve_price($priceid);
+            if (strtoupper((string) $price->currency) !== manager::get_currency()) {
+                throw new \moodle_exception(
+                    'error_price_currency_mismatch',
+                    'local_educheckout_core',
+                    '',
+                    manager::get_currency()
+                );
+            }
+
+            $amount = round((float) $price->amount, 2);
+            if ($amount <= 0) {
+                throw new \invalid_parameter_exception('Configured licence price must be greater than zero.');
+            }
+
+            // Tag the ledger row with the pathway so the settled session carries
+            // it back in metadata; the purchase marker distinguishes it from a
+            // routine pathway payment (a learner buying a course) that must not
+            // grant a licence, and lets the in-flight lock see licence checkouts.
+            $payment = manager::record(
+                $userid,
+                $amount,
+                $pathway,
+                null,
+                manager::STATUS_PENDING,
+                manager::PURPOSE_LICENCE
+            );
+        } finally {
+            $lock->release();
+        }
 
         try {
             $session = $gateway->create_checkout_session(
