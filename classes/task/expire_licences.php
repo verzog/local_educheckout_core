@@ -91,10 +91,14 @@ class expire_licences extends \core\task\scheduled_task {
                 mtrace('local_educheckout_core: revoked expired licence for pathway "' . $pathway . '".');
             } else if ($expiry <= $now + $warnwindow && licence_manager::get_expiry_warned($pathway) !== $expiry) {
                 // Within the warning window and not yet warned for this term.
-                $this->warn_admins($pathway, $expiry);
-                licence_manager::mark_expiry_warned($pathway, $expiry);
-                $warned++;
-                mtrace('local_educheckout_core: warned about the soon-to-lapse licence for pathway "' . $pathway . '".');
+                // Record the warning only once it has actually been dispatched,
+                // so a night when the email kill-switch is off does not silently
+                // consume the single reminder for this term.
+                if ($this->warn_admins($pathway, $expiry) > 0) {
+                    licence_manager::mark_expiry_warned($pathway, $expiry);
+                    $warned++;
+                    mtrace('local_educheckout_core: warned about the soon-to-lapse licence for pathway "' . $pathway . '".');
+                }
             }
         }
 

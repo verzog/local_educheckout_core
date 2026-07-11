@@ -145,6 +145,31 @@ final class expire_licences_test extends \advanced_testcase {
     }
 
     /**
+     * With email off, the warning is deferred (not silently consumed).
+     *
+     * @return void
+     */
+    public function test_warning_deferred_when_email_disabled(): void {
+        set_config('email_enabled', '0', 'local_educheckout_core');
+        $sink = $this->redirectMessages();
+        $expiry = time() + (10 * DAYSECS);
+        licence_manager::license_pathway('vet', 'purchase-1', $expiry);
+
+        $this->run_task();
+
+        // Nothing was sent, and the warned flag is not set, so the single
+        // reminder for this term is not spent.
+        $this->assertSame(0, $this->count_expiry_warnings($sink->get_messages()));
+        $this->assertSame(0, licence_manager::get_expiry_warned('vet'));
+
+        // Re-enabling email lets a later sweep deliver the warning.
+        set_config('email_enabled', '1', 'local_educheckout_core');
+        $this->run_task();
+        $this->assertSame(1, $this->count_expiry_warnings($sink->get_messages()));
+        $this->assertSame($expiry, licence_manager::get_expiry_warned('vet'));
+    }
+
+    /**
      * The kill-switch suppresses the warning as well as revocation.
      *
      * @return void
