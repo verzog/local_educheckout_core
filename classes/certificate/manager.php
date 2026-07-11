@@ -60,8 +60,13 @@ class manager {
 
         // Resolve the layout now and record which template produced the document,
         // so the certificate carries its provenance even if the template is later
-        // edited or deleted. A null means the engine used its fallback layout.
+        // edited or deleted. A null means the engine used its fallback layout —
+        // including when a resolved template has no body to render, so the stored
+        // templateid never claims a template the fallback actually produced.
         $template = template_manager::resolve($pathway, template_manager::TYPE_CERTIFICATE);
+        if (!template_manager::is_renderable($template)) {
+            $template = null;
+        }
 
         $record = (object) [
             'userid'      => $userid,

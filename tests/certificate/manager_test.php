@@ -153,6 +153,23 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * A resolved template with no body falls back and records a null templateid.
+     *
+     * @return void
+     */
+    public function test_issue_empty_template_stamps_null(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $this->save_template(['isdefault' => 1, 'bodyhtml' => '']);
+
+        $cert = manager::issue($user->id);
+
+        // The fallback layout rendered it, so provenance must stay null.
+        $this->assertNull($cert->templateid);
+        $file = manager::get_file($cert->id);
+        $this->assertStringStartsWith('%PDF', $file->get_content());
+    }
+
+    /**
      * A pathway-specific template is preferred over the site default at issue.
      *
      * @return void

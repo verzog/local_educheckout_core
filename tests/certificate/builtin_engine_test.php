@@ -149,6 +149,24 @@ final class builtin_engine_test extends \advanced_testcase {
     }
 
     /**
+     * A pluginfile image referenced from the CSS field is inlined too.
+     *
+     * @return void
+     */
+    public function test_css_image_reference_inlined(): void {
+        $template = $this->save_template(
+            '<p>{{code}}</p>',
+            'body { background-image: url(\'@@PLUGINFILE@@/bg.png\'); }'
+        );
+        $this->seed_image((int) $template->id, 'bg.png');
+
+        $html = (new builtin_engine())->build_document_html($this->render_data($template));
+
+        $this->assertStringContainsString('data:image/png;base64,', $html);
+        $this->assertStringNotContainsString('@@PLUGINFILE@@', $html);
+    }
+
+    /**
      * With no template, the hard-coded fallback layout is used.
      *
      * @return void

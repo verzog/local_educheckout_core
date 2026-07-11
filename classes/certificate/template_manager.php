@@ -75,8 +75,24 @@ class template_manager {
             }
         }
 
-        // Otherwise the site-wide default for this type, if one is set.
-        return self::first(['type' => $type, 'isdefault' => 1, 'enabled' => 1]);
+        // Otherwise the site-wide default for this type, if one is set. The
+        // default must be site-wide (no pathway), so a pathway-scoped template
+        // flagged default can never leak in as the fallback for other pathways.
+        return self::first(['type' => $type, 'isdefault' => 1, 'enabled' => 1, 'pathway' => null]);
+    }
+
+    /**
+     * Whether a resolved template will actually be rendered.
+     *
+     * A template with no body is ignored by the engine in favour of the
+     * hard-coded fallback. Both the engine and the issuing manager consult this
+     * so a certificate's stored templateid stays true to what rendered it.
+     *
+     * @param  \stdClass|null $template The resolved template, or null.
+     * @return bool                      True when the template has a body to render.
+     */
+    public static function is_renderable(?\stdClass $template): bool {
+        return $template !== null && trim((string) ($template->bodyhtml ?? '')) !== '';
     }
 
     /**
@@ -105,6 +121,13 @@ class template_manager {
         $record->type = $record->type ?? self::TYPE_CERTIFICATE;
         $record->timemodified = $now;
         $record->usermodified = $USER->id ?? 0;
+
+        // The default flag is meaningful only for site-wide templates; a
+        // pathway-scoped template can never be the default, so resolution and
+        // the single-default rule below only ever deal with site-wide ones.
+        if (!empty($record->pathway)) {
+            $record->isdefault = 0;
+        }
 
         $transaction = $DB->start_delegated_transaction();
 

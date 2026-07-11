@@ -121,6 +121,36 @@ final class template_manager_test extends \advanced_testcase {
     }
 
     /**
+     * A pathway-scoped template cannot become the site-wide default.
+     *
+     * @return void
+     */
+    public function test_scoped_template_cannot_be_default(): void {
+        // Saved with both a pathway and the default flag: the flag is dropped.
+        $scopedid = $this->make(['pathway' => 'vet', 'isdefault' => 1]);
+        $this->assertEquals(0, template_manager::get($scopedid)->isdefault);
+
+        // It must not leak in as the fallback for another pathway or site-wide.
+        $this->assertNull(template_manager::resolve('he'));
+        $this->assertNull(template_manager::resolve(null));
+
+        // It is still used for its own pathway.
+        $this->assertEquals($scopedid, template_manager::resolve('vet')->id);
+    }
+
+    /**
+     * is_renderable() is true only for a template with a non-empty body.
+     *
+     * @return void
+     */
+    public function test_is_renderable(): void {
+        $this->assertFalse(template_manager::is_renderable(null));
+        $this->assertFalse(template_manager::is_renderable((object) ['bodyhtml' => '   ']));
+        $this->assertFalse(template_manager::is_renderable((object) ['bodyhtml' => null]));
+        $this->assertTrue(template_manager::is_renderable((object) ['bodyhtml' => '<p>Hi</p>']));
+    }
+
+    /**
      * Deleting a template removes its record and its embedded images.
      *
      * @return void

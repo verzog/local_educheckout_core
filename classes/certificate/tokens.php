@@ -44,21 +44,28 @@ class tokens {
     /**
      * Replaces every supported {{token}} in the body with its escaped value.
      *
-     * Unknown placeholders are stripped so a raw {{marker}} never survives into
-     * the rendered document.
+     * Substitution is a single pass over the original template: each placeholder
+     * is replaced from the token map, and an unknown placeholder is dropped. A
+     * value that itself contains token-shaped text (a holder or course name like
+     * "{{code}}") is therefore inert — it is inserted verbatim and never
+     * re-scanned, so the captured snapshot always renders exactly as stored.
      *
      * @param  string    $html The template body HTML.
      * @param  \stdClass $data The render data (see engine::render()).
      * @return string          The body with tokens substituted.
      */
     public static function substitute(string $html, \stdClass $data): string {
-        foreach (self::values($data) as $token => $value) {
-            $html = str_replace('{{' . $token . '}}', $value, $html);
-        }
+        $values = self::values($data);
 
-        // Drop any leftover placeholder so an unrecognised token never renders
-        // as literal text on the certificate.
-        return preg_replace('/\{\{\s*[a-z0-9_]+\s*\}\}/i', '', $html);
+        return preg_replace_callback(
+            '/\{\{\s*([a-z0-9_]+)\s*\}\}/i',
+            static function (array $matches) use ($values): string {
+                // A recognised token yields its escaped value; anything else is
+                // dropped rather than left as a literal {{marker}}.
+                return $values[strtolower($matches[1])] ?? '';
+            },
+            $html
+        );
     }
 
     /**

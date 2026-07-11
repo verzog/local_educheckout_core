@@ -109,4 +109,32 @@ final class tokens_test extends \advanced_testcase {
 
         $this->assertSame('start  end', $out);
     }
+
+    /**
+     * Token-shaped text inside a value is inert — inserted verbatim, not reprocessed.
+     *
+     * @return void
+     */
+    public function test_token_shaped_value_is_inert(): void {
+        $data = $this->render_data(['holdername' => 'Ann {{code}} Lee']);
+
+        $out = tokens::substitute('{{holdername}} / {{code}}', $data);
+
+        // The name keeps its literal {{code}} text; only the real token becomes
+        // the code. A single pass never re-scans the inserted value.
+        $this->assertSame('Ann {{code}} Lee / ABC123', $out);
+    }
+
+    /**
+     * A value that looks like an unknown token is not stripped.
+     *
+     * @return void
+     */
+    public function test_unknown_token_shaped_value_survives(): void {
+        $data = $this->render_data(['holdername' => 'Ann {{bogus}} Lee']);
+
+        $out = tokens::substitute('{{holdername}}', $data);
+
+        $this->assertSame('Ann {{bogus}} Lee', $out);
+    }
 }

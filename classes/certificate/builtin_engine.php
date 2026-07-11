@@ -67,7 +67,7 @@ class builtin_engine implements engine {
     public function build_document_html(\stdClass $data): string {
         $template = $data->template ?? null;
 
-        if ($template !== null && trim((string) ($template->bodyhtml ?? '')) !== '') {
+        if (template_manager::is_renderable($template)) {
             return $this->render_template($template, $data);
         }
 
@@ -83,7 +83,6 @@ class builtin_engine implements engine {
      */
     private function render_template(\stdClass $template, \stdClass $data): string {
         $html = tokens::substitute((string) $template->bodyhtml, $data);
-        $html = self::embed_images($html, (int) $template->id);
 
         $css = trim((string) ($template->css ?? ''));
         if ($css !== '') {
@@ -93,7 +92,10 @@ class builtin_engine implements engine {
             $html = \html_writer::tag('style', $css) . "\n" . $html;
         }
 
-        return $html;
+        // Embed images last, over the combined style block and body, so a
+        // @@PLUGINFILE@@ reference in the CSS (e.g. a background-image url) is
+        // inlined too — TCPDF cannot fetch pluginfile URLs.
+        return self::embed_images($html, (int) $template->id);
     }
 
     /**

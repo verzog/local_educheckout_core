@@ -38,6 +38,8 @@ use core_privacy\local\request\writer;
  *   - mdl_local_educheckout_core_enrolments (enrolment envelope records)
  *   - mdl_local_educheckout_core_payments   (Stripe transaction ledger)
  *   - mdl_local_educheckout_core_certificates (certificate issuance log)
+ *   - mdl_local_educheckout_core_certtemplates (only the authoring admin's
+ *     usermodified reference; the template content itself is site configuration)
  *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
@@ -125,6 +127,17 @@ class provider implements
             'privacy:metadata:educheckout_core_certificates'
         );
 
+        // Only the authoring admin's identity is personal data here; the
+        // template body and styling are site configuration, not user data.
+        $collection->add_database_table(
+            'local_educheckout_core_certtemplates',
+            [
+                'usermodified' => 'privacy:metadata:educheckout_core_certtemplates:usermodified',
+                'timemodified' => 'privacy:metadata:educheckout_core_certtemplates:timemodified',
+            ],
+            'privacy:metadata:educheckout_core_certtemplates'
+        );
+
         return $collection;
     }
 
@@ -149,7 +162,8 @@ class provider implements
                    AND (EXISTS (SELECT 1 FROM {local_educheckout_core_users} u WHERE u.userid = :userid1)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_enrolments} e WHERE e.userid = :userid2)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_payments} p WHERE p.userid = :userid3)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid4))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid4)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid5))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -157,6 +171,7 @@ class provider implements
             'userid2'      => $userid,
             'userid3'      => $userid,
             'userid4'      => $userid,
+            'userid5'      => $userid,
         ]);
 
         return $contextlist;
@@ -185,6 +200,11 @@ class provider implements
 
         $sql = "SELECT userid FROM {local_educheckout_core_certificates}";
         $userlist->add_from_sql('userid', $sql, []);
+
+        // Admins who authored a template appear via usermodified; skip the
+        // 0 placeholder used when no author is recorded.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_certtemplates} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
     }
 
     // Data export.
@@ -239,6 +259,19 @@ class provider implements
                     );
                 }
             }
+
+            // Export any certificate templates this user authored. The content
+            // is site configuration; the user's link to it is the usermodified.
+            $templates = $DB->get_records(
+                'local_educheckout_core_certtemplates',
+                ['usermodified' => $userid]
+            );
+            if ($templates) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Certificate templates'],
+                    (object) ['records' => array_values($templates)]
+                );
+            }
         }
     }
 
@@ -267,6 +300,16 @@ class provider implements
         $DB->delete_records('local_educheckout_core_payments');
         $DB->delete_records('local_educheckout_core_certificates');
         $DB->delete_records('local_educheckout_core_enrolments');
+
+        // Templates are shared configuration, not per-user rows; anonymise the
+        // authoring reference rather than deleting the layouts.
+        $DB->set_field_select(
+            'local_educheckout_core_certtemplates',
+            'usermodified',
+            0,
+            'usermodified <> ?',
+            [0]
+        );
     }
 
     /**
@@ -304,6 +347,14 @@ class provider implements
             $DB->delete_records('local_educheckout_core_payments', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_certificates', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_enrolments', ['userid' => $userid]);
+
+            // Anonymise this admin's authorship of any shared template.
+            $DB->set_field(
+                'local_educheckout_core_certtemplates',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -344,6 +395,15 @@ class provider implements
         $DB->delete_records_select('local_educheckout_core_payments', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_certificates', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_enrolments', "userid $insql", $inparams);
+
+        // Anonymise these admins' authorship of any shared templates.
+        $DB->set_field_select(
+            'local_educheckout_core_certtemplates',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
     }
 
     /**
