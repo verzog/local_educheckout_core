@@ -27,7 +27,7 @@ Feature: Manage EduCheckout Platform certificate templates
     And I should see "Graduation certificate v2"
     When I click on "Delete" "link" in the "Graduation certificate v2" "table_row"
     Then I should see "Delete the certificate template"
-    When I press "Yes"
+    When I press "Continue"
     Then I should see "Certificate template deleted."
     And I should not see "Graduation certificate v2"
 
@@ -37,6 +37,6 @@ Feature: Manage EduCheckout Platform certificate templates
     And I set the field "Template name" to "Conflicting default"
     And I set the field "Certificate body" to "<p>{{code}}</p>"
     And I set the field "Pathway" to "VET pathway"
-    And I set the field "Use as the site-wide default certificate" to "1"
+    And I set the field "Site default" to "1"
     And I press "Save changes"
     Then I should see "A site default applies to every pathway"
