@@ -140,6 +140,68 @@ final class purchase_test extends \advanced_testcase {
     }
 
     /**
+     * A term licence within its renewal window can be renewed early.
+     *
+     * @return void
+     */
+    public function test_start_allows_renewal_within_window(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // A live term five days from expiry — inside the 14-day renewal window.
+        licence_manager::license_pathway('vet', 'purchase-old', time() + (5 * DAYSECS));
+
+        $url = purchase::start('vet', (int) $user->id, $this->gateway());
+        $this->assertInstanceOf(\moodle_url::class, $url);
+    }
+
+    /**
+     * A term licence with plenty of time left cannot be bought again.
+     *
+     * @return void
+     */
+    public function test_start_rejects_renewal_outside_window(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // Sixty days from expiry — well outside the 14-day renewal window.
+        licence_manager::license_pathway('vet', 'purchase-old', time() + (60 * DAYSECS));
+
+        try {
+            purchase::start('vet', (int) $user->id, $this->gateway());
+            $this->fail('Expected an already-active exception.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_licence_already_active', $e->errorcode);
+        }
+    }
+
+    /**
+     * is_renewable is true only for a live term inside the renewal window.
+     *
+     * @return void
+     */
+    public function test_is_renewable(): void {
+        $gateway = $this->gateway();
+
+        // Unlicensed: a fresh buy, not a renewal.
+        $this->assertFalse(purchase::is_renewable('vet', $gateway));
+
+        // Perpetual: never renewable.
+        licence_manager::license_pathway('vet');
+        $this->assertFalse(purchase::is_renewable('vet', $gateway));
+
+        // A term with plenty of time left is not yet renewable.
+        licence_manager::license_pathway('vet', 'purchase-1', time() + (60 * DAYSECS));
+        $this->assertFalse(purchase::is_renewable('vet', $gateway));
+
+        // A term inside the window is renewable.
+        licence_manager::license_pathway('vet', 'purchase-1', time() + (5 * DAYSECS));
+        $this->assertTrue(purchase::is_renewable('vet', $gateway));
+
+        // A lapsed term is a fresh reactivation, not a renewal.
+        licence_manager::license_pathway('vet', 'purchase-1', time() - MINSECS);
+        $this->assertFalse(purchase::is_renewable('vet', $gateway));
+    }
+
+    /**
      * The kill-switch stops a purchase from starting.
      *
      * @return void
@@ -278,6 +340,27 @@ final class purchase_test extends \advanced_testcase {
         $this->assertGreaterThan(time(), $expiry);
         // One month out — far short of the 12-month setting.
         $this->assertLessThan(time() + (40 * DAYSECS), $expiry);
+    }
+
+    /**
+     * Renewing a live term extends from its current expiry, not from now.
+     *
+     * @return void
+     */
+    public function test_fulfil_renewal_extends_from_current_expiry(): void {
+        // A live term twenty days out, granted by an earlier payment.
+        licence_manager::license_pathway('vet', 'purchase-1', time() + (20 * DAYSECS));
+
+        // A new (renewal) payment settles for a 12-month term.
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record((int) $user->id, 50.00, 'vet');
+        manager::mark_paid($payment->id, 'pi_renew');
+        purchase::fulfil_from_session($this->session('licence', 'vet', (string) $payment->id, '12'));
+
+        // The new expiry is the old expiry plus the term (~13 months out), well
+        // beyond a from-now grant (~12 months).
+        $this->assertSame('purchase-' . $payment->id, licence_manager::get_pathway_token('vet'));
+        $this->assertGreaterThan(time() + (370 * DAYSECS), licence_manager::get_pathway_expiry('vet'));
     }
 
     /**

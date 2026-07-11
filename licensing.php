@@ -142,7 +142,17 @@ foreach (pathway_registry::get_registry_status() as $row) {
     $islicensed = licence_manager::is_pathway_licensed($name);
 
     if ($islicensed) {
-        $actions = $OUTPUT->single_button(
+        $actions = '';
+        // Offer an early Renew once a term licence is inside its renewal window,
+        // so it can be extended before it lapses. Renewal reuses the buy action.
+        if (purchase::is_renewable($name)) {
+            $actions .= $OUTPUT->single_button(
+                new moodle_url($pageurl, ['action' => 'buy', 'pathway' => $name]),
+                get_string('licence_button_renew', $component),
+                'post'
+            );
+        }
+        $actions .= $OUTPUT->single_button(
             new moodle_url($pageurl, ['action' => 'revoke', 'pathway' => $name]),
             get_string('licence_button_revoke', $component),
             'get'

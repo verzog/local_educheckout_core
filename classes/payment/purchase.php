@@ -109,6 +109,34 @@ class purchase {
     }
 
     /**
+     * Whether a pathway's live term licence may be renewed early right now.
+     *
+     * True only when the pathway is purchasable and holds an active term licence
+     * (not perpetual, not lapsed) whose expiry is inside the renewal window. This
+     * is what the licensing page uses to decide whether to offer a Renew button,
+     * and it mirrors the guard start() enforces.
+     *
+     * @param  string       $pathway The pathway machine name.
+     * @param  gateway|null $gateway Gateway override for tests; defaults to Stripe.
+     * @return bool                  True when an early renewal is allowed.
+     */
+    public static function is_renewable(string $pathway, ?gateway $gateway = null): bool {
+        return self::is_purchasable($pathway, $gateway)
+            && licence_manager::is_pathway_licensed($pathway)
+            && self::within_renewal_window(licence_manager::get_pathway_expiry($pathway));
+    }
+
+    /**
+     * Whether an expiry timestamp falls inside the early-renewal window.
+     *
+     * @param  int $expiry The licence expiry timestamp.
+     * @return bool         True if it is in the future and within the window.
+     */
+    private static function within_renewal_window(int $expiry): bool {
+        return $expiry > time() && $expiry <= time() + (licence_manager::expiry_warn_days() * DAYSECS);
+    }
+
+    /**
      * Starts a checkout to buy a term licence for a pathway.
      *
      * The configured Stripe price is read back so the ledger records the same
@@ -145,12 +173,14 @@ class purchase {
         }
 
         // Refuse a redundant purchase for a pathway that is already actively
-        // licensed (a perpetual manual grant, or a term that has not yet
-        // lapsed). The UI hides the buy button, but a stale form, a direct
-        // POST, or a second admin could still reach here — and buying again
-        // would double-charge and overwrite the live licence.
+        // licensed, EXCEPT an early renewal of a term licence that is within its
+        // renewal window (see is_renewable). A perpetual manual grant, or a term
+        // with plenty of time left, is still rejected so a stale form, a direct
+        // POST, or a second admin cannot double-charge or overwrite a live
+        // licence; a lapsed term is not "active" and buys a fresh term.
         $currentexpiry = licence_manager::get_pathway_expiry($pathway);
-        if (licence_manager::is_pathway_licensed($pathway) && ($currentexpiry === 0 || $currentexpiry > time())) {
+        $active = licence_manager::is_pathway_licensed($pathway) && ($currentexpiry === 0 || $currentexpiry > time());
+        if ($active && !self::within_renewal_window($currentexpiry)) {
             throw new \moodle_exception('error_licence_already_active', 'local_educheckout_core');
         }
 
@@ -279,7 +309,18 @@ class purchase {
                 $term = self::term_months();
             }
 
-            $expires = strtotime('+' . $term . ' months');
+            // An early renewal — a new payment while a term is still live —
+            // extends from the current expiry so no paid time is lost; a fresh
+            // purchase, or one after the term lapsed, starts from now. The token
+            // check above short-circuits a redelivery of this same payment, so a
+            // given payment extends the term at most once.
+            $base = time();
+            $currentexpiry = licence_manager::get_pathway_expiry($pathway);
+            if ($currentexpiry > $base) {
+                $base = $currentexpiry;
+            }
+
+            $expires = strtotime('+' . $term . ' months', $base);
             licence_manager::license_pathway($pathway, $token, $expires !== false ? (int) $expires : 0);
         } catch (\Throwable $e) {
             debugging(
