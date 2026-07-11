@@ -161,15 +161,25 @@ class messenger {
             'site'      => $sitename,
         ]);
 
-        return email_to_user(
-            $user,
-            self::sender(),
-            get_string('email_certificate_subject', self::COMPONENT, $sitename),
-            $body,
-            text_to_html($body),
-            $relpath,
-            $file->get_filename()
-        );
+        try {
+            return email_to_user(
+                $user,
+                self::sender(),
+                get_string('email_certificate_subject', self::COMPONENT, $sitename),
+                $body,
+                text_to_html($body),
+                $relpath,
+                $file->get_filename()
+            );
+        } finally {
+            // Remove the temporary PDF once the send attempt is done: it carries
+            // holder and course data, so leaving it would let copies accumulate in
+            // the temp area and outlive the privacy erasure, which only clears the
+            // canonical file-area copy.
+            if (file_exists($temppath)) {
+                unlink($temppath);
+            }
+        }
     }
 
     /**

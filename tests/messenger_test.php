@@ -158,6 +158,10 @@ final class messenger_test extends \advanced_testcase {
         $this->assertCount(1, $messages);
         $this->assertSame($user->email, $messages[0]->to);
         $this->assertStringContainsString('Your certificate', $messages[0]->subject);
+
+        // The temporary PDF copy must not linger after the send.
+        $tempdir = make_temp_directory('local_educheckout_core/certificate');
+        $this->assertEmpty(glob($tempdir . '/*.pdf'));
     }
 
     /**
