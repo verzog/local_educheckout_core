@@ -89,12 +89,15 @@ class expire_licences extends \core\task\scheduled_task {
                 licence_manager::revoke_pathway($pathway);
                 $expired++;
                 mtrace('local_educheckout_core: revoked expired licence for pathway "' . $pathway . '".');
-            } else if ($expiry <= $now + $warnwindow && licence_manager::get_expiry_warned($pathway) !== $expiry) {
-                // Within the warning window and not yet warned for this term.
-                // Record the warning only once it has actually been dispatched,
-                // so a night when the email kill-switch is off does not silently
-                // consume the single reminder for this term.
-                if ($this->warn_admins($pathway, $expiry) > 0) {
+            } else if ($expiry <= $now + $warnwindow) {
+                // Within the warning window. Warn once per term, and only while
+                // notifications are enabled: gating the warned flag on the
+                // messenger kill-switch (rather than message_send()'s return
+                // value) means a night with email off defers the single reminder
+                // instead of silently spending it.
+                $unwarned = licence_manager::get_expiry_warned($pathway) !== $expiry;
+                if ($unwarned && messenger::is_enabled()) {
+                    $this->warn_admins($pathway, $expiry);
                     licence_manager::mark_expiry_warned($pathway, $expiry);
                     $warned++;
                     mtrace('local_educheckout_core: warned about the soon-to-lapse licence for pathway "' . $pathway . '".');
@@ -118,6 +121,9 @@ class expire_licences extends \core\task\scheduled_task {
 
     /**
      * Sends the pre-expiry warning to site administrators via the messenger.
+     *
+     * The messenger kill-switch is checked by the caller before this runs, so
+     * the notification is only built when it will actually be dispatched.
      *
      * @param  string $pathway The pathway machine name whose licence lapses soon.
      * @param  int    $expiry  The expiry timestamp.

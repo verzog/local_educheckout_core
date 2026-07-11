@@ -109,7 +109,7 @@ $string['messageprovider:licence_expiry'] = 'EduCheckout Platform licence expiry
 $string['messageprovider:tier_overage'] = 'EduCheckout Platform tier overage alerts';
 $string['notification_licence_expiry_body'] = 'The licence for the {$a->pathway} pathway expires on {$a->date} ({$a->days} day(s) away).
 
-Renew it from Site administration → EduCheckout Platform → Licensing before then to avoid an interruption. When the term lapses, the pathway is deactivated and its enrolments stop counting towards your tier.';
+When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier. To keep it active, arrange a renewal before then; once a term has lapsed you can purchase a new one to reactivate the pathway.';
 $string['notification_licence_expiry_subject'] = 'EduCheckout Platform — {$a->pathway} licence expires {$a->date}';
 $string['notification_overage_body'] = 'Your site currently has {$a->count} active enrolments, placing it in the
 {$a->currenttier} tier. Your current licence covers the {$a->licensedtier} tier.
