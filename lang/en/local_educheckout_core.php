@@ -55,6 +55,19 @@ $string['educheckout_core:managepayments'] = 'Manage payment settings and transa
 $string['educheckout_core:managesettings'] = 'Manage EduCheckout Platform settings';
 $string['educheckout_core:viewdashboard'] = 'View EduCheckout Platform dashboard';
 $string['educheckout_core:viewreports'] = 'View EduCheckout Platform reports';
+$string['email_certificate_body'] = 'Hello {$a->holder},
+
+Your certificate is attached to this email as a PDF, so its layout is preserved exactly.
+
+You can verify it at any time here:
+{$a->verifyurl}
+
+Regards,
+{$a->site}';
+$string['email_certificate_button'] = 'Email to recipient';
+$string['email_certificate_failed'] = 'The certificate could not be emailed. Check that platform email is enabled and the recipient has an email address.';
+$string['email_certificate_sent'] = 'The certificate has been emailed to {$a}.';
+$string['email_certificate_subject'] = 'Your certificate from {$a}';
 $string['email_enabled'] = 'Enable email notifications';
 $string['email_enabled_desc'] = 'When ticked, the platform sends transactional and notification emails such as certificate-issued and payment receipts. Untick to suppress all platform email.';
 $string['email_fromname'] = 'Email sender name';
@@ -219,6 +232,8 @@ $string['setting_autoissue_certificates'] = 'Auto-issue certificates on completi
 $string['setting_autoissue_certificates_desc'] = 'When ticked, a certificate is issued automatically each time a learner completes a course. A learner who already holds a current certificate for the course is not issued a duplicate. Off by default.';
 $string['setting_currency'] = 'Currency';
 $string['setting_currency_desc'] = 'Currency for all transactions. Default: AUD.';
+$string['setting_email_certificate_on_issue'] = 'Email certificate on issue';
+$string['setting_email_certificate_on_issue_desc'] = 'When ticked, a newly issued certificate is emailed to the recipient as a PDF attachment. Requires platform email to be enabled on the Communication settings page. Off by default.';
 $string['setting_enable_enrolment_count'] = 'Enable nightly enrolment count';
 $string['setting_enable_enrolment_count_desc'] = 'When ticked, the nightly task counts active enrolments, updates the billing tier, and emails tier-overage notices to administrators. Untick it to halt the count and its notifications immediately — a safety switch for when counts misfire in production. Reporting is never hard-blocked either way.';
 $string['setting_enable_licence_expiry'] = 'Enable licence expiry';
