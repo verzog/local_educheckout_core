@@ -46,6 +46,24 @@ class licence_manager {
     /** The plugin these config values belong to. */
     const COMPONENT = 'local_educheckout_core';
 
+    /** Days before expiry to warn, and within which a term may be renewed. */
+    const DEFAULT_EXPIRY_WARN_DAYS = 14;
+
+    /**
+     * Returns the configured expiry warning window, in whole days.
+     *
+     * This single window governs both the pre-expiry warning (see the
+     * expire_licences task) and the period in which a still-active term licence
+     * may be renewed early (see purchase::start), so the two never diverge.
+     *
+     * @return int The number of days before expiry (at least 1).
+     */
+    public static function expiry_warn_days(): int {
+        $days = (int) get_config(self::COMPONENT, 'licence_expiry_warn_days');
+
+        return $days > 0 ? $days : self::DEFAULT_EXPIRY_WARN_DAYS;
+    }
+
     /**
      * Sets the site's licensed billing tier.
      *

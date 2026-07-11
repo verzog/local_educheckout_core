@@ -173,18 +173,17 @@ Integration with the free GPL storefront plugins is event-based:
 2. The pathway plugin must provide `local/educheckout_{name}/classes/pathway_provider.php` extending `\local_educheckout_core\base_provider`
 3. All abstract methods in `base_provider` must be implemented — PHP will enforce this at load time
 
-### Licence renewal (deferred — revisit if needed)
+### Licence renewal
 
 Pathway licences may be purchased for a fixed term (`licence_term_months`, default 12). The nightly `expire_licences` task emails administrators a warning before a term lapses (`licence_expiry_warn_days`, default 14) and revokes the licence once it does.
 
-**Self-serve renewal *before* expiry is intentionally not enabled yet.** Two guards make an active-licence purchase impossible today, both deliberate:
+A term licence can be **renewed early** during that same warning window. `purchase::is_renewable()` is true once a live (non-perpetual, non-lapsed) term is within `licence_expiry_warn_days` of expiry, and the Licensing page then shows a *Renew* button beside *Revoke*. Renewal reuses the normal purchase flow; on settlement `fulfil_from_session()` **extends the new term from the current expiry** (not from now), so no paid time is lost.
 
-- `purchase::start()` rejects a pathway that already holds an active (perpetual or unexpired) licence — the double-charge / overwrite guard added in PR #30.
-- The Licensing page shows only a *Revoke* action for a licensed pathway, never *Buy*.
+Outside that window an active-licence purchase is still rejected (`error_licence_already_active`) — the double-charge / overwrite guard from PR #30 — so a perpetual grant, or a term with plenty of time left, cannot be bought again. A **lapsed** term is not "active", so a fresh purchase is accepted for it; on the Licensing page a lapsed term is cleared by the nightly sweep (or a manual *Revoke*), after which *Buy* reappears. Perpetual manual grants never expire and are never renewed.
 
-So the current renewal path is: let the term lapse (the pathway auto-deactivates and is then purchasable again) and buy a fresh term to reactivate it, or arrange a manual grant / offline renewal. The expiry-warning email is worded as awareness-only to match this, rather than promising a button that does not exist (see Codex review on PR #32).
+**Refunds and renewals.** A term is a single stored expiry per pathway, not a stack, so a **refund revokes the whole pathway licence** (`purchase::revoke_from_payment()`). If a renewal is refunded, any remaining time from the term it extended is pulled with it — bounded by the renewal window, since a renewal can only have been bought within `licence_expiry_warn_days` of the previous expiry. Refund the payment that matches the outcome you intend.
 
-**If before-lapse self-serve renewal is wanted later**, it should be its own PR with a money-path security review, and would need to: allow `purchase::start()` when a term licence is within its warning window (only), extend the renewed term from the current expiry so no paid time is lost, and add a *Renew* button to the Licensing page for pathways in that window.
+**Concurrent purchases.** There is no in-flight lock across the checkout flow, so two rapid *Buy*/*Renew* submissions (a double-click, a browser back-submit, or a second admin) before the first webhook settles can create two Stripe sessions and, if both are paid, two charges — the same exposure the base `checkout::start` flow already has. For a renewal the two paid terms stack, so the buyer receives the terms they paid for. A robust in-flight lock belongs at the checkout layer and would need to distinguish licence purchases from course payments in the ledger (both currently record a pathway-tagged row); it is tracked as future hardening rather than bolted onto renewal.
 
 ---
 

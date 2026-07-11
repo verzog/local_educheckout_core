@@ -42,9 +42,6 @@ use local_educheckout_core\pathway_registry;
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class expire_licences extends \core\task\scheduled_task {
-    /** Warning window (days before expiry) used when the setting is unset. */
-    const DEFAULT_WARN_DAYS = 14;
-
     /**
      * Returns the task name shown in the admin task list.
      *
@@ -70,7 +67,7 @@ class expire_licences extends \core\task\scheduled_task {
         $now = time();
         // A duration window, not a calendar boundary, so plain seconds maths is
         // safe here (CLAUDE.md §5.6 concerns day-boundary arithmetic).
-        $warnwindow = self::warn_window_days() * DAYSECS;
+        $warnwindow = licence_manager::expiry_warn_days() * DAYSECS;
         $warned = 0;
         $expired = 0;
 
@@ -106,17 +103,6 @@ class expire_licences extends \core\task\scheduled_task {
         }
 
         mtrace('local_educheckout_core: warned ' . $warned . ' and expired ' . $expired . ' term licence(s).');
-    }
-
-    /**
-     * Returns the configured warning window in whole days.
-     *
-     * @return int The number of days before expiry to warn (at least 1).
-     */
-    private static function warn_window_days(): int {
-        $days = (int) get_config('local_educheckout_core', 'licence_expiry_warn_days');
-
-        return $days > 0 ? $days : self::DEFAULT_WARN_DAYS;
     }
 
     /**

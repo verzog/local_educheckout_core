@@ -192,6 +192,22 @@ final class licence_manager_test extends \advanced_testcase {
     }
 
     /**
+     * The expiry warning window reads the setting and defaults to 14.
+     *
+     * @return void
+     */
+    public function test_expiry_warn_days(): void {
+        $this->assertSame(14, licence_manager::expiry_warn_days());
+
+        set_config('licence_expiry_warn_days', '7', 'local_educheckout_core');
+        $this->assertSame(7, licence_manager::expiry_warn_days());
+
+        // A zero or missing value falls back to the default.
+        set_config('licence_expiry_warn_days', '0', 'local_educheckout_core');
+        $this->assertSame(14, licence_manager::expiry_warn_days());
+    }
+
+    /**
      * Revoking a term licence clears both its token and its expiry.
      *
      * @return void

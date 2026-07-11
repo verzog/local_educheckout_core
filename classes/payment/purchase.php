@@ -61,6 +61,9 @@ class purchase {
     /** Session metadata key carrying the term (months) quoted at checkout. */
     const META_TERM = 'purchase_term';
 
+    /** Session metadata key carrying the expiry being renewed, captured at checkout. */
+    const META_RENEW_FROM = 'renew_from';
+
     /**
      * Returns the Stripe price id configured for a pathway, or ''.
      *
@@ -109,6 +112,34 @@ class purchase {
     }
 
     /**
+     * Whether a pathway's live term licence may be renewed early right now.
+     *
+     * True only when the pathway is purchasable and holds an active term licence
+     * (not perpetual, not lapsed) whose expiry is inside the renewal window. This
+     * is what the licensing page uses to decide whether to offer a Renew button,
+     * and it mirrors the guard start() enforces.
+     *
+     * @param  string       $pathway The pathway machine name.
+     * @param  gateway|null $gateway Gateway override for tests; defaults to Stripe.
+     * @return bool                  True when an early renewal is allowed.
+     */
+    public static function is_renewable(string $pathway, ?gateway $gateway = null): bool {
+        return self::is_purchasable($pathway, $gateway)
+            && licence_manager::is_pathway_licensed($pathway)
+            && self::within_renewal_window(licence_manager::get_pathway_expiry($pathway));
+    }
+
+    /**
+     * Whether an expiry timestamp falls inside the early-renewal window.
+     *
+     * @param  int $expiry The licence expiry timestamp.
+     * @return bool         True if it is in the future and within the window.
+     */
+    private static function within_renewal_window(int $expiry): bool {
+        return $expiry > time() && $expiry <= time() + (licence_manager::expiry_warn_days() * DAYSECS);
+    }
+
+    /**
      * Starts a checkout to buy a term licence for a pathway.
      *
      * The configured Stripe price is read back so the ledger records the same
@@ -145,12 +176,14 @@ class purchase {
         }
 
         // Refuse a redundant purchase for a pathway that is already actively
-        // licensed (a perpetual manual grant, or a term that has not yet
-        // lapsed). The UI hides the buy button, but a stale form, a direct
-        // POST, or a second admin could still reach here — and buying again
-        // would double-charge and overwrite the live licence.
+        // licensed, EXCEPT an early renewal of a term licence that is within its
+        // renewal window (see is_renewable). A perpetual manual grant, or a term
+        // with plenty of time left, is still rejected so a stale form, a direct
+        // POST, or a second admin cannot double-charge or overwrite a live
+        // licence; a lapsed term is not "active" and buys a fresh term.
         $currentexpiry = licence_manager::get_pathway_expiry($pathway);
-        if (licence_manager::is_pathway_licensed($pathway) && ($currentexpiry === 0 || $currentexpiry > time())) {
+        $active = licence_manager::is_pathway_licensed($pathway) && ($currentexpiry === 0 || $currentexpiry > time());
+        if ($active && !self::within_renewal_window($currentexpiry)) {
             throw new \moodle_exception('error_licence_already_active', 'local_educheckout_core');
         }
 
@@ -185,8 +218,12 @@ class purchase {
 
         // Capture the term once, here at checkout time, and carry it in the
         // session metadata so fulfilment honours the term the buyer was shown
-        // even if the setting is changed while the payment is pending.
+        // even if the setting is changed while the payment is pending. Capture
+        // the expiry being renewed too (0 unless this is a live-term renewal),
+        // so a delayed settlement extends from it even if the term has since
+        // lapsed or been swept away by the time the webhook arrives.
         $termmonths = self::term_months();
+        $renewfrom = $currentexpiry > time() ? $currentexpiry : 0;
         $descdata = (object) [
             'pathway' => self::pathway_label($pathway),
             'months'  => $termmonths,
@@ -205,8 +242,9 @@ class purchase {
                 $successurl,
                 $cancelurl,
                 [
-                    self::META_KEY  => self::META_VALUE,
-                    self::META_TERM => (string) $termmonths,
+                    self::META_KEY        => self::META_VALUE,
+                    self::META_TERM       => (string) $termmonths,
+                    self::META_RENEW_FROM => (string) $renewfrom,
                 ],
                 $priceid
             );
@@ -279,7 +317,24 @@ class purchase {
                 $term = self::term_months();
             }
 
-            $expires = strtotime('+' . $term . ' months');
+            // An early renewal extends from the expiry it was bought against,
+            // captured at checkout, so no paid time is lost even when a delayed
+            // (async) settlement arrives after the old term lapsed or the nightly
+            // sweep cleared it. A fresh purchase carries no captured base and
+            // extends from the current expiry, or from now if there is none. The
+            // token check above short-circuits a redelivery of this same payment,
+            // so a given payment extends the term at most once.
+            $renewfrom = is_object($metadata) ? (int) ($metadata->renew_from ?? 0) : 0;
+            $base = $renewfrom > 0 ? $renewfrom : max(time(), licence_manager::get_pathway_expiry($pathway));
+
+            $expires = strtotime('+' . $term . ' months', $base);
+            // An extreme settlement delay could leave even the extended expiry in
+            // the past; never grant an already-lapsed licence — take a full term
+            // from now instead.
+            if ($expires === false || $expires <= time()) {
+                $expires = strtotime('+' . $term . ' months');
+            }
+
             licence_manager::license_pathway($pathway, $token, $expires !== false ? (int) $expires : 0);
         } catch (\Throwable $e) {
             debugging(

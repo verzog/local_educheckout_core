@@ -84,6 +84,7 @@ $string['error_refund_not_allowed'] = 'This payment cannot be refunded.';
 $string['error_stripe_not_configured'] = 'Stripe Connect is not configured. Please contact your administrator.';
 $string['licence_button_buy'] = 'Buy licence';
 $string['licence_button_grant'] = 'Grant licence';
+$string['licence_button_renew'] = 'Renew licence';
 $string['licence_button_revoke'] = 'Revoke licence';
 $string['licence_col_action'] = 'Action';
 $string['licence_col_installed'] = 'Installed';
@@ -109,7 +110,7 @@ $string['messageprovider:licence_expiry'] = 'EduCheckout Platform licence expiry
 $string['messageprovider:tier_overage'] = 'EduCheckout Platform tier overage alerts';
 $string['notification_licence_expiry_body'] = 'The licence for the {$a->pathway} pathway expires on {$a->date} ({$a->days} day(s) away).
 
-When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier. To keep it active, arrange a renewal before then; once a term has lapsed you can purchase a new one to reactivate the pathway.';
+Renew it from Site administration → EduCheckout Platform → Licensing to extend the term before it lapses. When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier.';
 $string['notification_licence_expiry_subject'] = 'EduCheckout Platform — {$a->pathway} licence expires {$a->date}';
 $string['notification_overage_body'] = 'Your site currently has {$a->count} active enrolments, placing it in the
 {$a->currenttier} tier. Your current licence covers the {$a->licensedtier} tier.
