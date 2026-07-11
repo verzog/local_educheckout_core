@@ -351,6 +351,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // Opt-in: email a newly issued certificate to the recipient as a PDF
+    // attachment. Off by default and also subject to the email kill-switch on
+    // the Communication settings page.
+    $settingscertificates->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/email_certificate_on_issue',
+            new lang_string('setting_email_certificate_on_issue', 'local_educheckout_core'),
+            new lang_string('setting_email_certificate_on_issue_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingscertificates);
 
     // Communication settings page.

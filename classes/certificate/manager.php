@@ -93,6 +93,18 @@ class manager {
         }
         $transaction->allow_commit();
 
+        // Optionally email the freshly issued certificate to the recipient as a
+        // PDF attachment. Gated by its own opt-in toggle and, inside the
+        // messenger, the email kill-switch. A mail failure must never break
+        // issuance, so it is swallowed here after the document is safely stored.
+        if (get_config('local_educheckout_core', 'email_certificate_on_issue') === '1') {
+            try {
+                \local_educheckout_core\messenger::email_certificate($record->id);
+            } catch (\Throwable $e) {
+                debugging('Certificate email on issue failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+
         return $record;
     }
 
