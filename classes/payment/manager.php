@@ -56,6 +56,15 @@ class manager {
     /** GST rate (per cent) assumed when the setting has never been saved. */
     const DEFAULT_GST_RATE = 10;
 
+    /** A payment for a course/enrolment (the ledger default). */
+    const PURPOSE_COURSE = 'course';
+
+    /** A payment that buys or renews a pathway licence. */
+    const PURPOSE_LICENCE = 'licence';
+
+    /** Seconds a pending purchase blocks another of the same purpose (30 minutes). */
+    const INFLIGHT_SECONDS = 1800;
+
     /**
      * Records a new payment, computing its GST component from the gross amount.
      *
@@ -64,6 +73,7 @@ class manager {
      * @param  string|null $pathway         The pathway the payment relates to, or null for core.
      * @param  string|null $stripepaymentid The Stripe PaymentIntent/Charge id, if known already.
      * @param  string      $status          Initial status; defaults to pending.
+     * @param  string      $purpose         What the payment is for; defaults to a course payment.
      * @return \stdClass                     The created payment record (with id).
      */
     public static function record(
@@ -71,7 +81,8 @@ class manager {
         float $amount,
         ?string $pathway = null,
         ?string $stripepaymentid = null,
-        string $status = self::STATUS_PENDING
+        string $status = self::STATUS_PENDING,
+        string $purpose = self::PURPOSE_COURSE
     ): \stdClass {
         global $DB;
 
@@ -84,12 +95,50 @@ class manager {
             'currency'          => self::currency(),
             'status'            => $status,
             'pathway'           => $pathway,
+            'purpose'           => $purpose,
             'timecreated'       => $now,
             'timemodified'      => $now,
         ];
         $record->id = $DB->insert_record(self::TABLE, $record);
 
         return $record;
+    }
+
+    /**
+     * Whether a recent still-pending payment of a purpose exists.
+     *
+     * This is the checkout in-flight lock: before a new purchase is recorded,
+     * the caller checks whether an equivalent one is already awaiting settlement,
+     * so a double-click, back-submit, or second admin cannot open a second
+     * charge. Only pending rows newer than the in-flight window count, so an
+     * abandoned checkout stops blocking after that window rather than until the
+     * stale-payment sweep runs. A pathway may be given to scope the check (a
+     * pathway licence is site-wide, so its lock is per pathway, any user).
+     *
+     * @param  string      $purpose       The purpose to match (see PURPOSE_* constants).
+     * @param  string|null $pathway       The pathway to scope to, or null for any.
+     * @param  int|null    $withinseconds How recent a pending row must be; defaults to INFLIGHT_SECONDS.
+     * @return bool                        True when a matching recent pending payment exists.
+     */
+    public static function has_recent_pending(
+        string $purpose,
+        ?string $pathway = null,
+        ?int $withinseconds = null
+    ): bool {
+        global $DB;
+
+        $params = [
+            'status'  => self::STATUS_PENDING,
+            'purpose' => $purpose,
+            'since'   => time() - ($withinseconds ?? self::INFLIGHT_SECONDS),
+        ];
+        $select = 'status = :status AND purpose = :purpose AND timecreated >= :since';
+        if ($pathway !== null) {
+            $select .= ' AND pathway = :pathway';
+            $params['pathway'] = $pathway;
+        }
+
+        return $DB->record_exists_select(self::TABLE, $select, $params);
     }
 
     /**

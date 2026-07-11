@@ -203,6 +203,47 @@ final class purchase_test extends \advanced_testcase {
     }
 
     /**
+     * A second licence checkout is refused while one is still pending.
+     *
+     * @return void
+     */
+    public function test_start_rejected_while_a_licence_purchase_is_in_flight(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // A licence purchase for vet is already awaiting settlement.
+        manager::record(
+            (int) $user->id,
+            50.00,
+            'vet',
+            null,
+            manager::STATUS_PENDING,
+            manager::PURPOSE_LICENCE
+        );
+
+        try {
+            purchase::start('vet', (int) $user->id, $this->gateway());
+            $this->fail('Expected an in-flight exception.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_licence_purchase_in_flight', $e->errorcode);
+        }
+    }
+
+    /**
+     * A pending course payment for the pathway does not block a licence buy.
+     *
+     * @return void
+     */
+    public function test_start_not_blocked_by_pending_course_payment(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // A learner's course payment for vet is pending — a different purpose.
+        manager::record((int) $user->id, 20.00, 'vet');
+
+        $url = purchase::start('vet', (int) $user->id, $this->gateway());
+        $this->assertInstanceOf(\moodle_url::class, $url);
+    }
+
+    /**
      * The kill-switch stops a purchase from starting.
      *
      * @return void

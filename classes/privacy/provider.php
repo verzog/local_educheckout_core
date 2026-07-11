@@ -78,6 +78,7 @@ class provider implements
                 'currency'          => 'privacy:metadata:educheckout_core_payments:currency',
                 'status'            => 'privacy:metadata:educheckout_core_payments:status',
                 'pathway'           => 'privacy:metadata:educheckout_core_payments:pathway',
+                'purpose'           => 'privacy:metadata:educheckout_core_payments:purpose',
                 'timecreated'       => 'privacy:metadata:educheckout_core_payments:timecreated',
                 'timemodified'      => 'privacy:metadata:educheckout_core_payments:timemodified',
             ],

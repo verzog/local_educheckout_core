@@ -187,6 +187,13 @@ class purchase {
             throw new \moodle_exception('error_licence_already_active', 'local_educheckout_core');
         }
 
+        // In-flight lock: refuse a second licence checkout for this pathway while
+        // one is still awaiting settlement, so a double-click, back-submit, or a
+        // second admin cannot open two charges before the first webhook lands.
+        if (manager::has_recent_pending(manager::PURPOSE_LICENCE, $pathway)) {
+            throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckout_core');
+        }
+
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
             throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
@@ -232,8 +239,16 @@ class purchase {
 
         // Tag the ledger row with the pathway so the settled session carries it
         // back in metadata; the purchase marker distinguishes it from a routine
-        // pathway payment (a learner buying a course) that must not grant a licence.
-        $payment = manager::record($userid, $amount, $pathway);
+        // pathway payment (a learner buying a course) that must not grant a
+        // licence, and lets the in-flight lock see licence checkouts specifically.
+        $payment = manager::record(
+            $userid,
+            $amount,
+            $pathway,
+            null,
+            manager::STATUS_PENDING,
+            manager::PURPOSE_LICENCE
+        );
 
         try {
             $session = $gateway->create_checkout_session(
