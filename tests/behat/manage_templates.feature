@@ -20,6 +20,7 @@ Feature: Manage EduCheckout Platform certificate templates
     And I press "Save changes"
     Then I should see "Certificate template saved."
     And I should see "Graduation certificate"
+    And "Preview" "link" should exist in the "Graduation certificate" "table_row"
     When I click on "Edit" "link" in the "Graduation certificate" "table_row"
     And I set the field "Template name" to "Graduation certificate v2"
     And I press "Save changes"
