@@ -91,6 +91,17 @@ $ADMIN->add(
     )
 );
 
+// Certificate templates — author the certificate layouts (list/add/edit/delete).
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_templates',
+        new lang_string('managetemplates', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/templates.php'),
+        'local/educheckout_core:managecertificates'
+    )
+);
+
 if ($hassiteconfig) {
     // General settings page.
     $settingsgeneral = new admin_settingpage(
@@ -314,13 +325,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // The default certificate layout is now chosen on the Certificate templates
+    // page — mark a template there as the site default — so the old free-text
+    // setting is retired in favour of a link across to it.
     $settingscertificates->add(
-        new admin_setting_configtext(
-            'local_educheckout_core/certificate_template',
+        new admin_setting_description(
+            'local_educheckout_core/certificate_template_notice',
             new lang_string('certificate_template', 'local_educheckout_core'),
-            new lang_string('certificate_template_desc', 'local_educheckout_core'),
-            'default',
-            PARAM_TEXT
+            new lang_string(
+                'certificate_template_moved',
+                'local_educheckout_core',
+                (new moodle_url('/local/educheckout_core/templates.php'))->out()
+            )
         )
     );
 
