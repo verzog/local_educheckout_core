@@ -173,6 +173,19 @@ Integration with the free GPL storefront plugins is event-based:
 2. The pathway plugin must provide `local/educheckout_{name}/classes/pathway_provider.php` extending `\local_educheckout_core\base_provider`
 3. All abstract methods in `base_provider` must be implemented — PHP will enforce this at load time
 
+### Licence renewal (deferred — revisit if needed)
+
+Pathway licences may be purchased for a fixed term (`licence_term_months`, default 12). The nightly `expire_licences` task emails administrators a warning before a term lapses (`licence_expiry_warn_days`, default 14) and revokes the licence once it does.
+
+**Self-serve renewal *before* expiry is intentionally not enabled yet.** Two guards make an active-licence purchase impossible today, both deliberate:
+
+- `purchase::start()` rejects a pathway that already holds an active (perpetual or unexpired) licence — the double-charge / overwrite guard added in PR #30.
+- The Licensing page shows only a *Revoke* action for a licensed pathway, never *Buy*.
+
+So the current renewal path is: let the term lapse (the pathway auto-deactivates and is then purchasable again) and buy a fresh term to reactivate it, or arrange a manual grant / offline renewal. The expiry-warning email is worded as awareness-only to match this, rather than promising a button that does not exist (see Codex review on PR #32).
+
+**If before-lapse self-serve renewal is wanted later**, it should be its own PR with a money-path security review, and would need to: allow `purchase::start()` when a term licence is within its warning window (only), extend the renewed term from the current expiry so no paid time is lost, and add a *Renew* button to the Licensing page for pathways in that window.
+
 ---
 
 ## Development

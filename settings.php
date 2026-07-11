@@ -248,6 +248,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // How many days before a term licence lapses to warn administrators, so a
+    // renewal can happen before service is interrupted.
+    $settingslicensing->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/licence_expiry_warn_days',
+            new lang_string('setting_licence_expiry_warn_days', 'local_educheckout_core'),
+            new lang_string('setting_licence_expiry_warn_days_desc', 'local_educheckout_core'),
+            '14',
+            PARAM_INT
+        )
+    );
+
     // Kill-switch for the expiry sweep (CLAUDE.md §8). Ticked by default;
     // unticking pauses automatic revocation of lapsed term licences.
     $settingslicensing->add(

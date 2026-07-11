@@ -137,6 +137,9 @@ class licence_manager {
         } else {
             unset_config('licence_' . $pathway . '_expires', self::COMPONENT);
         }
+        // A fresh grant or renewal re-arms the expiry warning: clear the flag so
+        // the new term warns again when it nears its own expiry.
+        unset_config('licence_' . $pathway . '_expiry_warned', self::COMPONENT);
         pathway_registry::reset_cache();
 
         return $token;
@@ -154,6 +157,7 @@ class licence_manager {
 
         unset_config('licence_' . $pathway, self::COMPONENT);
         unset_config('licence_' . $pathway . '_expires', self::COMPONENT);
+        unset_config('licence_' . $pathway . '_expiry_warned', self::COMPONENT);
         pathway_registry::reset_cache();
     }
 
@@ -186,6 +190,37 @@ class licence_manager {
         $expires = get_config(self::COMPONENT, 'licence_' . $pathway . '_expires');
 
         return $expires !== false ? (int) $expires : 0;
+    }
+
+    /**
+     * Records that a pre-expiry warning has been sent for a term.
+     *
+     * The value stored is the expiry the warning covered, so the nightly sweep
+     * warns once per term rather than every night, and a renewal (a new expiry)
+     * arms a fresh warning.
+     *
+     * @param  string $pathway The pathway machine name.
+     * @param  int    $expiry  The expiry timestamp the warning was sent for.
+     * @return void
+     * @throws \invalid_parameter_exception If the pathway name is malformed.
+     */
+    public static function mark_expiry_warned(string $pathway, int $expiry): void {
+        $pathway = self::normalise_pathway($pathway);
+        set_config('licence_' . $pathway . '_expiry_warned', $expiry, self::COMPONENT);
+    }
+
+    /**
+     * Returns the expiry a pre-expiry warning was last sent for, or 0.
+     *
+     * @param  string $pathway The pathway machine name.
+     * @return int             The warned-about expiry timestamp, or 0 if none.
+     * @throws \invalid_parameter_exception If the pathway name is malformed.
+     */
+    public static function get_expiry_warned(string $pathway): int {
+        $pathway = self::normalise_pathway($pathway);
+        $warned = get_config(self::COMPONENT, 'licence_' . $pathway . '_expiry_warned');
+
+        return $warned !== false ? (int) $warned : 0;
     }
 
     /**

@@ -57,4 +57,19 @@ $messageproviders = [
         ],
     ],
 
+    // The licence_expiry provider warns administrators that a purchased term
+    // pathway licence is about to lapse.
+    //
+    // Fired by classes/task/expire_licences.php once per term, when a licence
+    // is within the configured warning window (licence_expiry_warn_days) but
+    // has not yet been revoked. Site administrators receive it, since renewing
+    // a licence is their responsibility.
+    'licence_expiry' => [
+        'capability' => 'moodle/site:config',
+        'defaults'   => [
+            'popup' => MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+
 ];

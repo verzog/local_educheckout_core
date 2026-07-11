@@ -105,7 +105,12 @@ $string['licence_tier_intro'] = 'This site is licensed for the {$a} tier. The ni
 $string['licence_tier_label'] = 'Licensed tier';
 $string['licence_tier_label_help'] = 'The billing tier this site has paid for. Raising the tier immediately clears any active grace period. Reporting continues regardless of tier.';
 $string['licence_tier_updated'] = 'The licensed tier has been updated.';
+$string['messageprovider:licence_expiry'] = 'EduCheckout Platform licence expiry warnings';
 $string['messageprovider:tier_overage'] = 'EduCheckout Platform tier overage alerts';
+$string['notification_licence_expiry_body'] = 'The licence for the {$a->pathway} pathway expires on {$a->date} ({$a->days} day(s) away).
+
+When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier. To keep it active, arrange a renewal before then; once a term has lapsed you can purchase a new one to reactivate the pathway.';
+$string['notification_licence_expiry_subject'] = 'EduCheckout Platform — {$a->pathway} licence expires {$a->date}';
 $string['notification_overage_body'] = 'Your site currently has {$a->count} active enrolments, placing it in the
 {$a->currenttier} tier. Your current licence covers the {$a->licensedtier} tier.
 
@@ -210,6 +215,8 @@ $string['setting_enable_licence_expiry'] = 'Enable licence expiry';
 $string['setting_enable_licence_expiry_desc'] = 'When ticked, the nightly sweep revokes purchased pathway licences once their term has lapsed. Untick it to pause automatic expiry — for example during a billing dispute — without a code change. Manual grants (which never expire) are unaffected either way.';
 $string['setting_gst_rate'] = 'GST rate (%)';
 $string['setting_gst_rate_desc'] = 'Australian GST rate applied to all transactions. Default: 10.';
+$string['setting_licence_expiry_warn_days'] = 'Licence expiry warning (days)';
+$string['setting_licence_expiry_warn_days_desc'] = 'How many days before a purchased term licence lapses to email administrators a renewal reminder. The warning is sent once per term. Default: 14.';
 $string['setting_licence_price'] = '{$a} Stripe price ID';
 $string['setting_licence_price_desc'] = 'The Stripe price ID (starts with price_) charged when an administrator buys the {$a} licence. The amount and currency live in your Stripe dashboard; leave blank to keep this pathway manual-grant only.';
 $string['setting_licence_term_months'] = 'Licence term (months)';
