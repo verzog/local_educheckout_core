@@ -51,7 +51,9 @@ $delete  = optional_param('delete', 0, PARAM_INT);
 $confirm = optional_param('confirm', 0, PARAM_BOOL);
 if ($delete) {
     $template = template_manager::get($delete);
-    if (!$template) {
+    // This page manages certificate templates only; never delete another type
+    // (e.g. a transcript) from the shared table via a hand-built delete URL.
+    if (!$template || $template->type !== template_manager::TYPE_CERTIFICATE) {
         redirect($pageurl);
     }
 
