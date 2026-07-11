@@ -57,6 +57,39 @@ $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('verify_heading', $component));
 $PAGE->set_heading(get_string('verify_heading', $component));
 
+// Manager action: email the certificate to its recipient as a PDF attachment.
+// Handled before any output so it can redirect. Guarded by login, the manage
+// capability, and sesskey; the messenger enforces the email kill-switch.
+$action = optional_param('action', '', PARAM_ALPHA);
+if (
+    $action === 'email'
+    && $code !== ''
+    && isloggedin()
+    && !isguestuser()
+    && has_capability('local/educheckout_core:managecertificates', $context)
+    && confirm_sesskey()
+) {
+    $details = \local_educheckout_core\certificate\verifier::describe($code);
+    $sent = $details
+        ? \local_educheckout_core\messenger::email_certificate((int) $details->id)
+        : false;
+
+    if ($sent) {
+        redirect(
+            new moodle_url($pageurl, ['code' => $code]),
+            get_string('email_certificate_sent', $component, s($details->holdername)),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+    redirect(
+        new moodle_url($pageurl, ['code' => $code]),
+        get_string('email_certificate_failed', $component),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
+}
+
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('verify_heading', $component));
 echo html_writer::tag('p', get_string('verify_intro', $component));
@@ -127,6 +160,21 @@ if ($code !== '') {
                 get_string('certificate_download', $component),
                 ['class' => 'btn btn-secondary']
             );
+
+            // A manager can email the certificate to its recipient as a PDF,
+            // but only when platform email is switched on.
+            if ($canmanage && \local_educheckout_core\messenger::is_enabled()) {
+                echo ' ';
+                echo $OUTPUT->single_button(
+                    new moodle_url($pageurl, [
+                        'code'    => $details->code,
+                        'action'  => 'email',
+                        'sesskey' => sesskey(),
+                    ]),
+                    get_string('email_certificate_button', $component),
+                    'post'
+                );
+            }
         }
     }
 }
