@@ -45,6 +45,12 @@ use local_educheckout_core\certificate\manager as certificate_manager;
 
 require_login();
 
+// A shared guest session must never reach a learner's private dashboard, even
+// if the guest account were mistakenly linked as a guardian.
+if (isguestuser()) {
+    throw new \moodle_exception('noguest');
+}
+
 $component = 'local_educheckout_core';
 $context   = context_system::instance();
 $pageurl   = new moodle_url('/local/educheckout_core/guardian.php');
@@ -72,10 +78,12 @@ if (!$wards) {
     exit;
 }
 
-// Choose which linked learner to view; default to the first. A crafted learner
-// id the guardian is not linked to falls back to the default.
+// Choose which linked learner to view; default to the first. Validating the id
+// against the ward records (not just the link table) means a crafted or stale
+// id — including a link whose learner row no longer exists — always falls back
+// to a learner this guardian can actually see, and guarantees $wards[$learnerid].
 $learnerid = optional_param('learnerid', 0, PARAM_INT);
-if (!$learnerid || !guardian_manager::is_guardian_of((int) $USER->id, $learnerid)) {
+if (!isset($wards[$learnerid])) {
     $learnerid = (int) reset($wards)->id;
 }
 
@@ -212,8 +220,12 @@ if ($certificates) {
             new moodle_url('/local/educheckout_core/verify.php', ['code' => $certificate->code]),
             get_string('certificate_verify', $component)
         );
+        // Render from the certificate's immutable course-name snapshot, not a
+        // live lookup: the snapshot is authoritative and courseid may be null
+        // for a course-less certificate (which the int-typed closure rejects).
+        $certcourse = (string) ($certificate->coursename ?? '');
         $table->data[] = [
-            $coursename($certificate->courseid),
+            $certcourse !== '' ? s($certcourse) : '—',
             userdate($certificate->timecreated, $dateformat),
             $verify,
         ];
