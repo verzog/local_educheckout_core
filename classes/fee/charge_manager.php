@@ -56,6 +56,9 @@ class charge_manager {
     /** A charge assessed manually by an administrator. */
     const SOURCE_MANUAL = 'manual';
 
+    /** A charge assessed automatically by a fee structure. */
+    const SOURCE_FEESTRUCTURE = 'feestructure';
+
     /**
      * Whether the fees subsystem is enabled.
      *
@@ -93,6 +96,7 @@ class charge_manager {
             'description'  => $description !== '' ? $description : null,
             'pathway'      => $options['pathway'] ?? null,
             'courseid'     => $options['courseid'] ?? null,
+            'feestructureid' => $options['feestructureid'] ?? null,
             'duedate'      => $options['duedate'] ?? null,
             'status'       => self::STATUS_OUTSTANDING,
             'source'       => $options['source'] ?? self::SOURCE_MANUAL,
@@ -205,6 +209,27 @@ class charge_manager {
         global $DB;
 
         return $DB->get_records(self::TABLE, ['userid' => $userid], 'timecreated DESC');
+    }
+
+    /**
+     * Whether a fee structure has already assessed a charge for this enrolment.
+     *
+     * Keeps enrolment auto-assessment idempotent: a re-enrolment must not charge
+     * the same structure again for the same student and course.
+     *
+     * @param  int  $userid         The student id.
+     * @param  int  $courseid       The course id.
+     * @param  int  $feestructureid The fee structure id.
+     * @return bool                 True when such a charge already exists.
+     */
+    public static function structure_charge_exists(int $userid, int $courseid, int $feestructureid): bool {
+        global $DB;
+
+        return $DB->record_exists(self::TABLE, [
+            'userid'         => $userid,
+            'courseid'       => $courseid,
+            'feestructureid' => $feestructureid,
+        ]);
     }
 
     /**

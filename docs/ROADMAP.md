@@ -236,9 +236,17 @@ invoices are **numbered sequentially** with a configurable prefix.
     outstanding charge, records an offline payment / waives / cancels; a
     `managefees` capability and a `fees_enabled` kill-switch gate it. Charges and
     allocations are learner personal data in the Privacy provider.
-  - **PR 4** — **fee structures**: configurable rules (per course / pathway) that
-    auto-assess a charge on enrolment (an enrolment-observer hook behind the
-    kill-switch, idempotent per structure), plus their admin CRUD.
+  - **PR 4 (shipped)** — **fee structures**: configurable rules (an amount, an
+    optional course and pathway scope, and when they apply) stored in a
+    `feestructures` table with `fee_structure_manager`. An `enrolment` structure
+    auto-assesses a charge the moment a matching student enrols — wired through
+    the existing enrolment observer, behind the `fees_enabled` kill-switch and
+    idempotent per structure (a `charges.feestructureid` link plus a
+    `structure_charge_exists` guard stop a re-enrolment double-charging). Admin
+    **Fee structures** CRUD (list / add / edit / delete) sits under `managefees`;
+    deleting a rule never touches the charges it already raised. The structure
+    table is shared configuration in the Privacy provider (author anonymised, not
+    deleted), and `charges.feestructureid` joins the charges metadata.
   - **PR 5+** — the learner-facing "pay my fees" Stripe checkout, account
     statements (PDF, reusing `builtin_engine`), and discount / scholarship / fine
     automation. A profile-navigation entry for the learner surfaces is a possible

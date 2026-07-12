@@ -315,6 +315,8 @@
                                    COMMENT="Pathway this charge relates to, or NULL for core."/>
         <FIELD NAME="courseid"     TYPE="int"    LENGTH="10"  NOTNULL="false"
                                    COMMENT="FK → mdl_course.id, if the charge relates to a course."/>
+        <FIELD NAME="feestructureid" TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                   COMMENT="Fee structure that auto-assessed this charge; NULL if assessed manually."/>
         <FIELD NAME="duedate"      TYPE="int"    LENGTH="10"  NOTNULL="false"
                                    COMMENT="When the charge is due (Unix time). NULL = no due date."/>
         <FIELD NAME="status"       TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="outstanding"
@@ -337,6 +339,7 @@
              with fk_userid, so the balance lookup uses (userid, status). -->
         <INDEX NAME="idx_userid_status" UNIQUE="false" FIELDS="userid, status"/>
         <INDEX NAME="idx_status"        UNIQUE="false" FIELDS="status"/>
+        <INDEX NAME="idx_feestructureid" UNIQUE="false" FIELDS="feestructureid"/>
       </INDEXES>
     </TABLE>
 
@@ -370,6 +373,53 @@
         <!-- A payment applies to a given charge at most once. Composite, so it
              does not collide with the single-field foreign keys above. -->
         <INDEX NAME="idx_payment_charge" UNIQUE="true" FIELDS="paymentid, chargeid"/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
+    local_educheckout_core_feestructures
+    =========================================================================
+    Configurable rules that assess a charge automatically. An 'enrolment'
+    structure creates a charge when a student enrols into a matching course /
+    pathway (NULL course or pathway means "any"). A 'manual' structure is a
+    saved template an administrator applies by hand. This is site configuration
+    authored by managers, not learner personal data.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_feestructures" COMMENT="EduCheckout Platform fee structures (charge assessment rules).">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="name"         TYPE="char"   LENGTH="255" NOTNULL="true" DEFAULT="Untitled"
+                                   COMMENT="Admin-facing name for the fee structure."/>
+        <FIELD NAME="amount"       TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                   COMMENT="Amount charged, in the site currency."/>
+        <FIELD NAME="description"  TYPE="char"   LENGTH="255" NOTNULL="false"
+                                   COMMENT="Description written onto each charge this structure creates."/>
+        <FIELD NAME="applyon"      TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="manual"
+                                   COMMENT="When the charge is assessed: manual or enrolment."/>
+        <FIELD NAME="pathway"      TYPE="char"   LENGTH="64"  NOTNULL="false"
+                                   COMMENT="Pathway this structure applies to. NULL = any pathway."/>
+        <FIELD NAME="courseid"     TYPE="int"    LENGTH="10"  NOTNULL="false"
+                                   COMMENT="FK → mdl_course.id this structure applies to. NULL = any course."/>
+        <FIELD NAME="duedays"      TYPE="int"    LENGTH="10"  NOTNULL="false"
+                                   COMMENT="Days after assessment the charge is due. NULL = no due date."/>
+        <FIELD NAME="enabled"      TYPE="int"    LENGTH="1"   NOTNULL="true" DEFAULT="1"
+                                   COMMENT="Per-structure kill-switch; 0 = not applied."/>
+        <FIELD NAME="timecreated"  TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id of the authoring admin."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"        TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_courseid"    TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- The enrolment observer looks up enabled structures by applyon. -->
+        <INDEX NAME="idx_applyon_enabled" UNIQUE="false" FIELDS="applyon, enabled"/>
+        <INDEX NAME="idx_pathway"         UNIQUE="false" FIELDS="pathway"/>
       </INDEXES>
     </TABLE>
 

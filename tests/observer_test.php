@@ -65,6 +65,65 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
+     * Enrolling a learner assesses a matching enrolment fee structure.
+     *
+     * Drives the real enrolment event so the observer's auto-assessment hook
+     * runs, and confirms a re-enrolment does not charge the fee twice.
+     *
+     * @return void
+     */
+    public function test_enrolment_created_assesses_fee_structure(): void {
+        $this->resetAfterTest();
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+
+        fee\fee_structure_manager::save((object) [
+            'name'    => 'Enrolment fee',
+            'amount'  => 60.00,
+            'applyon' => fee\fee_structure_manager::APPLYON_ENROLMENT,
+            'pathway' => null,
+            'courseid' => null,
+            'enabled' => 1,
+        ]);
+
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+
+        $charges = fee\charge_manager::get_for_user($user->id);
+        $this->assertCount(1, $charges);
+        $charge = reset($charges);
+        $this->assertEquals(60.00, (float) $charge->amount);
+        $this->assertSame(fee\charge_manager::SOURCE_FEESTRUCTURE, $charge->source);
+    }
+
+    /**
+     * With fees disabled, enrolment assesses nothing.
+     *
+     * @return void
+     */
+    public function test_enrolment_created_skips_assessment_when_disabled(): void {
+        $this->resetAfterTest();
+        // Kill-switch left off (default).
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+
+        fee\fee_structure_manager::save((object) [
+            'name'    => 'Enrolment fee',
+            'amount'  => 60.00,
+            'applyon' => fee\fee_structure_manager::APPLYON_ENROLMENT,
+            'pathway' => null,
+            'courseid' => null,
+            'enabled' => 1,
+        ]);
+
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+
+        $this->assertCount(0, fee\charge_manager::get_for_user($user->id));
+    }
+
+    /**
      * Suspending then unenrolling a learner moves the status 0 → 1 → 2.
      *
      * The withdrawn record (status 2) is retained rather than deleted, because

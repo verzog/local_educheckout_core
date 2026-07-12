@@ -283,5 +283,60 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071203, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071205) {
+        // Add fee structures (rules that auto-assess charges) and link each
+        // auto-assessed charge back to the structure that created it, so a
+        // re-enrolment does not charge the same fee twice. Composite indexes
+        // only, so the upgrade path has no key/index collision.
+        $charges = new xmldb_table('local_educheckout_core_charges');
+        $feestructureid = new xmldb_field(
+            'feestructureid',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            null,
+            null,
+            null,
+            'courseid'
+        );
+        if (!$dbman->field_exists($charges, $feestructureid)) {
+            $dbman->add_field($charges, $feestructureid);
+        }
+
+        $index = new xmldb_index('idx_feestructureid', XMLDB_INDEX_NOTUNIQUE, ['feestructureid']);
+        if (!$dbman->index_exists($charges, $index)) {
+            $dbman->add_index($charges, $index);
+        }
+
+        $structures = new xmldb_table('local_educheckout_core_feestructures');
+
+        $structures->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $structures->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, 'Untitled');
+        $structures->add_field('amount', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $structures->add_field('description', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $structures->add_field('applyon', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'manual');
+        $structures->add_field('pathway', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $structures->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $structures->add_field('duedays', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $structures->add_field('enabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+        $structures->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $structures->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $structures->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $structures->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $structures->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+        $structures->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $structures->add_index('idx_applyon_enabled', XMLDB_INDEX_NOTUNIQUE, ['applyon', 'enabled']);
+        $structures->add_index('idx_pathway', XMLDB_INDEX_NOTUNIQUE, ['pathway']);
+
+        if (!$dbman->table_exists($structures)) {
+            $dbman->create_table($structures);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071205, 'local', 'educheckout_core');
+    }
+
     return true;
 }

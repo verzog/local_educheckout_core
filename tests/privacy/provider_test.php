@@ -67,6 +67,7 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_stripe_events',
                 'local_educheckout_core_certificates',
                 'local_educheckout_core_certtemplates',
+                'local_educheckout_core_feestructures',
             ],
             $tables
         );
@@ -105,6 +106,41 @@ final class provider_test extends \advanced_testcase {
         // The shared template survives; only the authorship link is cleared.
         $this->assertTrue($DB->record_exists('local_educheckout_core_certtemplates', ['id' => $templateid]));
         $this->assertEquals(0, $DB->get_field('local_educheckout_core_certtemplates', 'usermodified', ['id' => $templateid]));
+    }
+
+    /**
+     * A fee-structure author is discovered and anonymised, not deleted with the rule.
+     *
+     * @return void
+     */
+    public function test_feestructure_author_discovered_and_anonymised(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $author = $this->getDataGenerator()->create_user();
+        $structureid = $this->seed_feestructure_row($author->id);
+
+        // The author is discoverable both by context and within the context.
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($author->id)->get_contextids()
+        );
+        $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+        // Loose comparison: userlist ids come back as strings from some databases.
+        $this->assertContainsEquals($author->id, $userlist->get_userids());
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($author->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        // The shared fee structure survives; only the authorship link is cleared.
+        $this->assertTrue($DB->record_exists('local_educheckout_core_feestructures', ['id' => $structureid]));
+        $this->assertEquals(0, $DB->get_field('local_educheckout_core_feestructures', 'usermodified', ['id' => $structureid]));
     }
 
     /**
@@ -382,6 +418,31 @@ final class provider_test extends \advanced_testcase {
             'enabled'      => 1,
             'bodyhtml'     => '<p>{{holdername}}</p>',
             'css'          => '',
+            'timecreated'  => $now,
+            'timemodified' => $now,
+            'usermodified' => $userid,
+        ]);
+    }
+
+    /**
+     * Inserts a fee structure authored by the given user.
+     *
+     * @param  int $userid Moodle user ID of the authoring admin.
+     * @return int          The fee structure id.
+     */
+    private function seed_feestructure_row(int $userid): int {
+        global $DB;
+
+        $now = time();
+        return (int) $DB->insert_record('local_educheckout_core_feestructures', (object) [
+            'name'         => 'Seeded fee',
+            'amount'       => 50.00,
+            'description'  => null,
+            'applyon'      => 'manual',
+            'pathway'      => null,
+            'courseid'     => null,
+            'duedays'      => null,
+            'enabled'      => 1,
             'timecreated'  => $now,
             'timemodified' => $now,
             'usermodified' => $userid,

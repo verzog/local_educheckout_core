@@ -125,6 +125,11 @@ class observer
                     'timeend'      => $timeend,
                 ]);
             }
+
+            // Auto-assess any matching enrolment fee structures. Idempotent and
+            // gated by the fees kill-switch, so a re-enrolment never charges the
+            // same fee twice and nothing happens while fees are disabled.
+            fee\fee_structure_manager::assess_for_enrolment($userid, $courseid, $pathway);
         } catch (\Throwable $e) {
             // Log but do not re-throw — must never block Moodle's enrolment.
             debugging(
