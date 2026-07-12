@@ -277,15 +277,17 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"      TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
+        <!-- foreign-unique gives both the FK index and the "one invoice per
+             payment" uniqueness; a separate idx_paymentid index would collide
+             with this key (XMLDB rejects a key and index on identical fields). -->
+        <KEY NAME="fk_paymentid" TYPE="foreign-unique" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
         <KEY NAME="fk_userid"    TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="idx_paymentid"     UNIQUE="true"  FIELDS="paymentid"
-                                        COMMENT="At most one invoice per settled payment."/>
+        <!-- No idx_paymentid / idx_userid here: the keys above already index
+             those columns, and a duplicate index on the same fields collides. -->
         <INDEX NAME="idx_sequence"      UNIQUE="true"  FIELDS="sequence"/>
         <INDEX NAME="idx_invoicenumber" UNIQUE="true"  FIELDS="invoicenumber"/>
-        <INDEX NAME="idx_userid"        UNIQUE="false" FIELDS="userid"/>
       </INDEXES>
     </TABLE>
 
