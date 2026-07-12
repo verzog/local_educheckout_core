@@ -136,6 +136,28 @@ class guardian_manager {
     }
 
     /**
+     * Returns the learner user records a guardian follows, ordered by name.
+     *
+     * Selects the full name fields so fullname() renders without the missing
+     * phonetic/alternate-name notice (CLAUDE.md §5.1).
+     *
+     * @param  int   $guardianid The guardian user id.
+     * @return array             Learner user records keyed by id.
+     */
+    public static function get_ward_users(int $guardianid): array {
+        global $DB;
+
+        $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
+        $sql = "SELECT u.id{$namefields}
+                  FROM {local_educheckout_core_guardians} g
+                  JOIN {user} u ON u.id = g.learnerid
+                 WHERE g.guardianid = :guardianid
+              ORDER BY u.lastname, u.firstname";
+
+        return $DB->get_records_sql($sql, ['guardianid' => $guardianid]);
+    }
+
+    /**
      * Returns the links for the guardians of a learner.
      *
      * @param  int   $learnerid The learner user id.

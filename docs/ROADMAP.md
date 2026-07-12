@@ -397,9 +397,13 @@ certificate, and `messenger` subsystems already built.
     remove links (confirmation-guarded), the `guardians_enabled` kill-switch +
     settings page, and full Privacy API coverage (both parties + the admin
     actor; the link deleted when either party is erased).
-  - **PR 2 (planned)** — the read-only **guardian dashboard**: a guardian picks
-    one of their linked learners and sees that learner's fees/invoices,
-    applications, and certificates. Gated by the kill-switch and the link table.
+  - **PR 2 (shipped)** — the read-only **guardian dashboard** (`guardian.php`):
+    a guardian picks one of their linked learners and sees that learner's fee
+    balance/charges, invoices, course applications, and certificates (with
+    public verify links). A `get_ward_users()` helper and a profile-navigation
+    **Guardian portal** node (shown only to linked guardians while the portal is
+    enabled) reach it. Everything is read-only, gated by the kill-switch, and
+    every learner id is re-checked against the link table before it is shown.
   - **PR 3 (planned)** — **guardian alerts** via `messenger`: arrears, an
     application status change, and (once attendance exists) absences, sent to
     the linked guardians behind the communication kill-switch.

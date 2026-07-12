@@ -438,6 +438,8 @@ function local_educheckout_core_myprofile_navigation(
     $iscurrentuser,
     $course
 ): void {
+    global $USER;
+
     unset($user, $course); // Provided by the callback contract; not used here.
 
     // Only a learner's own fee and invoice pages, and only to them.
@@ -488,6 +490,21 @@ function local_educheckout_core_myprofile_navigation(
             get_string('myapplications_heading', $component),
             null,
             new moodle_url('/local/educheckout_core/myapplications.php')
+        ));
+    }
+
+    // The guardian portal appears only when it is enabled and this user is
+    // linked to at least one learner, so it never shows for non-guardians.
+    if (
+        \local_educheckout_core\guardian\guardian_manager::is_enabled()
+        && \local_educheckout_core\guardian\guardian_manager::get_wards((int) $USER->id)
+    ) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_guardian',
+            get_string('guardian_portal', $component),
+            null,
+            new moodle_url('/local/educheckout_core/guardian.php')
         ));
     }
 }

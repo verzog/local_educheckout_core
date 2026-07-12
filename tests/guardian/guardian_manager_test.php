@@ -111,6 +111,25 @@ final class guardian_manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_ward_users() returns the linked learners' user records, name-ordered.
+     *
+     * @return void
+     */
+    public function test_get_ward_users(): void {
+        $zeb = $this->getDataGenerator()->create_user(['firstname' => 'Zeb', 'lastname' => 'Ash']);
+        $amy = $this->getDataGenerator()->create_user(['firstname' => 'Amy', 'lastname' => 'Bee']);
+        guardian_manager::link((int) $this->guardian->id, (int) $zeb->id);
+        guardian_manager::link((int) $this->guardian->id, (int) $amy->id);
+
+        $wards = guardian_manager::get_ward_users((int) $this->guardian->id);
+
+        // Keyed by user id, ordered by lastname then firstname (Ash before Bee).
+        $this->assertSame([$zeb->id, $amy->id], array_keys($wards));
+        $this->assertSame('Zeb Ash', fullname($wards[$zeb->id]));
+        $this->assertEmpty(guardian_manager::get_ward_users((int) $this->learner->id));
+    }
+
+    /**
      * unlink() removes the link.
      *
      * @return void

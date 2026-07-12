@@ -109,10 +109,28 @@ class manager {
     }
 
     /**
-     * Returns the stored certificate document for a certificate id.
+     * Returns a user's issued certificates, newest first.
      *
-     * @param  int               $certid The certificate record id.
-     * @return \stored_file|null          The stored PDF, or null if absent.
+     * @param  int   $userid The recipient user id.
+     * @return array         Certificate records keyed by id.
+     */
+    public static function get_for_user(int $userid): array {
+        global $DB;
+
+        // The id tiebreak keeps "newest first" deterministic when two
+        // certificates share a timecreated second.
+        return $DB->get_records(
+            'local_educheckout_core_certificates',
+            ['userid' => $userid],
+            'timecreated DESC, id DESC'
+        );
+    }
+
+    /**
+     * Returns the stored PDF for a certificate, or null if none exists.
+     *
+     * @param  int                $certid The certificate record id.
+     * @return \stored_file|null           The stored file, or null.
      */
     public static function get_file(int $certid): ?\stored_file {
         global $DB;
