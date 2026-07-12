@@ -36,6 +36,7 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 require_once($CFG->libdir . '/adminlib.php');
+require_once($CFG->libdir . '/filelib.php');
 
 use local_educheckout_core\admission\application_manager;
 use core\output\notification;
@@ -54,12 +55,18 @@ if ($statusfilter !== '' && !in_array($statusfilter, application_manager::ALL_ST
 }
 $returnurl = new moodle_url($pageurl, $statusfilter !== '' ? ['status' => $statusfilter] : []);
 
-// Decision action: move an application to a new status. Sesskey guarded; the
-// manager validates the target and refuses a terminal application.
+// Decision action: move an application to a new status. Sesskey guarded, and
+// the target is restricted to a reviewer's allowed statuses before it reaches
+// the manager, so a crafted request cannot withdraw or regress an application.
 $action = optional_param('action', '', PARAM_ALPHA);
 $appid  = optional_param('id', 0, PARAM_INT);
 $to     = optional_param('to', '', PARAM_ALPHA);
-if ($action === 'setstatus' && $appid && $to && confirm_sesskey()) {
+if (
+    $action === 'setstatus'
+    && $appid
+    && in_array($to, application_manager::REVIEWER_TARGET_STATUSES, true)
+    && confirm_sesskey()
+) {
     if (application_manager::set_status($appid, $to)) {
         redirect(
             $returnurl,
@@ -96,6 +103,20 @@ if ($statusfilter !== '') {
     $params['status'] = $statusfilter;
 }
 
+// Page the queue so a large backlog stays fully reachable, not silently capped.
+$perpage = 50;
+$page    = optional_param('page', 0, PARAM_INT);
+$total   = $DB->count_records_sql(
+    "SELECT COUNT(1) FROM {local_educheckout_core_applications} a $where",
+    $params
+);
+
+if (!$total) {
+    echo $OUTPUT->notification(get_string('admissions_review_none', $component), 'info');
+    echo $OUTPUT->footer();
+    exit;
+}
+
 // Applicant name fields resolved properly for fullname(); course left-joined so
 // an application whose course was deleted still appears in the queue.
 $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
@@ -105,23 +126,11 @@ $sql = "SELECT a.*{$namefields}, c.fullname AS coursename
      LEFT JOIN {course} c ON c.id = a.courseid
           $where
       ORDER BY a.timecreated DESC";
-$applications = $DB->get_records_sql($sql, $params, 0, 200);
-
-if (!$applications) {
-    echo $OUTPUT->notification(get_string('admissions_review_none', $component), 'info');
-    echo $OUTPUT->footer();
-    exit;
-}
+$applications = $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 
 // Target statuses a reviewer can move an application to (the initial submitted
 // state and the applicant-only withdrawn state are not reviewer decisions).
-$targetstatuses = [
-    application_manager::STATUS_REVIEW,
-    application_manager::STATUS_OFFERED,
-    application_manager::STATUS_ACCEPTED,
-    application_manager::STATUS_WAITLISTED,
-    application_manager::STATUS_REJECTED,
-];
+$targetstatuses = application_manager::REVIEWER_TARGET_STATUSES;
 $statusmenu = [];
 foreach ($targetstatuses as $status) {
     $statusmenu[$status] = get_string('application_status_' . $status, $component);
@@ -199,4 +208,5 @@ foreach ($applications as $app) {
 }
 
 echo html_writer::table($table);
+echo $OUTPUT->paging_bar($total, $page, $perpage, $returnurl);
 echo $OUTPUT->footer();

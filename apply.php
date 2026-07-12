@@ -87,21 +87,16 @@ if ($data = $mform->get_data()) {
     // detected from a learner's enrolment, and an applicant is not yet enrolled.
     // It is resolved when the application converts to an enrolment, matching the
     // enrolments table's own detect-on-enrolment pattern.
-    $applicationid = application_manager::create(
+    //
+    // The draft documents are passed to create(), which saves them under its
+    // per-learner lock only when it inserts a new row — so a race loser never
+    // overwrites the winning application's documents.
+    application_manager::create(
         (int) $USER->id,
         (int) $data->courseid,
-        isset($data->message) ? (string) $data->message : null
-    );
-
-    // Save any uploaded supporting documents into the application's file area,
-    // keyed by the new application id.
-    file_save_draft_area_files(
-        (int) $data->documents,
-        $context->id,
-        $component,
-        application_manager::FILEAREA,
-        $applicationid,
-        application_manager::filemanager_options()
+        isset($data->message) ? (string) $data->message : null,
+        null,
+        (int) $data->documents
     );
 
     redirect(

@@ -101,6 +101,21 @@ class application_manager {
         self::STATUS_WITHDRAWN,
     ];
 
+    /**
+     * Statuses a reviewer may move an application to.
+     *
+     * Excludes the initial submitted state and the applicant-only withdrawn
+     * state, so a reviewer cannot regress an application to submitted or
+     * withdraw it on the applicant's behalf — even via a crafted request.
+     */
+    const REVIEWER_TARGET_STATUSES = [
+        self::STATUS_REVIEW,
+        self::STATUS_OFFERED,
+        self::STATUS_ACCEPTED,
+        self::STATUS_WAITLISTED,
+        self::STATUS_REJECTED,
+    ];
+
     /** Lock type serialising a learner's application creation. */
     const LOCK_TYPE = 'local_educheckout_core_admissions';
 
@@ -130,10 +145,18 @@ class application_manager {
     public static function filemanager_options(): array {
         global $CFG;
 
+        // FILE_INTERNAL lives in filelib, which is not guaranteed loaded when a
+        // form builds its elements; require it so the constant is always defined.
+        require_once($CFG->libdir . '/filelib.php');
+
         return [
             'subdirs'        => 0,
             'maxfiles'       => self::MAX_FILES,
             'maxbytes'       => $CFG->maxbytes,
+            // Store a durable internal copy: an applicant cannot attach an
+            // external repository alias/link that could later become unreachable
+            // for review or Privacy export.
+            'return_types'   => FILE_INTERNAL,
             'accepted_types' => ['.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt', '.png', '.jpg', '.jpeg'],
         ];
     }
@@ -147,19 +170,26 @@ class application_manager {
      * if a live application already exists for the course, its id is returned
      * rather than opening a duplicate.
      *
-     * @param  int         $userid   The applicant.
-     * @param  int         $courseid The course applied to.
-     * @param  string|null $message  The applicant's supporting statement.
-     * @param  string|null $pathway  The pathway the application relates to, or null.
-     * @return int                   The created (or existing live) application id.
+     * When a draft file itemid is given, its supporting documents are saved to
+     * the new application's file area under the same lock, so a race loser (which
+     * receives the existing application's id) never overwrites the winner's
+     * documents — only a genuine insert stores files.
+     *
+     * @param  int         $userid      The applicant.
+     * @param  int         $courseid    The course applied to.
+     * @param  string|null $message     The applicant's supporting statement.
+     * @param  string|null $pathway     The pathway the application relates to, or null.
+     * @param  int|null    $draftitemid Draft area with supporting documents, or null.
+     * @return int                      The created (or existing live) application id.
      */
     public static function create(
         int $userid,
         int $courseid,
         ?string $message = null,
-        ?string $pathway = null
+        ?string $pathway = null,
+        ?int $draftitemid = null
     ): int {
-        global $DB;
+        global $DB, $CFG;
 
         if (!self::is_enabled()) {
             throw new \moodle_exception('application_unavailable', 'local_educheckout_core');
@@ -176,6 +206,8 @@ class application_manager {
         try {
             // Re-check under the lock: an existing live application wins, so a
             // race resolves to the one already lodged rather than a duplicate.
+            // The loser's draft documents are deliberately not saved, so the
+            // winning application's documents are preserved.
             [$insql, $params] = $DB->get_in_or_equal(self::ACTIVE_STATUSES, SQL_PARAMS_NAMED);
             $params['userid'] = $userid;
             $params['courseid'] = $courseid;
@@ -203,7 +235,23 @@ class application_manager {
                 'usermodified'  => $userid,
             ];
 
-            return (int) $DB->insert_record(self::TABLE, $record);
+            $applicationid = (int) $DB->insert_record(self::TABLE, $record);
+
+            // Store the supporting documents against the new application, still
+            // under the lock so the save is atomic with the insert.
+            if ($draftitemid !== null) {
+                require_once($CFG->libdir . '/filelib.php');
+                file_save_draft_area_files(
+                    $draftitemid,
+                    \context_system::instance()->id,
+                    'local_educheckout_core',
+                    self::FILEAREA,
+                    $applicationid,
+                    self::filemanager_options()
+                );
+            }
+
+            return $applicationid;
         } finally {
             $lock->release();
         }
