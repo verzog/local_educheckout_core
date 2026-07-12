@@ -32,8 +32,10 @@
 // What is NOT here (by design):
 // - No direct function calls to GPL storefront plugins. Integration is
 // handled entirely via event observers (db/events.php + classes/observer.php).
-// - No custom navigation code. Admin navigation uses $ADMIN->add() in
-// settings.php exclusively.
+// - No admin navigation code: admin pages use $ADMIN->add() in settings.php
+// exclusively. Learner-facing links use the myprofile_navigation callback
+// below (a per-user profile node, not an admin menu), so a student can reach
+// their own fee and invoice pages.
 // - No business logic. All logic lives in classes/ and is autoloaded.
 
 // Moodle navigation callbacks
@@ -368,4 +370,68 @@ function local_educheckout_core_pluginfile(
     send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
 
     return true;
+}
+
+/**
+ * Adds a learner's fee and invoice pages to their profile.
+ *
+ * Surfaces the "My fees" and account-statement pages (while fees are enabled)
+ * and the "My invoices" page on a student's own profile, so they can reach
+ * these self-service pages without an admin-only navigation node. Shown only to
+ * the user viewing their own profile; a fees manager reaches any student's
+ * statement from the Student accounts page instead.
+ *
+ * @param  \core_user\output\myprofile\tree $tree          The profile tree to add nodes to.
+ * @param  \stdClass                        $user          The user whose profile is shown.
+ * @param  bool                             $iscurrentuser Whether the viewer owns the profile.
+ * @param  \stdClass|null                   $course        The course context, if any.
+ * @return void
+ */
+function local_educheckout_core_myprofile_navigation(
+    \core_user\output\myprofile\tree $tree,
+    $user,
+    $iscurrentuser,
+    $course
+): void {
+    unset($user, $course); // Provided by the callback contract; not used here.
+
+    // Only a learner's own fee and invoice pages, and only to them.
+    if (!$iscurrentuser) {
+        return;
+    }
+
+    $component = 'local_educheckout_core';
+
+    $category = new \core_user\output\myprofile\category(
+        'local_educheckout_core',
+        get_string('profile_category', $component),
+        null
+    );
+    $tree->add_category($category);
+
+    // The fee pages are only meaningful while the fees subsystem is enabled.
+    if (\local_educheckout_core\fee\charge_manager::is_enabled()) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_myfees',
+            get_string('myfees_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/myfees.php')
+        ));
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_statement',
+            get_string('statement_download', $component),
+            null,
+            new moodle_url('/local/educheckout_core/fee_statement.php')
+        ));
+    }
+
+    $tree->add_node(new \core_user\output\myprofile\node(
+        'local_educheckout_core',
+        'local_educheckout_core_myinvoices',
+        get_string('myinvoices_heading', $component),
+        null,
+        new moodle_url('/local/educheckout_core/myinvoices.php')
+    ));
 }

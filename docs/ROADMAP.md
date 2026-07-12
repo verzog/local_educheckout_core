@@ -280,9 +280,13 @@ invoices are **numbered sequentially** with a configurable prefix.
     is fined at most once per rule). Gated by the fees kill-switch; the log is
     learner data in the Privacy provider (deleted with the charge) and the rules
     are shared config (author anonymised).
-  - **PR 8 (next)** — a learner profile-navigation entry for the myfees /
-    myinvoices / statement surfaces (reverses the earlier deferral; the pages are
-    already URL-reachable and cross-linked).
+  - **PR 8 (shipped)** — a learner **profile-navigation entry** surfacing the
+    myfees / statement / myinvoices pages. A `myprofile_navigation` callback in
+    `lib.php` adds a "Fees and invoices" category to a student's *own* profile
+    (only when `$iscurrentuser`); the fee and statement nodes appear only while
+    fees are enabled, the invoices node always. This reverses the earlier
+    admin-only-navigation deferral for learner self-service surfaces only —
+    admin pages still register via `$ADMIN->add()` in settings.php.
 - **Note:** invoices carry buyer name and email, so unlike the template table
   they *are* learner personal data — registered in the Privacy provider
   (metadata, discovery, export-with-files, and erasure that removes the PDFs

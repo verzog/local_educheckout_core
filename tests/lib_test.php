@@ -189,6 +189,56 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
+     * The profile navigation surfaces the learner's own fee and invoice pages.
+     *
+     * @return void
+     */
+    public function test_myprofile_navigation_current_user(): void {
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+        $user = $this->getDataGenerator()->create_user();
+        $tree = new \core_user\output\myprofile\tree();
+
+        local_educheckout_core_myprofile_navigation($tree, $user, true, null);
+
+        $this->assertArrayHasKey('local_educheckout_core_myfees', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckout_core_statement', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckout_core_myinvoices', $tree->nodes);
+    }
+
+    /**
+     * Another user's profile shows none of the learner's fee pages.
+     *
+     * @return void
+     */
+    public function test_myprofile_navigation_other_user(): void {
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+        $user = $this->getDataGenerator()->create_user();
+        $tree = new \core_user\output\myprofile\tree();
+
+        local_educheckout_core_myprofile_navigation($tree, $user, false, null);
+
+        $this->assertArrayNotHasKey('local_educheckout_core_myfees', $tree->nodes);
+        $this->assertArrayNotHasKey('local_educheckout_core_myinvoices', $tree->nodes);
+    }
+
+    /**
+     * With fees disabled the fee nodes are hidden, but invoices remain.
+     *
+     * @return void
+     */
+    public function test_myprofile_navigation_fees_disabled(): void {
+        // Kill-switch left off (default).
+        $user = $this->getDataGenerator()->create_user();
+        $tree = new \core_user\output\myprofile\tree();
+
+        local_educheckout_core_myprofile_navigation($tree, $user, true, null);
+
+        $this->assertArrayNotHasKey('local_educheckout_core_myfees', $tree->nodes);
+        $this->assertArrayNotHasKey('local_educheckout_core_statement', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckout_core_myinvoices', $tree->nodes);
+    }
+
+    /**
      * Inserts a certificate row with the given code and expiry.
      *
      * @param  string   $code       The verification code.
