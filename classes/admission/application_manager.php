@@ -320,7 +320,14 @@ class application_manager {
             return false;
         }
 
-        return self::set_status($id, self::STATUS_WITHDRAWN);
+        if (!self::set_status($id, self::STATUS_WITHDRAWN)) {
+            return false;
+        }
+
+        // A withdrawal also reverses any enrolment an earlier acceptance granted.
+        self::suspend_enrolment($app);
+
+        return true;
     }
 
     /**
@@ -360,5 +367,245 @@ class application_manager {
         ]);
 
         return true;
+    }
+
+    /**
+     * Applies a reviewer's decision: sets the status, notifies the applicant,
+     * and enrols them on acceptance.
+     *
+     * The single entry point the review UI uses. Only a reviewer target status
+     * is accepted, so the applicant-only withdrawn state and the initial
+     * submitted state cannot be set here. On a successful move the applicant is
+     * notified and, when enrolment-on-acceptance is enabled, an accepted
+     * application enrols the learner. The side effects never break the decision:
+     * a notification or enrolment failure is logged, not thrown.
+     *
+     * @param  int    $id     The application id.
+     * @param  string $status The target reviewer status.
+     * @return bool           True if the application moved to the new status.
+     */
+    public static function review_transition(int $id, string $status): bool {
+        if (!in_array($status, self::REVIEWER_TARGET_STATUSES, true)) {
+            return false;
+        }
+
+        if (!self::get($id) || !self::set_status($id, $status)) {
+            return false;
+        }
+
+        // Re-read so the notification and enrolment act on the committed state.
+        $application = self::get($id);
+
+        self::notify_status_change($application);
+
+        if ($status === self::STATUS_ACCEPTED) {
+            self::maybe_enrol_on_accept($application);
+        } else {
+            // Any move off accepted (review, offered, waitlisted, rejected)
+            // reverses the enrolment an earlier acceptance may have granted.
+            self::suspend_enrolment($application);
+        }
+
+        return true;
+    }
+
+    /**
+     * Notifies the applicant that their application status changed.
+     *
+     * Gated by the admissions notification setting (and, within the messenger,
+     * the communication kill-switch). Never throws: a mail failure must not
+     * break a reviewer's decision.
+     *
+     * @param  \stdClass $application The application, at its new status.
+     * @return void
+     */
+    private static function notify_status_change(\stdClass $application): void {
+        global $DB;
+
+        if ((string) get_config('local_educheckout_core', 'admissions_notify_applicant') === '0') {
+            return;
+        }
+
+        try {
+            $user = \core_user::get_user($application->userid);
+            if (!$user) {
+                return;
+            }
+
+            $course = $DB->get_record(
+                'course',
+                ['id' => $application->courseid],
+                'id, fullname',
+                IGNORE_MISSING
+            );
+            $coursename = $course
+                ? format_string($course->fullname, true, ['context' => \context_system::instance()])
+                : get_string('application_course_deleted', 'local_educheckout_core');
+
+            $statuskey = 'application_status_' . $application->status;
+            $statuslabel = get_string_manager()->string_exists($statuskey, 'local_educheckout_core')
+                ? get_string($statuskey, 'local_educheckout_core')
+                : $application->status;
+
+            $subject = get_string('application_notify_subject', 'local_educheckout_core', $coursename);
+            $body = get_string('application_notify_body', 'local_educheckout_core', (object) [
+                'course' => $coursename,
+                'status' => $statuslabel,
+                'url'    => (new \moodle_url('/local/educheckout_core/myapplications.php'))->out(false),
+            ]);
+
+            \local_educheckout_core\messenger::notify_user(
+                $user,
+                'application_status',
+                $subject,
+                $body
+            );
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: application status notification failed: ' . $e->getMessage(),
+                DEBUG_DEVELOPER
+            );
+        }
+    }
+
+    /**
+     * Enrols an accepted applicant into the course, when configured to.
+     *
+     * Opt-in via admissions_enrol_on_accept and idempotent (an already-enrolled
+     * learner is left alone). Uses core manual enrolment. Never throws: an
+     * enrolment failure is logged so the acceptance still stands.
+     *
+     * @param  \stdClass $application The accepted application.
+     * @return void
+     */
+    private static function maybe_enrol_on_accept(\stdClass $application): void {
+        global $CFG, $DB;
+
+        if ((string) get_config('local_educheckout_core', 'admissions_enrol_on_accept') !== '1') {
+            return;
+        }
+
+        try {
+            require_once($CFG->libdir . '/enrollib.php');
+
+            // Manual enrolment must be enabled site-wide for the enrolment to
+            // grant real course access; if it is disabled, skip rather than
+            // create a phantom enrolment nobody can act on.
+            if (!enrol_is_enabled('manual')) {
+                return;
+            }
+
+            // Throws if the course no longer exists; caught below.
+            $course = get_course($application->courseid);
+
+            $coursecontext = \context_course::instance($course->id);
+            // Only an *active* enrolment satisfies acceptance: a suspended or
+            // expired one must be reactivated, so check active-only here.
+            if (is_enrolled($coursecontext, $application->userid, '', true)) {
+                return;
+            }
+
+            $plugin = enrol_get_plugin('manual');
+            if (!$plugin) {
+                return;
+            }
+
+            // Reuse the course's enabled manual instance, or add the default one.
+            $instance = null;
+            foreach (enrol_get_instances($course->id, true) as $candidate) {
+                if ($candidate->enrol === 'manual') {
+                    $instance = $candidate;
+                    break;
+                }
+            }
+            if (!$instance) {
+                $instanceid = $plugin->add_default_instance($course);
+                if (!$instanceid) {
+                    return;
+                }
+                $instance = $DB->get_record('enrol', ['id' => $instanceid]);
+            }
+
+            // A disabled instance grants no access either; do not enrol into one.
+            if ((int) $instance->status !== ENROL_INSTANCE_ENABLED) {
+                return;
+            }
+
+            // Honour the instance's enrolment period so an accepted applicant
+            // expires exactly as a manually enrolled learner would, rather than
+            // gaining indefinite access.
+            $timestart = time();
+            $timeend = !empty($instance->enrolperiod) ? $timestart + (int) $instance->enrolperiod : 0;
+
+            // Enrol with the manual instance's default role (typically student),
+            // so the learner gains the course role, not just an empty enrolment.
+            $plugin->enrol_user(
+                $instance,
+                $application->userid,
+                $instance->roleid ?: null,
+                $timestart,
+                $timeend
+            );
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: enrolment on acceptance failed: ' . $e->getMessage(),
+                DEBUG_DEVELOPER
+            );
+        }
+    }
+
+    /**
+     * Suspends the applicant's manual enrolment when an acceptance is reversed.
+     *
+     * Mirrors maybe_enrol_on_accept: only acts while enrolment-on-acceptance is
+     * enabled, and suspends (never unenrols) so the move is reversible — grades
+     * and records survive, and re-accepting reactivates the enrolment. Applies
+     * when a reviewer moves an application off accepted (to review, offered,
+     * waitlisted, or rejected) or the applicant withdraws it. Never throws.
+     *
+     * @param  \stdClass $application The application whose acceptance is reversed.
+     * @return void
+     */
+    private static function suspend_enrolment(\stdClass $application): void {
+        global $CFG, $DB;
+
+        if ((string) get_config('local_educheckout_core', 'admissions_enrol_on_accept') !== '1') {
+            return;
+        }
+
+        try {
+            require_once($CFG->libdir . '/enrollib.php');
+
+            if (!enrol_is_enabled('manual')) {
+                return;
+            }
+
+            // Throws if the course no longer exists; caught below.
+            $course = get_course($application->courseid);
+
+            $plugin = enrol_get_plugin('manual');
+            if (!$plugin) {
+                return;
+            }
+
+            // Suspend the learner's active enrolment on each manual instance.
+            foreach (enrol_get_instances($course->id, true) as $instance) {
+                if ($instance->enrol !== 'manual') {
+                    continue;
+                }
+                $userenrolment = $DB->get_record('user_enrolments', [
+                    'enrolid' => $instance->id,
+                    'userid'  => $application->userid,
+                ]);
+                if ($userenrolment && (int) $userenrolment->status === ENROL_USER_ACTIVE) {
+                    $plugin->update_user_enrol($instance, $application->userid, ENROL_USER_SUSPENDED);
+                }
+            }
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: enrolment suspension failed: ' . $e->getMessage(),
+                DEBUG_DEVELOPER
+            );
+        }
     }
 }

@@ -67,7 +67,7 @@ if (
     && in_array($to, application_manager::REVIEWER_TARGET_STATUSES, true)
     && confirm_sesskey()
 ) {
-    if (application_manager::set_status($appid, $to)) {
+    if (application_manager::review_transition($appid, $to)) {
         redirect(
             $returnurl,
             get_string('admissions_status_updated', $component),
