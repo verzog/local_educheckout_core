@@ -103,6 +103,17 @@ $ADMIN->add(
     )
 );
 
+// Fee structures — rules that assess charges (manually or on enrolment).
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_feestructures',
+        new lang_string('feestructures', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/fee_structures.php'),
+        'local/educheckout_core:managefees'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

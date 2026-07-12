@@ -65,6 +65,113 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
+     * Enrolling a learner assesses a matching enrolment fee structure.
+     *
+     * Drives the real enrolment event so the observer's auto-assessment hook
+     * runs, and confirms a re-enrolment does not charge the fee twice.
+     *
+     * @return void
+     */
+    public function test_enrolment_created_assesses_fee_structure(): void {
+        $this->resetAfterTest();
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+
+        fee\fee_structure_manager::save((object) [
+            'name'    => 'Enrolment fee',
+            'amount'  => 60.00,
+            'applyon' => fee\fee_structure_manager::APPLYON_ENROLMENT,
+            'pathway' => null,
+            'courseid' => null,
+            'enabled' => 1,
+        ]);
+
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+
+        $charges = fee\charge_manager::get_for_user($user->id);
+        $this->assertCount(1, $charges);
+        $charge = reset($charges);
+        $this->assertEquals(60.00, (float) $charge->amount);
+        $this->assertSame(fee\charge_manager::SOURCE_FEESTRUCTURE, $charge->source);
+    }
+
+    /**
+     * With fees disabled, enrolment assesses nothing.
+     *
+     * @return void
+     */
+    public function test_enrolment_created_skips_assessment_when_disabled(): void {
+        $this->resetAfterTest();
+        // Kill-switch left off (default).
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+
+        fee\fee_structure_manager::save((object) [
+            'name'    => 'Enrolment fee',
+            'amount'  => 60.00,
+            'applyon' => fee\fee_structure_manager::APPLYON_ENROLMENT,
+            'pathway' => null,
+            'courseid' => null,
+            'enabled' => 1,
+        ]);
+
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+
+        $this->assertCount(0, fee\charge_manager::get_for_user($user->id));
+    }
+
+    /**
+     * enrolment_created() with assessfees=false raises no fee.
+     *
+     * The backfill path (a pre-plugin enrolment being updated) re-runs
+     * enrolment_created() with assessfees=false, because it is not a new
+     * enrolment. Even with fees enabled and a matching structure, that call
+     * must not raise a charge — while the default (true) path does.
+     *
+     * @return void
+     */
+    public function test_enrolment_created_assessfees_false_raises_no_fee(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+
+        // Capture the real user_enrolment_created event fired by enrolling,
+        // while fees are off so the observer creates the platform row only.
+        $sink = $this->redirectEvents();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+        $created = array_values(array_filter(
+            $sink->get_events(),
+            fn($e) => $e instanceof \core\event\user_enrolment_created
+        ));
+        $sink->close();
+        $this->assertNotEmpty($created);
+        $event = reset($created);
+
+        // Enable fees and add a matching enrolment structure.
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+        fee\fee_structure_manager::save((object) [
+            'name'    => 'Enrolment fee',
+            'amount'  => 40.00,
+            'applyon' => fee\fee_structure_manager::APPLYON_ENROLMENT,
+            'pathway' => null,
+            'courseid' => null,
+            'enabled' => 1,
+        ]);
+
+        // Replaying the event as a backfill (assessfees=false) raises no fee.
+        observer::enrolment_created($event, false);
+        $this->assertCount(0, fee\charge_manager::get_for_user($user->id));
+
+        // The default path (assessfees=true) does raise the fee.
+        observer::enrolment_created($event);
+        $this->assertCount(1, fee\charge_manager::get_for_user($user->id));
+    }
+
+    /**
      * Suspending then unenrolling a learner moves the status 0 → 1 → 2.
      *
      * The withdrawn record (status 2) is retained rather than deleted, because

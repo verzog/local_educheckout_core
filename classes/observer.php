@@ -58,9 +58,14 @@ class observer
      * and end dates from the Moodle enrolment instance.
      *
      * @param  \core\event\user_enrolment_created $event
+     * @param  bool                               $assessfees Whether to run fee-structure
+     *                                                         assessment; false on a backfill.
      * @return void
      */
-    public static function enrolment_created(\core\event\user_enrolment_created $event): void {
+    public static function enrolment_created(
+        \core\event\user_enrolment_created $event,
+        bool $assessfees = true
+    ): void {
         try {
             global $DB;
 
@@ -125,6 +130,15 @@ class observer
                     'timeend'      => $timeend,
                 ]);
             }
+
+            // Auto-assess any matching enrolment fee structures. Idempotent and
+            // gated by the fees kill-switch, so a re-enrolment never charges the
+            // same fee twice and nothing happens while fees are disabled. Skipped
+            // on the backfill path (a pre-existing enrolment being updated is not
+            // a new enrolment, so it must not raise a fresh fee).
+            if ($assessfees) {
+                fee\fee_structure_manager::assess_for_enrolment($userid, $courseid, $pathway);
+            }
         } catch (\Throwable $e) {
             // Log but do not re-throw — must never block Moodle's enrolment.
             debugging(
@@ -164,12 +178,14 @@ class observer
             if (!$record) {
                 // No platform record exists yet — create one now.
                 // This handles the edge case where an enrolment predates the
-                // platform installation.
+                // platform installation. Do not assess fees here: this is a
+                // backfill of an old enrolment, not a new one.
                 self::enrolment_created(
                     \core\event\user_enrolment_created::create_from_userid_and_courseid(
                         $userid,
                         $courseid
-                    )
+                    ),
+                    false
                 );
                 return;
             }
