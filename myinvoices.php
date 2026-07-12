@@ -53,6 +53,14 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('myinvoices_heading', $component));
 echo html_writer::tag('p', get_string('myinvoices_intro', $component));
 
+echo html_writer::div(
+    html_writer::link(
+        new moodle_url('/local/educheckout_core/myfees.php'),
+        get_string('myinvoices_fees_link', $component)
+    ),
+    'mb-3'
+);
+
 $invoices = manager::get_for_user((int) $USER->id);
 
 if (!$invoices) {
