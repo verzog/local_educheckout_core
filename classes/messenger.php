@@ -183,6 +183,90 @@ class messenger {
     }
 
     /**
+     * Emails a generated tax invoice to the buyer as a PDF attachment.
+     *
+     * The invoice travels as its rendered PDF so its layout survives mailing,
+     * with a short plain-text body. Honours the email_enabled kill-switch and
+     * returns false (rather than throwing) when it cannot send, so a caller on
+     * the generation path is never broken by a mail failure.
+     *
+     * @param  int  $invoiceid The invoice record id.
+     * @return bool             True if the email was handed to Moodle for delivery.
+     */
+    public static function email_invoice(int $invoiceid): bool {
+        global $CFG, $SITE;
+
+        if (!self::is_enabled()) {
+            return false;
+        }
+
+        $invoice = \local_educheckout_core\invoice\manager::get($invoiceid);
+        if (!$invoice) {
+            return false;
+        }
+
+        $user = \core_user::get_user($invoice->userid);
+        if (!$user) {
+            return false;
+        }
+
+        // A tax invoice is a fixed legal record, so it must reach the name and
+        // address captured on it, not the buyer's current profile (which may have
+        // changed since issue). Send to a clone carrying the invoice snapshot; the
+        // clone keeps the buyer's mail preferences but overrides the identity.
+        $buyeremail = trim((string) $invoice->buyeremail);
+        if ($buyeremail === '') {
+            return false;
+        }
+        $buyername = trim((string) $invoice->buyername);
+        $recipient = clone $user;
+        $recipient->email = $buyeremail;
+        if ($buyername !== '') {
+            $recipient->firstname = $buyername;
+            $recipient->lastname  = '';
+        }
+
+        $file = \local_educheckout_core\invoice\manager::get_file($invoiceid);
+        if (!$file) {
+            return false;
+        }
+
+        // Moodle attaches a file to an email by a dataroot-relative path, so copy
+        // the stored PDF into a temp directory (under dataroot) and pass that path.
+        $tempdir  = make_temp_directory('local_educheckout_core/invoice');
+        $temppath = $tempdir . '/' . $file->get_filename();
+        $file->copy_content_to($temppath);
+        $relpath  = str_replace($CFG->dataroot . '/', '', $temppath);
+
+        $sitename = format_string($SITE->fullname);
+        $body = get_string('email_invoice_body', self::COMPONENT, (object) [
+            'buyer'  => $buyername !== '' ? $buyername : fullname($user),
+            'number' => $invoice->invoicenumber,
+            'site'   => $sitename,
+        ]);
+
+        try {
+            return email_to_user(
+                $recipient,
+                self::sender(),
+                get_string('email_invoice_subject', self::COMPONENT, $sitename),
+                $body,
+                text_to_html($body),
+                $relpath,
+                $file->get_filename()
+            );
+        } finally {
+            // Remove the temporary PDF once the send attempt is done: it carries
+            // the buyer's name, so leaving it would let copies accumulate in the
+            // temp area and outlive the privacy erasure, which only clears the
+            // canonical file-area copy.
+            if (file_exists($temppath)) {
+                unlink($temppath);
+            }
+        }
+    }
+
+    /**
      * Returns the user notifications are sent from.
      *
      * The no-reply user carries the outbound address; when email_fromname is

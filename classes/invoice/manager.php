@@ -138,6 +138,7 @@ class manager {
             return null;
         }
 
+        $record = null;
         try {
             // Re-check under the lock: a concurrent settlement may have created
             // the invoice between the pre-check and acquiring the lock.
@@ -148,8 +149,6 @@ class manager {
 
             $record = self::build_record($payment);
             self::persist($record);
-
-            return $record;
         } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core: invoice generation failed for payment ' . $paymentid
@@ -159,6 +158,37 @@ class manager {
             return null;
         } finally {
             $lock->release();
+        }
+
+        // Email the buyer after releasing the lock, so a slow send never
+        // serialises other invoice generation. Only a freshly created invoice
+        // reaches here; the idempotent return-existing paths never re-send.
+        self::maybe_email((int) $record->id);
+
+        return $record;
+    }
+
+    /**
+     * Emails a freshly generated invoice to the buyer when the toggle is on.
+     *
+     * Opt-in via email_invoice_on_issue and subject to the email kill-switch in
+     * the messenger. Swallowed: a mail failure must never undo a stored invoice.
+     *
+     * @param  int  $invoiceid The invoice record id.
+     * @return void
+     */
+    private static function maybe_email(int $invoiceid): void {
+        if ((string) get_config('local_educheckout_core', 'email_invoice_on_issue') !== '1') {
+            return;
+        }
+
+        try {
+            \local_educheckout_core\messenger::email_invoice($invoiceid);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: invoice email failed for invoice ' . $invoiceid,
+                DEBUG_DEVELOPER
+            );
         }
     }
 
@@ -243,6 +273,18 @@ class manager {
         global $DB;
 
         return $DB->get_records(self::TABLE, ['userid' => $userid], 'timecreated DESC');
+    }
+
+    /**
+     * Returns the most recent invoices across all users, newest first.
+     *
+     * @param  int   $limit The maximum number of invoices to return.
+     * @return array         Invoice records keyed by id, newest first.
+     */
+    public static function get_recent(int $limit = 100): array {
+        global $DB;
+
+        return $DB->get_records(self::TABLE, null, 'timecreated DESC', '*', 0, $limit);
     }
 
     /**

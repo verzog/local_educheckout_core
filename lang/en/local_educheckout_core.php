@@ -72,6 +72,16 @@ $string['email_enabled'] = 'Enable email notifications';
 $string['email_enabled_desc'] = 'When ticked, the platform sends transactional and notification emails such as certificate-issued and payment receipts. Untick to suppress all platform email.';
 $string['email_fromname'] = 'Email sender name';
 $string['email_fromname_desc'] = 'The display name shown as the sender on platform emails. Leave blank to use the site default.';
+$string['email_invoice_body'] = 'Hello {$a->buyer},
+
+Your tax invoice {$a->number} is attached to this email as a PDF.
+
+Regards,
+{$a->site}';
+$string['email_invoice_button'] = 'Email invoice';
+$string['email_invoice_failed'] = 'The invoice could not be emailed. Check that platform email is enabled and the buyer has an email address.';
+$string['email_invoice_sent'] = 'The invoice has been emailed to {$a}.';
+$string['email_invoice_subject'] = 'Your tax invoice from {$a}';
 $string['email_template'] = 'Email template';
 $string['enrolment_count'] = 'Active enrolments';
 $string['enrolment_framework'] = 'Enrolment framework';
@@ -99,9 +109,11 @@ $string['error_refund_not_allowed'] = 'This payment cannot be refunded.';
 $string['error_stripe_not_configured'] = 'Stripe Connect is not configured. Please contact your administrator.';
 $string['invoice_amounts_note'] = 'All amounts are shown in {$a}.';
 $string['invoice_billto'] = 'Bill to';
+$string['invoice_col_buyer'] = 'Buyer';
 $string['invoice_col_description'] = 'Description';
 $string['invoice_col_gst'] = 'GST';
 $string['invoice_col_net'] = 'Amount (ex GST)';
+$string['invoice_col_number'] = 'Invoice number';
 $string['invoice_col_total'] = 'Total';
 $string['invoice_download'] = 'Download invoice';
 $string['invoice_footer_note'] = 'This document is a tax invoice.';
@@ -115,6 +127,9 @@ $string['invoice_meta_date'] = 'Date:';
 $string['invoice_meta_number'] = 'Invoice number:';
 $string['invoice_seller_abn'] = 'ABN:';
 $string['invoice_title'] = 'Tax Invoice';
+$string['invoices_report'] = 'Invoices report';
+$string['invoices_report_none'] = 'No invoices have been generated yet.';
+$string['invoices_report_recent_note'] = 'Showing the 100 most recent invoices.';
 $string['licence_button_buy'] = 'Buy licence';
 $string['licence_button_grant'] = 'Grant licence';
 $string['licence_button_renew'] = 'Renew licence';
@@ -142,6 +157,9 @@ $string['licence_tier_updated'] = 'The licensed tier has been updated.';
 $string['managetemplates'] = 'Certificate templates';
 $string['messageprovider:licence_expiry'] = 'EduCheckout Platform licence expiry warnings';
 $string['messageprovider:tier_overage'] = 'EduCheckout Platform tier overage alerts';
+$string['myinvoices_heading'] = 'My invoices';
+$string['myinvoices_intro'] = 'Your tax invoices for payments made on this platform. Each is available as a PDF.';
+$string['myinvoices_none'] = 'You have no invoices yet.';
 $string['notification_licence_expiry_body'] = 'The licence for the {$a->pathway} pathway expires on {$a->date} ({$a->days} day(s) away).
 
 Renew it from Site administration → EduCheckout Platform → Licensing to extend the term before it lapses. When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier.';
@@ -171,6 +189,7 @@ $string['pathway_shortcourses'] = 'Short Courses pathway';
 $string['pathway_vet'] = 'VET pathway';
 $string['payment_return_cancelled'] = 'Your payment was cancelled. No charge has been made.';
 $string['payment_return_heading'] = 'Payment status';
+$string['payment_return_invoices_link'] = 'View your invoices';
 $string['payment_return_success'] = 'Thank you — your payment is being processed. You will receive confirmation once it settles.';
 $string['payment_status_failed'] = 'Failed';
 $string['payment_status_paid'] = 'Paid';
@@ -263,6 +282,8 @@ $string['setting_currency'] = 'Currency';
 $string['setting_currency_desc'] = 'Currency for all transactions. Default: AUD.';
 $string['setting_email_certificate_on_issue'] = 'Email certificate on issue';
 $string['setting_email_certificate_on_issue_desc'] = 'When ticked, a newly issued certificate is emailed to the recipient as a PDF attachment. Requires platform email to be enabled on the Communication settings page. Off by default.';
+$string['setting_email_invoice_on_issue'] = 'Email invoice on generation';
+$string['setting_email_invoice_on_issue_desc'] = 'When ticked, a generated tax invoice is emailed to the buyer as a PDF attachment. Requires platform email to be enabled on the Communication settings page. Off by default.';
 $string['setting_enable_enrolment_count'] = 'Enable nightly enrolment count';
 $string['setting_enable_enrolment_count_desc'] = 'When ticked, the nightly task counts active enrolments, updates the billing tier, and emails tier-overage notices to administrators. Untick it to halt the count and its notifications immediately — a safety switch for when counts misfire in production. Reporting is never hard-blocked either way.';
 $string['setting_enable_licence_expiry'] = 'Enable licence expiry';

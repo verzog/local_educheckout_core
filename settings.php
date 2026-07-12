@@ -80,6 +80,18 @@ $ADMIN->add(
     )
 );
 
+// Invoices report — recent tax invoices, with download and (for managepayments
+// holders) a manual email-to-buyer action.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_invoices_report',
+        new lang_string('invoices_report', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/invoices_report.php'),
+        'local/educheckout_core:viewreports'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',
@@ -301,6 +313,17 @@ if ($hassiteconfig) {
             new lang_string('setting_invoice_business_address_desc', 'local_educheckout_core'),
             '',
             PARAM_TEXT
+        )
+    );
+
+    // Opt-in: email a generated invoice to the buyer as a PDF attachment. Off by
+    // default and also subject to the email kill-switch on the Communication page.
+    $settingsinvoicing->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/email_invoice_on_issue',
+            new lang_string('setting_email_invoice_on_issue', 'local_educheckout_core'),
+            new lang_string('setting_email_invoice_on_issue_desc', 'local_educheckout_core'),
+            0
         )
     );
 
