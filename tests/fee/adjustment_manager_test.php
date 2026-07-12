@@ -175,4 +175,27 @@ final class adjustment_manager_test extends \advanced_testcase {
         $this->assertCount(1, $found);
         $this->assertArrayHasKey((int) $overdue->id, $found);
     }
+
+    /**
+     * An already-fined charge drops out of the batch, so it cannot starve it.
+     *
+     * @return void
+     */
+    public function test_get_overdue_charges_excludes_fined(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $this->make_rule([
+            'type'   => adjustment_rule_manager::TYPE_FINE,
+            'method' => adjustment_rule_manager::METHOD_FIXED,
+            'value'  => 5,
+        ]);
+        $charge = charge_manager::assess($user->id, 100.00, 'Tuition', ['duedate' => time() - DAYSECS]);
+
+        // Before fining, the charge is in the batch.
+        $this->assertArrayHasKey((int) $charge->id, adjustment_manager::get_overdue_charges(10));
+
+        adjustment_manager::apply_late_fee($charge);
+
+        // Once fined it is excluded, so newer overdue charges are reached instead.
+        $this->assertArrayNotHasKey((int) $charge->id, adjustment_manager::get_overdue_charges(10));
+    }
 }

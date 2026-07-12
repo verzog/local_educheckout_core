@@ -113,74 +113,99 @@ class adjustment_manager {
             return 0;
         }
 
-        $courseid = isset($charge->courseid) ? (int) $charge->courseid : null;
-        $pathway  = $charge->pathway ?? null;
-        $owing = charge_manager::outstanding_amount($charge);
-        if ($owing <= 0.0) {
+        // Serialise against payment allocation for this student: a payment that
+        // settles during the daily run could cover the charge between its
+        // selection and fining, so take the same per-student lock the allocator
+        // uses and re-read the charge under it. A missed lock (rare contention)
+        // defers the fine to the next run rather than fining a stale balance.
+        $lock = allocator::acquire_user_lock((int) $charge->userid);
+        if (!$lock) {
             return 0;
         }
 
-        $rules = adjustment_rule_manager::get_matching(
-            adjustment_rule_manager::TYPE_FINE,
-            $courseid,
-            $pathway
-        );
-
-        $raised = 0;
-        foreach ($rules as $rule) {
-            if (self::already_applied((int) $charge->id, (int) $rule->id)) {
-                continue;
+        try {
+            $fresh = charge_manager::get((int) $charge->id);
+            if (!$fresh || $fresh->status !== charge_manager::STATUS_OUTSTANDING) {
+                return 0;
             }
-            $fee = self::compute_amount($rule, $owing);
-            if ($fee <= 0.0) {
-                continue;
+            $owing = charge_manager::outstanding_amount($fresh);
+            if ($owing <= 0.0) {
+                return 0;
             }
 
-            $fine = charge_manager::assess(
-                (int) $charge->userid,
-                $fee,
-                get_string('adjustment_late_fee_desc', 'local_educheckout_core', (string) $rule->name),
-                [
-                    'pathway'      => $pathway,
-                    'courseid'     => $courseid,
-                    'source'       => charge_manager::SOURCE_FINE,
-                    'usermodified' => 0,
-                ]
+            $courseid = isset($fresh->courseid) ? (int) $fresh->courseid : null;
+            $pathway  = $fresh->pathway ?? null;
+            $rules = adjustment_rule_manager::get_matching(
+                adjustment_rule_manager::TYPE_FINE,
+                $courseid,
+                $pathway
             );
-            unset($fine);
 
-            // Log against the original charge so the idempotency check holds.
-            self::record((int) $charge->id, (int) $rule->id, adjustment_rule_manager::TYPE_FINE, $fee);
-            $raised++;
+            $raised = 0;
+            foreach ($rules as $rule) {
+                if (self::already_applied((int) $fresh->id, (int) $rule->id)) {
+                    continue;
+                }
+                $fee = self::compute_amount($rule, $owing);
+                if ($fee <= 0.0) {
+                    continue;
+                }
+
+                charge_manager::assess(
+                    (int) $fresh->userid,
+                    $fee,
+                    get_string('adjustment_late_fee_desc', 'local_educheckout_core', (string) $rule->name),
+                    [
+                        'pathway'      => $pathway,
+                        'courseid'     => $courseid,
+                        'source'       => charge_manager::SOURCE_FINE,
+                        'usermodified' => 0,
+                    ]
+                );
+
+                // Log against the original charge so the idempotency check holds.
+                self::record((int) $fresh->id, (int) $rule->id, adjustment_rule_manager::TYPE_FINE, $fee);
+                $raised++;
+            }
+
+            return $raised;
+        } finally {
+            $lock->release();
         }
-
-        return $raised;
     }
 
     /**
-     * Returns outstanding charges that are past their due date.
+     * Returns outstanding charges that are past due and not yet fined.
      *
-     * A fine charge itself is skipped (it carries no due date), so late fees are
-     * never fined again. Ordered oldest due first and capped, so a single task
-     * run cannot overload cron on a large backlog.
+     * A charge that already carries a fine adjustment is excluded, so a backlog
+     * of already-fined charges cannot fill the capped batch every run and starve
+     * newer overdue charges (apply_late_fee applies every matching fine rule in
+     * one pass, so one fine marks a charge done). A fine charge itself carries no
+     * due date, so it is never selected. Ordered oldest due first and capped, so
+     * a single run cannot overload cron.
      *
      * @param  int   $limit The maximum number of charges to return.
-     * @return array         Overdue charge records keyed by id.
+     * @return array         Overdue, un-fined charge records keyed by id.
      */
     public static function get_overdue_charges(int $limit): array {
         global $DB;
 
-        $select = 'status = :status AND duedate IS NOT NULL AND duedate < :now';
+        $sql = "SELECT c.*
+                  FROM {" . charge_manager::TABLE . "} c
+                 WHERE c.status = :status
+                   AND c.duedate IS NOT NULL
+                   AND c.duedate < :now
+                   AND NOT EXISTS (
+                           SELECT 1
+                             FROM {" . self::TABLE . "} a
+                            WHERE a.chargeid = c.id AND a.type = :finetype)
+              ORDER BY c.duedate ASC, c.id ASC";
 
-        return $DB->get_records_select(
-            charge_manager::TABLE,
-            $select,
-            ['status' => charge_manager::STATUS_OUTSTANDING, 'now' => time()],
-            'duedate ASC, id ASC',
-            '*',
-            0,
-            $limit
-        );
+        return $DB->get_records_sql($sql, [
+            'status'   => charge_manager::STATUS_OUTSTANDING,
+            'now'      => time(),
+            'finetype' => adjustment_rule_manager::TYPE_FINE,
+        ], 0, $limit);
     }
 
     /**

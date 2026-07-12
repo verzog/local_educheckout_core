@@ -203,10 +203,11 @@ class provider implements
         $collection->add_database_table(
             'local_educheckout_core_adjustments',
             [
-                'chargeid'    => 'privacy:metadata:educheckout_core_adjustments:chargeid',
-                'type'        => 'privacy:metadata:educheckout_core_adjustments:type',
-                'amount'      => 'privacy:metadata:educheckout_core_adjustments:amount',
-                'timecreated' => 'privacy:metadata:educheckout_core_adjustments:timecreated',
+                'chargeid'     => 'privacy:metadata:educheckout_core_adjustments:chargeid',
+                'type'         => 'privacy:metadata:educheckout_core_adjustments:type',
+                'amount'       => 'privacy:metadata:educheckout_core_adjustments:amount',
+                'timecreated'  => 'privacy:metadata:educheckout_core_adjustments:timecreated',
+                'usermodified' => 'privacy:metadata:educheckout_core_adjustments:usermodified',
             ],
             'privacy:metadata:educheckout_core_adjustments'
         );
@@ -252,7 +253,8 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid7)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid8)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_feestructures} fs WHERE fs.usermodified = :userid9)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustrules} ar WHERE ar.usermodified = :userid10))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustrules} ar WHERE ar.usermodified = :userid10)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -266,6 +268,7 @@ class provider implements
             'userid8'      => $userid,
             'userid9'      => $userid,
             'userid10'     => $userid,
+            'userid11'     => $userid,
         ]);
 
         return $contextlist;
@@ -317,6 +320,11 @@ class provider implements
 
         // Admins who authored an adjustment rule appear via usermodified too.
         $sql = "SELECT usermodified FROM {local_educheckout_core_adjustrules} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Admins who applied an adjustment to a student's charge appear via
+        // usermodified too; the automated late-fee task records 0, which is skipped.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_adjustments} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -464,6 +472,18 @@ class provider implements
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'Adjustment rules'],
                     (object) ['records' => array_values($adjustrules)]
+                );
+            }
+
+            // Export any adjustments this user applied to a student's charge.
+            $appliedadjustments = $DB->get_records(
+                'local_educheckout_core_adjustments',
+                ['usermodified' => $userid]
+            );
+            if ($appliedadjustments) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Adjustments applied'],
+                    (object) ['records' => array_values($appliedadjustments)]
                 );
             }
         }
@@ -617,6 +637,14 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // Anonymise this admin's authorship of an adjustment applied to
+            // another student's charge (their own charges' adjustments are gone).
+            $DB->set_field(
+                'local_educheckout_core_adjustments',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -702,6 +730,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_adjustrules',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_adjustments',
             'usermodified',
             0,
             "usermodified $insql",

@@ -315,6 +315,7 @@ $string['privacy:metadata:educheckout_core_adjustments:amount'] = 'The amount re
 $string['privacy:metadata:educheckout_core_adjustments:chargeid'] = 'The charge the adjustment applies to.';
 $string['privacy:metadata:educheckout_core_adjustments:timecreated'] = 'The time the adjustment was applied.';
 $string['privacy:metadata:educheckout_core_adjustments:type'] = 'The adjustment type: discount, scholarship, or fine.';
+$string['privacy:metadata:educheckout_core_adjustments:usermodified'] = 'The administrator who applied the adjustment, if not an automated task.';
 $string['privacy:metadata:educheckout_core_adjustrules'] = 'Account-adjustment rules authored by administrators.';
 $string['privacy:metadata:educheckout_core_adjustrules:timemodified'] = 'The time the rule was last edited.';
 $string['privacy:metadata:educheckout_core_adjustrules:usermodified'] = 'The administrator who last edited the rule.';
