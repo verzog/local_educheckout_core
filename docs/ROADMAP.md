@@ -404,10 +404,19 @@ certificate, and `messenger` subsystems already built.
     **Guardian portal** node (shown only to linked guardians while the portal is
     enabled) reach it. Everything is read-only, gated by the kill-switch, and
     every learner id is re-checked against the link table before it is shown.
-  - **PR 3 (planned)** — **guardian alerts** via `messenger`: arrears, an
-    application status change, and (once attendance exists) absences, sent to
-    the linked guardians behind the communication kill-switch.
-  - **PR 4 (planned)** — **consent controls**: a learner can see and revoke who
+  - **PR 3 (shipped)** — **guardian alerts: application status.** When a
+    learner's course application changes status, their linked guardians are
+    messaged (learner name, course, new status, portal link) via a new
+    `guardian_alert` message provider. Event-driven off the existing review
+    notification, so no schema or cron. Gated by the guardian portal switch, a
+    new `guardian_alerts_enabled` switch (off by default), and the messenger
+    communication kill-switch; independent of the applicant-notify toggle.
+  - **PR 4 (planned)** — **guardian alerts: arrears.** A scheduled task alerts
+    guardians when a linked learner has overdue fees, reusing the
+    `guardian_alert` provider. Needs a small alerts-log table for idempotency
+    (alert once per overdue charge, not every cron tick) with Privacy coverage.
+    Absences follow once attendance exists.
+  - **PR 5 (planned)** — **consent controls**: a learner can see and revoke who
     follows them, and a guardian link can require the learner's consent before
     it becomes active.
 
