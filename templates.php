@@ -119,10 +119,18 @@ $table->head = [
 ];
 
 foreach ($templates as $template) {
-    $editurl = new moodle_url('/local/educheckout_core/template_edit.php', ['id' => $template->id]);
-    $delurl  = new moodle_url($pageurl, ['delete' => $template->id]);
+    $editurl    = new moodle_url('/local/educheckout_core/template_edit.php', ['id' => $template->id]);
+    $delurl     = new moodle_url($pageurl, ['delete' => $template->id]);
+    $previewurl = new moodle_url('/local/educheckout_core/template_preview.php', ['id' => $template->id]);
 
-    $actions = $OUTPUT->action_icon($editurl, new pix_icon('t/edit', get_string('edit')))
+    // Preview opens the sample-data PDF in a new tab so the list stays put.
+    $actions = $OUTPUT->action_icon(
+        $previewurl,
+        new pix_icon('t/preview', get_string('preview')),
+        null,
+        ['target' => '_blank']
+    )
+        . ' ' . $OUTPUT->action_icon($editurl, new pix_icon('t/edit', get_string('edit')))
         . ' ' . $OUTPUT->action_icon($delurl, new pix_icon('t/delete', get_string('delete')));
 
     $table->data[] = [
