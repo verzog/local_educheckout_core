@@ -72,6 +72,7 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_feestructures',
                 'local_educheckout_core_adjustments',
                 'local_educheckout_core_adjustrules',
+                'local_educheckout_core_admissioncaps',
                 'local_educheckout_core_applications',
             ],
             $tables
@@ -175,6 +176,47 @@ final class provider_test extends \advanced_testcase {
         ]);
         $this->assertNotEmpty($data->records);
         $this->assertEquals($structureid, (int) reset($data->records)->id);
+    }
+
+    /**
+     * A course-capacity author is discovered and anonymised, not deleted.
+     *
+     * @return void
+     */
+    public function test_admissioncap_author_discovered_and_anonymised(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $author = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->setUser($author);
+        application_manager::set_capacity((int) $course->id, 10);
+
+        // The author is discoverable both by context and within the context.
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($author->id)->get_contextids()
+        );
+        $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+        $this->assertContainsEquals($author->id, $userlist->get_userids());
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($author->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        // The shared capacity row survives; only the authorship link is cleared.
+        $this->assertTrue(
+            $DB->record_exists('local_educheckout_core_admissioncaps', ['courseid' => $course->id])
+        );
+        $this->assertEquals(
+            0,
+            (int) $DB->get_field('local_educheckout_core_admissioncaps', 'usermodified', ['courseid' => $course->id])
+        );
     }
 
     /**

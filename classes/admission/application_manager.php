@@ -38,6 +38,9 @@ class application_manager {
     /** The applications table. */
     const TABLE = 'local_educheckout_core_applications';
 
+    /** The per-course admissions capacity table. */
+    const TABLE_CAPS = 'local_educheckout_core_admissioncaps';
+
     /** File area holding an applicant's supporting documents. */
     const FILEAREA = 'application';
 
@@ -118,6 +121,9 @@ class application_manager {
 
     /** Lock type serialising a learner's application creation. */
     const LOCK_TYPE = 'local_educheckout_core_admissions';
+
+    /** Lock type serialising a course's capacity/place decisions. */
+    const LOCK_TYPE_CAPACITY = 'local_educheckout_core_admissions_cap';
 
     /** Seconds to wait for the per-learner application lock. */
     const LOCK_TIMEOUT = 10;
@@ -319,15 +325,41 @@ class application_manager {
         if (!$app || !in_array($app->status, self::ACTIVE_STATUSES, true)) {
             return false;
         }
+        $courseid = (int) $app->courseid;
 
-        if (!self::set_status($id, self::STATUS_WITHDRAWN)) {
-            return false;
+        // Serialise per course with the review decisions, so a withdrawal that
+        // frees a place cannot race a concurrent acceptance on the same course.
+        $lock = self::acquire_course_lock($courseid);
+        try {
+            // Re-read under the lock; the status may have changed since.
+            $app = self::get($id);
+            if (!$app || !in_array($app->status, self::ACTIVE_STATUSES, true)) {
+                return false;
+            }
+
+            $wasaccepted = ($app->status === self::STATUS_ACCEPTED);
+            $washolding  = self::holds_place($app->status);
+
+            if (!self::set_status($id, self::STATUS_WITHDRAWN)) {
+                return false;
+            }
+
+            // A withdrawal reverses any enrolment an earlier acceptance granted.
+            if ($wasaccepted) {
+                self::suspend_enrolment($app);
+            }
+
+            // Withdrawing from a held place frees one for the next in line.
+            if ($washolding) {
+                self::maybe_promote_from_waitlist($courseid, $id);
+            }
+
+            return true;
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
         }
-
-        // A withdrawal also reverses any enrolment an earlier acceptance granted.
-        self::suspend_enrolment($app);
-
-        return true;
     }
 
     /**
@@ -338,11 +370,13 @@ class application_manager {
      * and a decided application (rejected or withdrawn) never regresses back
      * into the live workflow.
      *
-     * @param  int    $id     The application id.
-     * @param  string $status The target status (see STATUS_* constants).
-     * @return bool           True if the application was updated.
+     * @param  int      $id      The application id.
+     * @param  string   $status  The target status (see STATUS_* constants).
+     * @param  int|null $actorid The acting user, or null for the current user.
+     *                           Pass 0 for an automatic change with no human actor.
+     * @return bool              True if the application was updated.
      */
-    public static function set_status(int $id, string $status): bool {
+    public static function set_status(int $id, string $status, ?int $actorid = null): bool {
         global $DB, $USER;
 
         if (!in_array($status, self::ALL_STATUSES, true)) {
@@ -363,7 +397,7 @@ class application_manager {
             'id'           => $id,
             'status'       => $status,
             'timemodified' => time(),
-            'usermodified' => (int) $USER->id,
+            'usermodified' => $actorid ?? (int) $USER->id,
         ]);
 
         return true;
@@ -389,24 +423,62 @@ class application_manager {
             return false;
         }
 
-        if (!self::get($id) || !self::set_status($id, $status)) {
+        $application = self::get($id);
+        if (!$application) {
             return false;
         }
+        $courseid = (int) $application->courseid;
 
-        // Re-read so the notification and enrolment act on the committed state.
-        $application = self::get($id);
+        // Serialise per course so two concurrent decisions cannot each pass the
+        // capacity check and over-allocate the course.
+        $lock = self::acquire_course_lock($courseid);
+        try {
+            // Re-read under the lock; another decision may have changed it.
+            $application = self::get($id);
+            if (!$application) {
+                return false;
+            }
 
-        self::notify_status_change($application);
+            $wasaccepted = ($application->status === self::STATUS_ACCEPTED);
+            $washolding  = self::holds_place($application->status);
 
-        if ($status === self::STATUS_ACCEPTED) {
-            self::maybe_enrol_on_accept($application);
-        } else {
-            // Any move off accepted (review, offered, waitlisted, rejected)
-            // reverses the enrolment an earlier acceptance may have granted.
-            self::suspend_enrolment($application);
+            // A place-consuming decision (accept or offer) on a full course is
+            // waitlisted instead of granting a place the course does not have.
+            // An application already holding a place does not re-consume one, so
+            // it is exempt from the check.
+            $effectivestatus = $status;
+            if (self::holds_place($status) && !$washolding && self::is_full($courseid)) {
+                $effectivestatus = self::STATUS_WAITLISTED;
+            }
+
+            if (!self::set_status($id, $effectivestatus)) {
+                return false;
+            }
+
+            // Re-read so the notification and enrolment act on the committed state.
+            $application = self::get($id);
+            self::notify_status_change($application);
+
+            if ($effectivestatus === self::STATUS_ACCEPTED) {
+                self::maybe_enrol_on_accept($application);
+            } else if ($wasaccepted) {
+                // Reversing an acceptance suspends the enrolment it granted.
+                self::suspend_enrolment($application);
+            }
+
+            // A move out of a held place (accepted or offered) frees one; offer
+            // it to the next waitlisted applicant. Exclude this application so a
+            // holder just moved to the waitlist is not immediately re-offered.
+            if ($washolding && !self::holds_place($effectivestatus)) {
+                self::maybe_promote_from_waitlist($courseid, $id);
+            }
+
+            return true;
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
         }
-
-        return true;
     }
 
     /**
@@ -607,5 +679,170 @@ class application_manager {
                 DEBUG_DEVELOPER
             );
         }
+    }
+
+    /**
+     * Whether a status occupies one of a course's places.
+     *
+     * Both an accepted place and a pending offer hold a place, so neither can be
+     * over-allocated past the capacity.
+     *
+     * @param  string $status A workflow status.
+     * @return bool           True if the status consumes a place.
+     */
+    public static function holds_place(string $status): bool {
+        return $status === self::STATUS_ACCEPTED || $status === self::STATUS_OFFERED;
+    }
+
+    /**
+     * Returns a course's admissions capacity (0 = no cap).
+     *
+     * @param  int $courseid The course id.
+     * @return int           The capacity, or 0 when none is set.
+     */
+    public static function get_capacity(int $courseid): int {
+        global $DB;
+
+        return (int) $DB->get_field(self::TABLE_CAPS, 'capacity', ['courseid' => $courseid], IGNORE_MISSING);
+    }
+
+    /**
+     * Sets a course's admissions capacity and fills any freed places.
+     *
+     * A capacity of 0 removes the cap. Raising the capacity immediately offers
+     * the newly available places to the oldest waitlisted applicants.
+     *
+     * @param  int $courseid The course id.
+     * @param  int $capacity The maximum accepted/offered places (0 = no cap).
+     * @return void
+     */
+    public static function set_capacity(int $courseid, int $capacity): void {
+        global $DB, $USER;
+
+        $capacity = max(0, $capacity);
+
+        // Serialise with the place decisions, so raising a cap and a concurrent
+        // acceptance cannot both promote or accept into the same freed places.
+        $lock = self::acquire_course_lock($courseid);
+        try {
+            $now = time();
+            $existing = $DB->get_record(self::TABLE_CAPS, ['courseid' => $courseid], '*', IGNORE_MISSING);
+            if ($existing) {
+                $DB->update_record(self::TABLE_CAPS, (object) [
+                    'id'           => $existing->id,
+                    'capacity'     => $capacity,
+                    'timemodified' => $now,
+                    'usermodified' => (int) $USER->id,
+                ]);
+            } else {
+                $DB->insert_record(self::TABLE_CAPS, (object) [
+                    'courseid'     => $courseid,
+                    'capacity'     => $capacity,
+                    'timemodified' => $now,
+                    'usermodified' => (int) $USER->id,
+                ]);
+            }
+
+            self::maybe_promote_from_waitlist($courseid);
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
+        }
+    }
+
+    /**
+     * Counts a course's held places (accepted plus pending offers).
+     *
+     * @param  int $courseid The course id.
+     * @return int           The number of places currently taken.
+     */
+    public static function places_taken(int $courseid): int {
+        global $DB;
+
+        [$insql, $params] = $DB->get_in_or_equal(
+            [self::STATUS_ACCEPTED, self::STATUS_OFFERED],
+            SQL_PARAMS_NAMED
+        );
+        $params['courseid'] = $courseid;
+
+        return $DB->count_records_select(self::TABLE, "courseid = :courseid AND status $insql", $params);
+    }
+
+    /**
+     * Whether a course has reached its admissions capacity.
+     *
+     * @param  int $courseid The course id.
+     * @return bool          True when a cap is set and every place is taken.
+     */
+    public static function is_full(int $courseid): bool {
+        $capacity = self::get_capacity($courseid);
+
+        return $capacity > 0 && self::places_taken($courseid) >= $capacity;
+    }
+
+    /**
+     * Offers freed places to the oldest waitlisted applicants, until full.
+     *
+     * Called (while the course lock is held) after any event that frees a place
+     * — a reversal, a withdrawal, or a capacity increase. Each promoted applicant
+     * moves to an offer and is notified; a reviewer (or the applicant, later)
+     * confirms it to accepted. A capacity of 0 means the course is uncapped, so
+     * every waitlisted applicant is offered a place. The promotion is automatic,
+     * so it is stamped with no human actor (usermodified 0) rather than the user
+     * whose action happened to free the place.
+     *
+     * @param  int $courseid  The course id.
+     * @param  int $excludeid An application id to skip (e.g. one just waitlisted).
+     * @return void
+     */
+    private static function maybe_promote_from_waitlist(int $courseid, int $excludeid = 0): void {
+        global $DB;
+
+        $capacity = self::get_capacity($courseid);
+
+        // For a capped course, promote until every place is taken; for an
+        // uncapped course (capacity 0), promote the whole waitlist. Each
+        // promotion turns a waitlisted application into an offer (which takes a
+        // place), so the loop terminates when the waitlist is empty or full.
+        while ($capacity <= 0 || self::places_taken($courseid) < $capacity) {
+            $select = 'courseid = :courseid AND status = :status';
+            $params = ['courseid' => $courseid, 'status' => self::STATUS_WAITLISTED];
+            if ($excludeid > 0) {
+                $select .= ' AND id <> :excludeid';
+                $params['excludeid'] = $excludeid;
+            }
+
+            $waiting = $DB->get_records_select(
+                self::TABLE,
+                $select,
+                $params,
+                'timecreated ASC, id ASC',
+                'id',
+                0,
+                1
+            );
+            $next = $waiting ? reset($waiting) : null;
+            if (!$next) {
+                return;
+            }
+
+            if (!self::set_status((int) $next->id, self::STATUS_OFFERED, 0)) {
+                return;
+            }
+            self::notify_status_change(self::get((int) $next->id));
+        }
+    }
+
+    /**
+     * Acquires the per-course lock serialising capacity and place decisions.
+     *
+     * @param  int $courseid The course id.
+     * @return \core\lock\lock|false The held lock, or false if it could not be taken.
+     */
+    private static function acquire_course_lock(int $courseid) {
+        $factory = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE_CAPACITY);
+
+        return $factory->get_lock('course_' . $courseid, self::LOCK_TIMEOUT);
     }
 }

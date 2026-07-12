@@ -550,5 +550,35 @@
       </INDEXES>
     </TABLE>
 
+    <!--
+    =========================================================================
+    local_educheckout_core_admissioncaps
+    =========================================================================
+    The admissions capacity (number of accepted places) for a course. When a
+    course reaches its capacity, further acceptances are waitlisted; a freed
+    place promotes the next waitlisted applicant. One row per course; no row or
+    capacity 0 means no cap. This is site configuration, not learner data.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_admissioncaps" COMMENT="EduCheckout Platform admissions capacity per course.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="courseid"     TYPE="int"  LENGTH="10" NOTNULL="true"
+                                   COMMENT="FK → mdl_course.id the capacity applies to."/>
+        <FIELD NAME="capacity"     TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                   COMMENT="Maximum accepted places; 0 = no cap."/>
+        <FIELD NAME="timemodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id who last set the capacity."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <!-- One capacity row per course. Unique foreign key, so it doubles as
+             the lookup index without colliding with a separate index. -->
+        <KEY NAME="fk_courseid"     TYPE="foreign-unique" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

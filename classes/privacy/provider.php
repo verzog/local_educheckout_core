@@ -225,6 +225,17 @@ class provider implements
             'privacy:metadata:educheckout_core_adjustrules'
         );
 
+        // Only the setting admin's identity is personal data here; the course
+        // capacity itself is site configuration, not learner data.
+        $collection->add_database_table(
+            'local_educheckout_core_admissioncaps',
+            [
+                'usermodified' => 'privacy:metadata:educheckout_core_admissioncaps:usermodified',
+                'timemodified' => 'privacy:metadata:educheckout_core_admissioncaps:timemodified',
+            ],
+            'privacy:metadata:educheckout_core_admissioncaps'
+        );
+
         // An application is the applicant's own request to enrol, so it is that
         // learner's personal data (userid). The usermodified is whoever last
         // changed the workflow status — the applicant on a self-withdrawal, or a
@@ -278,7 +289,8 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustrules} ar WHERE ar.usermodified = :userid10)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} ap WHERE ap.userid = :userid12)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} apm WHERE apm.usermodified = :userid13))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} apm WHERE apm.usermodified = :userid13)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_admissioncaps} cap WHERE cap.usermodified = :userid14))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -295,6 +307,7 @@ class provider implements
             'userid11'     => $userid,
             'userid12'     => $userid,
             'userid13'     => $userid,
+            'userid14'     => $userid,
         ]);
 
         return $contextlist;
@@ -359,6 +372,10 @@ class provider implements
         $userlist->add_from_sql('userid', $sql, []);
 
         $sql = "SELECT usermodified FROM {local_educheckout_core_applications} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Admins who set a course's admissions capacity appear via usermodified.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_admissioncaps} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -566,6 +583,20 @@ class provider implements
                     (object) ['records' => $auditrecords]
                 );
             }
+
+            // Export any course capacities this user set. Like the fee
+            // structures, the capacity is site configuration; the link is
+            // usermodified.
+            $capacities = $DB->get_records(
+                'local_educheckout_core_admissioncaps',
+                ['usermodified' => $userid]
+            );
+            if ($capacities) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Admissions capacities'],
+                    (object) ['records' => array_values($capacities)]
+                );
+            }
         }
     }
 
@@ -630,6 +661,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_adjustrules',
+            'usermodified',
+            0,
+            'usermodified <> ?',
+            [0]
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_admissioncaps',
             'usermodified',
             0,
             'usermodified <> ?',
@@ -752,6 +790,13 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // Anonymise this admin's authorship of any course capacity.
+            $DB->set_field(
+                'local_educheckout_core_admissioncaps',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -859,6 +904,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_applications',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_admissioncaps',
             'usermodified',
             0,
             "usermodified $insql",

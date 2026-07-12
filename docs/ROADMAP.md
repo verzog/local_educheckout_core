@@ -360,8 +360,17 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     decision always stands. `set_status()` stays a pure setter, so an applicant's
     self-withdrawal raises no notification (the enrolment suspension is driven by
     `withdraw()` and `review_transition()`, not the setter).
-  - **PR 4 (planned)** — **waitlists**: a per-course cap, automatic waitlisting
-    past it, and promotion off the waitlist when a place frees up.
+  - **PR 4 (shipped)** — **waitlists**. A per-course admissions capacity lives in
+    `local_educheckout_core_admissioncaps` (one row per course, 0 = no cap), set
+    by a reviewer through a capacity form + usage summary on the review page. A
+    place is held by an accepted application *or* an outstanding offer
+    (`places_taken`), so acceptances can't over-allocate. When a course is full,
+    a place-consuming decision (accept or offer) is **auto-waitlisted** instead;
+    when a place frees up — a reversal, a withdrawal, or a capacity increase —
+    `review_transition()`/`withdraw()`/`set_capacity()` **auto-offer** the freed
+    place to the oldest waitlisted applicant (status → offered + notify), for a
+    reviewer (or, later, the applicant) to confirm. The capacity table is shared
+    configuration in the Privacy provider (author anonymised, not deleted).
 
 ## Cross-cutting reminders
 

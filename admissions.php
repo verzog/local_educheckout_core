@@ -83,6 +83,20 @@ if (
     );
 }
 
+// Capacity form: set a course's admissions capacity (0 = no cap). Raising it
+// promotes waitlisted applicants automatically. The form carries its own
+// sesskey; process it before any output so a save can redirect.
+$capform = new \local_educheckout_core\admission\form\capacity_form($returnurl);
+if ($capdata = $capform->get_data()) {
+    application_manager::set_capacity((int) $capdata->courseid, max(0, (int) $capdata->capacity));
+    redirect(
+        $returnurl,
+        get_string('admissions_capacity_saved', $component),
+        null,
+        notification::NOTIFY_SUCCESS
+    );
+}
+
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('admissions_review', $component));
 echo html_writer::tag('p', get_string('admissions_review_intro', $component));
@@ -95,6 +109,38 @@ foreach (application_manager::ALL_STATUSES as $status) {
 $filterselect = new \single_select($pageurl, 'status', $filteroptions, $statusfilter, null);
 $filterselect->label = get_string('admissions_filter', $component);
 echo $OUTPUT->render($filterselect);
+
+// Course capacity: a summary of places taken against each course's cap, and a
+// form to set it. A cap of 0 means unlimited; reaching it waitlists further
+// acceptances, and a freed place offers the seat to the next in line.
+$capsql = "SELECT DISTINCT a.courseid, c.fullname AS coursename
+             FROM {local_educheckout_core_applications} a
+        LEFT JOIN {course} c ON c.id = a.courseid
+         ORDER BY c.fullname";
+$capcourses = $DB->get_records_sql($capsql);
+if ($capcourses) {
+    echo $OUTPUT->heading(get_string('admissions_capacity_heading', $component), 3);
+
+    $captable = new html_table();
+    $captable->attributes['class'] = 'generaltable';
+    $captable->head = [
+        get_string('admissions_col_course', $component),
+        get_string('admissions_capacity_places', $component),
+    ];
+    foreach ($capcourses as $capcourse) {
+        $capname = $capcourse->coursename !== null
+            ? format_string($capcourse->coursename, true, ['context' => $context])
+            : get_string('application_course_deleted', $component);
+        $capacity = application_manager::get_capacity((int) $capcourse->courseid);
+        $taken = application_manager::places_taken((int) $capcourse->courseid);
+        $places = $capacity > 0
+            ? get_string('admissions_capacity_ratio', $component, (object) ['taken' => $taken, 'cap' => $capacity])
+            : get_string('admissions_capacity_none', $component, $taken);
+        $captable->data[] = [$capname, $places];
+    }
+    echo html_writer::table($captable);
+    $capform->display();
+}
 
 $params = [];
 $where  = '';
