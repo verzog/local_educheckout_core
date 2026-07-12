@@ -423,5 +423,87 @@
       </INDEXES>
     </TABLE>
 
+    <!--
+    =========================================================================
+    local_educheckout_core_adjustrules
+    =========================================================================
+    Configurable account-adjustment rules. A 'discount' or 'scholarship' rule
+    reduces a matching charge when it is assessed; a 'fine' rule assesses a late
+    fee against an overdue charge. Each is a percentage of the charge or a fixed
+    amount, optionally scoped to a course / pathway (NULL = any). Site
+    configuration authored by managers, not learner personal data.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_adjustrules" COMMENT="EduCheckout Platform account-adjustment rules.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="name"         TYPE="char"   LENGTH="255" NOTNULL="true" DEFAULT="Untitled"
+                                   COMMENT="Admin-facing name for the rule."/>
+        <FIELD NAME="type"         TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="discount"
+                                   COMMENT="Adjustment type: discount, scholarship, or fine."/>
+        <FIELD NAME="method"       TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="percent"
+                                   COMMENT="How value is read: percent (of the charge) or fixed."/>
+        <FIELD NAME="value"        TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                   COMMENT="Percentage (0-100) or fixed amount, per method."/>
+        <FIELD NAME="pathway"      TYPE="char"   LENGTH="64"  NOTNULL="false"
+                                   COMMENT="Pathway this rule applies to. NULL = any pathway."/>
+        <FIELD NAME="courseid"     TYPE="int"    LENGTH="10"  NOTNULL="false"
+                                   COMMENT="FK → mdl_course.id this rule applies to. NULL = any course."/>
+        <FIELD NAME="enabled"      TYPE="int"    LENGTH="1"   NOTNULL="true" DEFAULT="1"
+                                   COMMENT="Per-rule kill-switch; 0 = not applied."/>
+        <FIELD NAME="timecreated"  TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id of the authoring admin."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"        TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_courseid"    TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- Assessment and the late-fee task look rules up by type + enabled. -->
+        <INDEX NAME="idx_type_enabled" UNIQUE="false" FIELDS="type, enabled"/>
+        <INDEX NAME="idx_pathway"      UNIQUE="false" FIELDS="pathway"/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
+    local_educheckout_core_adjustments
+    =========================================================================
+    Records an adjustment applied to a charge — the reduction a discount or
+    scholarship made, or the late fee a fine rule raised. Keeps the audit trail
+    and makes fine application idempotent (a charge is fined at most once per
+    rule). One row per applied adjustment.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_adjustments" COMMENT="EduCheckout Platform applied account adjustments.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="chargeid"     TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → local_educheckout_core_charges.id the adjustment applies to."/>
+        <FIELD NAME="ruleid"       TYPE="int"    LENGTH="10"  NOTNULL="false"
+                                   COMMENT="The adjustrule that raised it, if any. NULL once a rule is deleted."/>
+        <FIELD NAME="type"         TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="discount"
+                                   COMMENT="Adjustment type: discount, scholarship, or fine."/>
+        <FIELD NAME="amount"       TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                   COMMENT="Amount reduced (discount/scholarship) or charged (fine)."/>
+        <FIELD NAME="timecreated"  TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id of the acting admin, or 0 for an automated task."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"    TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_chargeid" TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckout_core_charges" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- The late-fee task checks whether a charge was already fined by a
+             rule. Composite, so it does not collide with the single-field
+             foreign key above. -->
+        <INDEX NAME="idx_charge_rule" UNIQUE="false" FIELDS="chargeid, ruleid"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

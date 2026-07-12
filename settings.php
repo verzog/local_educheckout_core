@@ -114,6 +114,17 @@ $ADMIN->add(
     )
 );
 
+// Adjustment rules — discounts, scholarships, and fines.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_adjustrules',
+        new lang_string('adjustment_rules', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/adjustment_rules.php'),
+        'local/educheckout_core:managefees'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

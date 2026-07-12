@@ -338,5 +338,63 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071205, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071209) {
+        // Add account-adjustment rules (discounts, scholarships, fines) and the
+        // log of adjustments they apply to charges. Composite indexes only, so
+        // the upgrade path has no key/index collision.
+        $rules = new xmldb_table('local_educheckout_core_adjustrules');
+
+        $rules->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $rules->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, 'Untitled');
+        $rules->add_field('type', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'discount');
+        $rules->add_field('method', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'percent');
+        $rules->add_field('value', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $rules->add_field('pathway', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $rules->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $rules->add_field('enabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+        $rules->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $rules->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $rules->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $rules->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $rules->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+        $rules->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $rules->add_index('idx_type_enabled', XMLDB_INDEX_NOTUNIQUE, ['type', 'enabled']);
+        $rules->add_index('idx_pathway', XMLDB_INDEX_NOTUNIQUE, ['pathway']);
+
+        if (!$dbman->table_exists($rules)) {
+            $dbman->create_table($rules);
+        }
+
+        $adjustments = new xmldb_table('local_educheckout_core_adjustments');
+
+        $adjustments->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $adjustments->add_field('chargeid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $adjustments->add_field('ruleid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $adjustments->add_field('type', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'discount');
+        $adjustments->add_field('amount', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $adjustments->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $adjustments->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $adjustments->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $adjustments->add_key(
+            'fk_chargeid',
+            XMLDB_KEY_FOREIGN,
+            ['chargeid'],
+            'local_educheckout_core_charges',
+            ['id']
+        );
+
+        $adjustments->add_index('idx_charge_rule', XMLDB_INDEX_NOTUNIQUE, ['chargeid', 'ruleid']);
+
+        if (!$dbman->table_exists($adjustments)) {
+            $dbman->create_table($adjustments);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071209, 'local', 'educheckout_core');
+    }
+
     return true;
 }

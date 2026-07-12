@@ -198,6 +198,31 @@ class provider implements
             'privacy:metadata:educheckout_core_feestructures'
         );
 
+        // An applied adjustment records a reduction or fee on a student's
+        // charge, so it is that student's financial data (linked by chargeid).
+        $collection->add_database_table(
+            'local_educheckout_core_adjustments',
+            [
+                'chargeid'     => 'privacy:metadata:educheckout_core_adjustments:chargeid',
+                'type'         => 'privacy:metadata:educheckout_core_adjustments:type',
+                'amount'       => 'privacy:metadata:educheckout_core_adjustments:amount',
+                'timecreated'  => 'privacy:metadata:educheckout_core_adjustments:timecreated',
+                'usermodified' => 'privacy:metadata:educheckout_core_adjustments:usermodified',
+            ],
+            'privacy:metadata:educheckout_core_adjustments'
+        );
+
+        // Only the authoring admin's identity is personal data here; the rule
+        // itself is site configuration, not learner data.
+        $collection->add_database_table(
+            'local_educheckout_core_adjustrules',
+            [
+                'usermodified' => 'privacy:metadata:educheckout_core_adjustrules:usermodified',
+                'timemodified' => 'privacy:metadata:educheckout_core_adjustrules:timemodified',
+            ],
+            'privacy:metadata:educheckout_core_adjustrules'
+        );
+
         return $collection;
     }
 
@@ -227,7 +252,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_charges} chm WHERE chm.usermodified = :userid6)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid7)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid8)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_feestructures} fs WHERE fs.usermodified = :userid9))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_feestructures} fs WHERE fs.usermodified = :userid9)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustrules} ar WHERE ar.usermodified = :userid10)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -240,6 +267,8 @@ class provider implements
             'userid7'      => $userid,
             'userid8'      => $userid,
             'userid9'      => $userid,
+            'userid10'     => $userid,
+            'userid11'     => $userid,
         ]);
 
         return $contextlist;
@@ -287,6 +316,15 @@ class provider implements
 
         // Admins who authored a fee structure appear via usermodified too.
         $sql = "SELECT usermodified FROM {local_educheckout_core_feestructures} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Admins who authored an adjustment rule appear via usermodified too.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_adjustrules} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Admins who applied an adjustment to a student's charge appear via
+        // usermodified too; the automated late-fee task records 0, which is skipped.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_adjustments} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -364,6 +402,20 @@ class provider implements
                         (object) ['records' => array_values($allocations)]
                     );
                 }
+
+                $adjustments = $DB->get_records_sql(
+                    'SELECT a.*
+                       FROM {local_educheckout_core_adjustments} a
+                      WHERE a.chargeid IN (
+                                SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                    ['userid' => $userid]
+                );
+                if ($adjustments) {
+                    writer::with_context($context)->export_data(
+                        [get_string('pluginname', 'local_educheckout_core'), 'Account adjustments'],
+                        (object) ['records' => array_values($adjustments)]
+                    );
+                }
             }
 
             // Export certificate records and their issued documents.
@@ -409,6 +461,31 @@ class provider implements
                     (object) ['records' => array_values($structures)]
                 );
             }
+
+            // Export any adjustment rules this user authored. Like the fee
+            // structures, the rule is site configuration; the link is usermodified.
+            $adjustrules = $DB->get_records(
+                'local_educheckout_core_adjustrules',
+                ['usermodified' => $userid]
+            );
+            if ($adjustrules) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Adjustment rules'],
+                    (object) ['records' => array_values($adjustrules)]
+                );
+            }
+
+            // Export any adjustments this user applied to a student's charge.
+            $appliedadjustments = $DB->get_records(
+                'local_educheckout_core_adjustments',
+                ['usermodified' => $userid]
+            );
+            if ($appliedadjustments) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Adjustments applied'],
+                    (object) ['records' => array_values($appliedadjustments)]
+                );
+            }
         }
     }
 
@@ -438,10 +515,11 @@ class provider implements
         );
 
         $DB->delete_records('local_educheckout_core_users');
-        // Invoice, allocation, and webhook-event rows reference payments (and
-        // allocations reference charges), so they go before those tables.
+        // Invoice, allocation, adjustment, and webhook-event rows reference
+        // payments or charges, so they go before those tables.
         $DB->delete_records('local_educheckout_core_invoices');
         $DB->delete_records('local_educheckout_core_allocations');
+        $DB->delete_records('local_educheckout_core_adjustments');
         $DB->delete_records('local_educheckout_core_charges');
         $DB->delete_records('local_educheckout_core_stripe_events');
         $DB->delete_records('local_educheckout_core_payments');
@@ -459,6 +537,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_feestructures',
+            'usermodified',
+            0,
+            'usermodified <> ?',
+            [0]
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_adjustrules',
             'usermodified',
             0,
             'usermodified <> ?',
@@ -510,6 +595,11 @@ class provider implements
                 'chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
                 ['userid' => $userid]
             );
+            $DB->delete_records_select(
+                'local_educheckout_core_adjustments',
+                'chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                ['userid' => $userid]
+            );
             $DB->delete_records('local_educheckout_core_charges', ['userid' => $userid]);
             // Anonymise this admin's authorship of any other student's charge.
             $DB->set_field(
@@ -537,6 +627,20 @@ class provider implements
             );
             $DB->set_field(
                 'local_educheckout_core_feestructures',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
+            $DB->set_field(
+                'local_educheckout_core_adjustrules',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
+            // Anonymise this admin's authorship of an adjustment applied to
+            // another student's charge (their own charges' adjustments are gone).
+            $DB->set_field(
+                'local_educheckout_core_adjustments',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -585,6 +689,11 @@ class provider implements
             "chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid $insql)",
             $inparams
         );
+        $DB->delete_records_select(
+            'local_educheckout_core_adjustments',
+            "chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid $insql)",
+            $inparams
+        );
         $DB->delete_records_select('local_educheckout_core_charges', "userid $insql", $inparams);
         // Anonymise these admins' authorship of any other student's charge.
         $DB->set_field_select(
@@ -614,6 +723,20 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_feestructures',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_adjustrules',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_adjustments',
             'usermodified',
             0,
             "usermodified $insql",

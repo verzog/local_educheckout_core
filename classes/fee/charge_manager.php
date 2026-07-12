@@ -59,6 +59,9 @@ class charge_manager {
     /** A charge assessed automatically by a fee structure. */
     const SOURCE_FEESTRUCTURE = 'feestructure';
 
+    /** A late-fee charge raised by a fine rule against an overdue charge. */
+    const SOURCE_FINE = 'fine';
+
     /**
      * Whether the fees subsystem is enabled.
      *
@@ -107,6 +110,50 @@ class charge_manager {
         $record->id = $DB->insert_record(self::TABLE, $record);
 
         return $record;
+    }
+
+    /**
+     * Reduces an outstanding charge's amount by an applied discount.
+     *
+     * Used when a discount or scholarship is applied at assessment. Only an
+     * outstanding charge is reduced; the reduction is capped at the charge's
+     * current amount. A charge reduced to nothing is waived so it leaves the
+     * balance rather than lingering as a zero-value charge. Returns the actual
+     * amount removed (0.0 if nothing was reduced).
+     *
+     * @param  int   $chargeid  The charge to reduce.
+     * @param  float $reduction The amount to remove.
+     * @return float            The reduction actually applied.
+     */
+    public static function reduce(int $chargeid, float $reduction): float {
+        global $DB, $USER;
+
+        $charge = self::get($chargeid);
+        if (!$charge || $charge->status !== self::STATUS_OUTSTANDING) {
+            return 0.0;
+        }
+
+        $applied = round(min(max($reduction, 0.0), (float) $charge->amount), 2);
+        if ($applied <= 0.0) {
+            return 0.0;
+        }
+
+        $newamount = round((float) $charge->amount - $applied, 2);
+        if ($newamount <= 0.0) {
+            // Fully discounted; waive it so it drops out of the balance.
+            self::waive($chargeid);
+
+            return $applied;
+        }
+
+        $DB->update_record(self::TABLE, (object) [
+            'id'           => $chargeid,
+            'amount'       => $newamount,
+            'timemodified' => time(),
+            'usermodified' => (int) $USER->id,
+        ]);
+
+        return $applied;
     }
 
     /**
