@@ -292,6 +292,55 @@ invoices are **numbered sequentially** with a configurable prefix.
   (metadata, discovery, export-with-files, and erasure that removes the PDFs
   before the rows, ordered ahead of the payment rows they reference).
 
+## 11. Admissions & enrolment ops
+
+The second genuine-gap lane from §9 to open: an **application portal** — a
+learner applies to enrol in a course, tracks the status, and (later) uploads
+supporting documents; a reviewer works the queue; and, past a threshold, a
+**waitlist** holds applicants for a place. This is an admissions/CRM surface the
+GPL storefront (which sells a seat outright) does not cover. It is deliberately
+*separate from* payment: an application is a request for a place, not a purchase.
+
+- **Anchors:** the `pathway_registry` (an application can name a pathway); the
+  enrolment observer and `local_educheckout_core_enrolments` envelope (PR 3 will
+  turn an accepted application into an enrolment); the `managefees`/kill-switch
+  and admin-page conventions from the fees lane; the `messenger` framework (PR 3
+  status notifications); the myprofile-navigation self-service pattern from §10
+  PR 8.
+- **Data model:** `local_educheckout_core_applications` — one row per learner
+  application: the applicant (`userid`), the `courseid` applied to and detected
+  `pathway`, a supporting `message`, a workflow `status`, and the submission
+  timestamp. A composite `(userid, status)` index backs both the applicant's own
+  list and the duplicate-application guard; a `status` index backs the reviewer
+  queue. It is the applicant's personal data (by `userid`), with the reviewing
+  actor carried on `usermodified`.
+- **Workflow:** `submitted → review → offered → accepted` (or `rejected`), with
+  `waitlisted` a holding state and `withdrawn` the applicant's own exit. Only one
+  *live* application per learner and course is allowed, so a double submission
+  cannot open two. The whole subsystem is gated by an `admissions_enabled`
+  kill-switch (off by default).
+- **Phasing:**
+  - **PR 1 (shipped)** — foundation + learner apply/track. The `applications`
+    table + `application_manager` (create / list / has-active-guard / withdraw /
+    status model), a learner **Apply** page (`apply.php` + `apply_form`, gated by
+    the kill-switch, refusing a duplicate live application) and a **My
+    applications** page (`myapplications.php`, list + status + confirm-guarded
+    self-withdraw, owner-only), a `manageadmissions` capability and the
+    `admissions_enabled` kill-switch + settings page, a profile-nav "My
+    applications" node (shown while admissions are enabled), and full Privacy API
+    coverage (the applicant's rows deleted on erasure; a reviewer's authorship of
+    another learner's application anonymised, mirroring the charges actor).
+  - **PR 2 (planned)** — **document uploads** (a filemanager file area on the
+    application, served through `local_educheckout_core_pluginfile()` to the
+    applicant or a reviewer, with Privacy file coverage) + the admin **review
+    UI**: a queue filtered by status with per-application move-to-status actions
+    under `manageadmissions`.
+  - **PR 3 (planned)** — **status-change notifications** (via `messenger`, behind
+    the email kill-switch) + **enrolment on acceptance**: accepting an application
+    enrols the learner through the existing enrolment path/envelope, idempotently.
+  - **PR 4 (planned)** — **waitlists**: a per-course cap, automatic waitlisting
+    past it, and promotion off the waitlist when a place frees up.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow

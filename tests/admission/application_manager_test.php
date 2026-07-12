@@ -1,0 +1,200 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Unit tests for the EduCheckout Platform application manager.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\admission;
+
+/**
+ * Tests course-application storage and the admissions workflow model.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ * @covers     \local_educheckout_core\admission\application_manager
+ */
+final class application_manager_test extends \advanced_testcase {
+    /** @var \stdClass The applicant used across the tests. */
+    private $learner;
+
+    /** @var \stdClass The course applied to. */
+    private $course;
+
+    /**
+     * Resets the database and creates a learner and a course before each test.
+     *
+     * @return void
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->learner = $this->getDataGenerator()->create_user();
+        $this->course  = $this->getDataGenerator()->create_course();
+    }
+
+    /**
+     * create() lodges a submitted application stamped to the applicant.
+     *
+     * @return void
+     */
+    public function test_create_records_submitted_application(): void {
+        $id = application_manager::create(
+            (int) $this->learner->id,
+            (int) $this->course->id,
+            'Please consider me.'
+        );
+
+        $app = application_manager::get($id);
+        $this->assertNotNull($app);
+        $this->assertEquals($this->learner->id, (int) $app->userid);
+        $this->assertEquals($this->course->id, (int) $app->courseid);
+        $this->assertSame(application_manager::STATUS_SUBMITTED, $app->status);
+        $this->assertSame('Please consider me.', $app->message);
+        $this->assertGreaterThan(0, (int) $app->timesubmitted);
+        $this->assertEquals($this->learner->id, (int) $app->usermodified);
+    }
+
+    /**
+     * A blank or whitespace-only supporting statement is stored as null.
+     *
+     * @return void
+     */
+    public function test_create_blank_message_is_null(): void {
+        $blank = application_manager::get(
+            application_manager::create((int) $this->learner->id, (int) $this->course->id, '   ')
+        );
+        $this->assertNull($blank->message);
+
+        $none = application_manager::get(
+            application_manager::create((int) $this->learner->id, (int) $this->course->id, null)
+        );
+        $this->assertNull($none->message);
+    }
+
+    /**
+     * get() returns null for an unknown id.
+     *
+     * @return void
+     */
+    public function test_get_unknown_returns_null(): void {
+        $this->assertNull(application_manager::get(999999));
+    }
+
+    /**
+     * get_for_user() returns only the given learner's applications.
+     *
+     * @return void
+     */
+    public function test_get_for_user_scopes_to_learner(): void {
+        $other = $this->getDataGenerator()->create_course();
+        application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::create((int) $this->learner->id, (int) $other->id);
+
+        $stranger = $this->getDataGenerator()->create_user();
+        application_manager::create((int) $stranger->id, (int) $this->course->id);
+
+        $mine = application_manager::get_for_user((int) $this->learner->id);
+        $this->assertCount(2, $mine);
+        foreach ($mine as $app) {
+            $this->assertEquals($this->learner->id, (int) $app->userid);
+        }
+    }
+
+    /**
+     * has_active_application() reflects live status and course scope.
+     *
+     * @return void
+     */
+    public function test_has_active_application(): void {
+        $other = $this->getDataGenerator()->create_course();
+
+        $this->assertFalse(
+            application_manager::has_active_application((int) $this->learner->id, (int) $this->course->id)
+        );
+
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        $this->assertTrue(
+            application_manager::has_active_application((int) $this->learner->id, (int) $this->course->id)
+        );
+        // Scoped to the course: a different course is not blocked.
+        $this->assertFalse(
+            application_manager::has_active_application((int) $this->learner->id, (int) $other->id)
+        );
+
+        // A terminal status no longer counts as active.
+        application_manager::set_status($id, application_manager::STATUS_REJECTED);
+        $this->assertFalse(
+            application_manager::has_active_application((int) $this->learner->id, (int) $this->course->id)
+        );
+    }
+
+    /**
+     * withdraw() closes a live application and refuses a decided one.
+     *
+     * @return void
+     */
+    public function test_withdraw(): void {
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $this->assertTrue(application_manager::withdraw($id));
+        $this->assertSame(application_manager::STATUS_WITHDRAWN, application_manager::get($id)->status);
+
+        // Already withdrawn (terminal) — a second withdraw is refused.
+        $this->assertFalse(application_manager::withdraw($id));
+
+        // A rejected application also cannot be withdrawn.
+        $rejected = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::set_status($rejected, application_manager::STATUS_REJECTED);
+        $this->assertFalse(application_manager::withdraw($rejected));
+    }
+
+    /**
+     * set_status() updates the status and stamps the acting user.
+     *
+     * @return void
+     */
+    public function test_set_status_stamps_actor(): void {
+        $reviewer = $this->getDataGenerator()->create_user();
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $this->setUser($reviewer);
+        $this->assertTrue(application_manager::set_status($id, application_manager::STATUS_REVIEW));
+
+        $app = application_manager::get($id);
+        $this->assertSame(application_manager::STATUS_REVIEW, $app->status);
+        $this->assertEquals($reviewer->id, (int) $app->usermodified);
+
+        // An unknown id updates nothing.
+        $this->assertFalse(application_manager::set_status(999999, application_manager::STATUS_ACCEPTED));
+    }
+
+    /**
+     * is_enabled() follows the admissions kill-switch, defaulting off.
+     *
+     * @return void
+     */
+    public function test_is_enabled_kill_switch(): void {
+        $this->assertFalse(application_manager::is_enabled());
+
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
+        $this->assertTrue(application_manager::is_enabled());
+
+        set_config('admissions_enabled', 0, 'local_educheckout_core');
+        $this->assertFalse(application_manager::is_enabled());
+    }
+}

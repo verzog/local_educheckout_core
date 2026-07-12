@@ -396,5 +396,37 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071209, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071211) {
+        // Add course applications (the admissions foundation). Composite index
+        // only, so the upgrade path has no key/index collision.
+        $applications = new xmldb_table('local_educheckout_core_applications');
+
+        $applications->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $applications->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $applications->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $applications->add_field('pathway', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $applications->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'submitted');
+        $applications->add_field('message', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $applications->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $applications->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $applications->add_field('timesubmitted', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $applications->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $applications->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $applications->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $applications->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+        $applications->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $applications->add_index('idx_userid_status', XMLDB_INDEX_NOTUNIQUE, ['userid', 'status']);
+        $applications->add_index('idx_status', XMLDB_INDEX_NOTUNIQUE, ['status']);
+
+        if (!$dbman->table_exists($applications)) {
+            $dbman->create_table($applications);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071211, 'local', 'educheckout_core');
+    }
+
     return true;
 }

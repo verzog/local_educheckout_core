@@ -43,6 +43,8 @@ use core_privacy\local\request\writer;
  *   - mdl_local_educheckout_core_certificates (certificate issuance log)
  *   - mdl_local_educheckout_core_certtemplates (only the authoring admin's
  *     usermodified reference; the template content itself is site configuration)
+ *   - mdl_local_educheckout_core_applications (course applications; the
+ *     applicant's data by userid, plus the reviewing actor's usermodified)
  *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
@@ -223,6 +225,26 @@ class provider implements
             'privacy:metadata:educheckout_core_adjustrules'
         );
 
+        // An application is the applicant's own request to enrol, so it is that
+        // learner's personal data (userid). The usermodified is whoever last
+        // changed the workflow status — the applicant on a self-withdrawal, or a
+        // reviewer acting on someone else's application.
+        $collection->add_database_table(
+            'local_educheckout_core_applications',
+            [
+                'userid'        => 'privacy:metadata:educheckout_core_applications:userid',
+                'courseid'      => 'privacy:metadata:educheckout_core_applications:courseid',
+                'pathway'       => 'privacy:metadata:educheckout_core_applications:pathway',
+                'status'        => 'privacy:metadata:educheckout_core_applications:status',
+                'message'       => 'privacy:metadata:educheckout_core_applications:message',
+                'timecreated'   => 'privacy:metadata:educheckout_core_applications:timecreated',
+                'timemodified'  => 'privacy:metadata:educheckout_core_applications:timemodified',
+                'timesubmitted' => 'privacy:metadata:educheckout_core_applications:timesubmitted',
+                'usermodified'  => 'privacy:metadata:educheckout_core_applications:usermodified',
+            ],
+            'privacy:metadata:educheckout_core_applications'
+        );
+
         return $collection;
     }
 
@@ -254,7 +276,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid8)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_feestructures} fs WHERE fs.usermodified = :userid9)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustrules} ar WHERE ar.usermodified = :userid10)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} ap WHERE ap.userid = :userid12)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} apm WHERE apm.usermodified = :userid13))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -269,6 +293,8 @@ class provider implements
             'userid9'      => $userid,
             'userid10'     => $userid,
             'userid11'     => $userid,
+            'userid12'     => $userid,
+            'userid13'     => $userid,
         ]);
 
         return $contextlist;
@@ -325,6 +351,14 @@ class provider implements
         // Admins who applied an adjustment to a student's charge appear via
         // usermodified too; the automated late-fee task records 0, which is skipped.
         $sql = "SELECT usermodified FROM {local_educheckout_core_adjustments} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Applicants appear by userid; reviewers who acted on someone else's
+        // application appear via usermodified (the 0 placeholder is skipped).
+        $sql = "SELECT userid FROM {local_educheckout_core_applications}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT usermodified FROM {local_educheckout_core_applications} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -486,6 +520,31 @@ class provider implements
                     (object) ['records' => array_values($appliedadjustments)]
                 );
             }
+
+            // Export this learner's own course applications.
+            $applications = $DB->get_records(
+                'local_educheckout_core_applications',
+                ['userid' => $userid]
+            );
+            if ($applications) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Course applications'],
+                    (object) ['records' => array_values($applications)]
+                );
+            }
+
+            // Export any applications this user reviewed on another learner's
+            // behalf (their own are covered above via userid).
+            $reviewedapplications = $DB->get_records(
+                'local_educheckout_core_applications',
+                ['usermodified' => $userid]
+            );
+            if ($reviewedapplications) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Applications reviewed'],
+                    (object) ['records' => array_values($reviewedapplications)]
+                );
+            }
         }
     }
 
@@ -525,6 +584,7 @@ class provider implements
         $DB->delete_records('local_educheckout_core_payments');
         $DB->delete_records('local_educheckout_core_certificates');
         $DB->delete_records('local_educheckout_core_enrolments');
+        $DB->delete_records('local_educheckout_core_applications');
 
         // Templates and fee structures are shared configuration, not per-user
         // rows; anonymise the authoring reference rather than deleting them.
@@ -616,6 +676,9 @@ class provider implements
             $DB->delete_records('local_educheckout_core_payments', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_certificates', ['userid' => $userid]);
             $DB->delete_records('local_educheckout_core_enrolments', ['userid' => $userid]);
+            // The learner's own applications go; a reviewer's authorship of any
+            // other student's application is anonymised below, not deleted.
+            $DB->delete_records('local_educheckout_core_applications', ['userid' => $userid]);
 
             // Anonymise this admin's authorship of any shared template or
             // fee structure.
@@ -641,6 +704,14 @@ class provider implements
             // another student's charge (their own charges' adjustments are gone).
             $DB->set_field(
                 'local_educheckout_core_adjustments',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
+            // Anonymise this reviewer's authorship of any other student's
+            // application (their own applications are already deleted above).
+            $DB->set_field(
+                'local_educheckout_core_applications',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -711,6 +782,9 @@ class provider implements
         $DB->delete_records_select('local_educheckout_core_payments', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_certificates', "userid $insql", $inparams);
         $DB->delete_records_select('local_educheckout_core_enrolments', "userid $insql", $inparams);
+        // The applicants' own applications go; a reviewer's authorship of any
+        // other student's application is anonymised below, not deleted.
+        $DB->delete_records_select('local_educheckout_core_applications', "userid $insql", $inparams);
 
         // Anonymise these admins' authorship of any shared template or
         // fee structure.
@@ -737,6 +811,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_adjustments',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_applications',
             'usermodified',
             0,
             "usermodified $insql",
