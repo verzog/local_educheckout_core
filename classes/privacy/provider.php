@@ -630,20 +630,46 @@ class provider implements
                 );
             }
 
-            // Export any guardian links this user is part of — as the guardian,
-            // the followed learner, or the admin who created the link.
+            // Export the full guardian links this user is a party to — either the
+            // guardian or the followed learner. These are the user's own
+            // relationship data.
             $guardianlinks = $DB->get_records_sql(
                 'SELECT g.*
                    FROM {local_educheckout_core_guardians} g
                   WHERE g.guardianid = :guardianid
-                     OR g.learnerid = :learnerid
-                     OR g.usermodified = :usermodified',
-                ['guardianid' => $userid, 'learnerid' => $userid, 'usermodified' => $userid]
+                     OR g.learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
             );
             if ($guardianlinks) {
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'Guardian links'],
                     (object) ['records' => array_values($guardianlinks)]
+                );
+            }
+
+            // Export the audit trail for links this user created between two other
+            // users. Only the actor's own fields are exported: the other users'
+            // identities (guardianid/learnerid) are their personal data, not this
+            // admin's, so an actor-only export must not disclose the relationship.
+            $createdlinks = $DB->get_records_sql(
+                'SELECT g.*
+                   FROM {local_educheckout_core_guardians} g
+                  WHERE g.usermodified = :usermodified
+                    AND g.guardianid <> :guardianid
+                    AND g.learnerid <> :learnerid',
+                ['usermodified' => $userid, 'guardianid' => $userid, 'learnerid' => $userid]
+            );
+            if ($createdlinks) {
+                $auditlinks = array_map(static function ($link) {
+                    return (object) [
+                        'linkid'       => $link->id,
+                        'relationship' => $link->relationship,
+                        'timemodified' => $link->timemodified,
+                    ];
+                }, array_values($createdlinks));
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Guardian links created'],
+                    (object) ['records' => $auditlinks]
                 );
             }
         }

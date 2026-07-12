@@ -278,11 +278,25 @@ final class provider_test extends \advanced_testcase {
         $this->setUser($author);
         $id = guardian_manager::link((int) $guardian->id, (int) $learner->id);
 
+        writer::reset();
         $contextlist = new approved_contextlist(
             \core_user::get_user($author->id),
             'local_educheckout_core',
             [\context_system::instance()->id]
         );
+
+        // The author's export shows only their audit trail for the link, never
+        // the two other users' identities.
+        provider::export_user_data($contextlist);
+        $audit = writer::with_context(\context_system::instance())->get_data([
+            get_string('pluginname', 'local_educheckout_core'),
+            'Guardian links created',
+        ]);
+        $this->assertNotEmpty($audit->records);
+        $first = reset($audit->records);
+        $this->assertObjectNotHasProperty('guardianid', $first);
+        $this->assertObjectNotHasProperty('learnerid', $first);
+
         provider::delete_data_for_user($contextlist);
 
         // The link between the other two users survives; only the authorship
