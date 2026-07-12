@@ -96,24 +96,31 @@ $dateformat = get_string('strftimedatetimeshort', 'langconfig');
 $emailenabled = messenger::is_enabled();
 
 foreach ($invoices as $invoice) {
-    $fileurl = moodle_url::make_pluginfile_url(
-        $context->id,
-        $component,
-        manager::FILEAREA,
-        $invoice->id,
-        '/',
-        manager::filename($invoice->invoicenumber),
-        true
-    );
-    $actions = html_writer::link($fileurl, get_string('invoice_download', $component));
-
-    // A manager can email the invoice to its buyer when platform email is on.
-    if ($canmanage && $emailenabled) {
-        $actions .= ' ' . $OUTPUT->single_button(
-            new moodle_url($pageurl, ['emailinvoice' => $invoice->id, 'sesskey' => sesskey()]),
-            get_string('email_invoice_button', $component),
-            'post'
+    // The invoice pluginfile callback serves a PDF only to the buyer or a
+    // managepayments holder, so only a manager gets actions here; a delegated
+    // viewreports-only role would otherwise see a download link the file
+    // callback denies. This mirrors payments_report.php.
+    $actions = '';
+    if ($canmanage) {
+        $fileurl = moodle_url::make_pluginfile_url(
+            $context->id,
+            $component,
+            manager::FILEAREA,
+            $invoice->id,
+            '/',
+            manager::filename($invoice->invoicenumber),
+            true
         );
+        $actions = html_writer::link($fileurl, get_string('invoice_download', $component));
+
+        // A manager can email the invoice to its buyer when platform email is on.
+        if ($emailenabled) {
+            $actions .= ' ' . $OUTPUT->single_button(
+                new moodle_url($pageurl, ['emailinvoice' => $invoice->id, 'sesskey' => sesskey()]),
+                get_string('email_invoice_button', $component),
+                'post'
+            );
+        }
     }
 
     $table->data[] = [

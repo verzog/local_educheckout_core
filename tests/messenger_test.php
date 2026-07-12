@@ -281,4 +281,27 @@ final class messenger_test extends \advanced_testcase {
         $this->assertFalse(messenger::email_invoice(999999));
         $this->assertCount(0, $sink->get_messages());
     }
+
+    /**
+     * A resend uses the invoice's snapshot address, not the current profile.
+     *
+     * @return void
+     */
+    public function test_email_invoice_uses_snapshot_address(): void {
+        global $DB;
+
+        $sink = $this->redirectEmails();
+        $invoice = $this->make_invoice();
+        $snapshotemail = $invoice->buyeremail;
+
+        // The buyer changes their profile email after the invoice was issued.
+        $DB->set_field('user', 'email', 'changed@example.com', ['id' => $invoice->userid]);
+
+        $this->assertTrue(messenger::email_invoice($invoice->id));
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        // The invoice reaches the address recorded on it, not the new one.
+        $this->assertSame($snapshotemail, $messages[0]->to);
+        $this->assertNotSame('changed@example.com', $messages[0]->to);
+    }
 }

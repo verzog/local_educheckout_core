@@ -206,8 +206,24 @@ class messenger {
         }
 
         $user = \core_user::get_user($invoice->userid);
-        if (!$user || empty($user->email)) {
+        if (!$user) {
             return false;
+        }
+
+        // A tax invoice is a fixed legal record, so it must reach the name and
+        // address captured on it, not the buyer's current profile (which may have
+        // changed since issue). Send to a clone carrying the invoice snapshot; the
+        // clone keeps the buyer's mail preferences but overrides the identity.
+        $buyeremail = trim((string) $invoice->buyeremail);
+        if ($buyeremail === '') {
+            return false;
+        }
+        $buyername = trim((string) $invoice->buyername);
+        $recipient = clone $user;
+        $recipient->email = $buyeremail;
+        if ($buyername !== '') {
+            $recipient->firstname = $buyername;
+            $recipient->lastname  = '';
         }
 
         $file = \local_educheckout_core\invoice\manager::get_file($invoiceid);
@@ -224,14 +240,14 @@ class messenger {
 
         $sitename = format_string($SITE->fullname);
         $body = get_string('email_invoice_body', self::COMPONENT, (object) [
-            'buyer'  => fullname($user),
+            'buyer'  => $buyername !== '' ? $buyername : fullname($user),
             'number' => $invoice->invoicenumber,
             'site'   => $sitename,
         ]);
 
         try {
             return email_to_user(
-                $user,
+                $recipient,
                 self::sender(),
                 get_string('email_invoice_subject', self::COMPONENT, $sitename),
                 $body,
