@@ -160,6 +160,27 @@ final class allocator_test extends \advanced_testcase {
     }
 
     /**
+     * Deallocating a refunded payment reopens the charges it had paid.
+     *
+     * @return void
+     */
+    public function test_deallocate_reopens_charges(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        $charge = charge_manager::assess($user->id, 100.00);
+        $payment = $this->fee_payment($user->id, 100.00);
+        allocator::allocate_payment($payment->id);
+        $this->assertSame(charge_manager::STATUS_PAID, charge_manager::get($charge->id)->status);
+
+        allocator::deallocate_payment($payment->id);
+
+        $this->assertSame(charge_manager::STATUS_OUTSTANDING, charge_manager::get($charge->id)->status);
+        $this->assertEquals(100.00, charge_manager::balance($user->id));
+        $this->assertSame(0, $DB->count_records(charge_manager::ALLOCATION_TABLE, ['paymentid' => $payment->id]));
+    }
+
+    /**
      * allocate_to_charge applies a payment to one named charge.
      *
      * @return void

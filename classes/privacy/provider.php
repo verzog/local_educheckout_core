@@ -119,6 +119,7 @@ class provider implements
                 'status'       => 'privacy:metadata:educheckout_core_charges:status',
                 'timecreated'  => 'privacy:metadata:educheckout_core_charges:timecreated',
                 'timemodified' => 'privacy:metadata:educheckout_core_charges:timemodified',
+                'usermodified' => 'privacy:metadata:educheckout_core_charges:usermodified',
             ],
             'privacy:metadata:educheckout_core_charges'
         );
@@ -211,8 +212,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_payments} p WHERE p.userid = :userid3)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_invoices} i WHERE i.userid = :userid4)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_charges} ch WHERE ch.userid = :userid5)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid6)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid7))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_charges} chm WHERE chm.usermodified = :userid6)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid7)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid8))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -223,6 +225,7 @@ class provider implements
             'userid5'      => $userid,
             'userid6'      => $userid,
             'userid7'      => $userid,
+            'userid8'      => $userid,
         ]);
 
         return $contextlist;
@@ -254,6 +257,11 @@ class provider implements
 
         $sql = "SELECT userid FROM {local_educheckout_core_charges}";
         $userlist->add_from_sql('userid', $sql, []);
+
+        // Admins who assessed or changed another student's charge appear via
+        // usermodified; skip the 0 placeholder used when none is recorded.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_charges} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
 
         $sql = "SELECT userid FROM {local_educheckout_core_certificates}";
         $userlist->add_from_sql('userid', $sql, []);
@@ -465,6 +473,13 @@ class provider implements
                 ['userid' => $userid]
             );
             $DB->delete_records('local_educheckout_core_charges', ['userid' => $userid]);
+            // Anonymise this admin's authorship of any other student's charge.
+            $DB->set_field(
+                'local_educheckout_core_charges',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
             $DB->delete_records_select(
                 'local_educheckout_core_stripe_events',
                 'paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid = :userid)',
@@ -526,6 +541,14 @@ class provider implements
             $inparams
         );
         $DB->delete_records_select('local_educheckout_core_charges', "userid $insql", $inparams);
+        // Anonymise these admins' authorship of any other student's charge.
+        $DB->set_field_select(
+            'local_educheckout_core_charges',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
         $DB->delete_records_select(
             'local_educheckout_core_stripe_events',
             "paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid $insql)",

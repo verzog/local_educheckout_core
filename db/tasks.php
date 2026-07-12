@@ -69,4 +69,19 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Reconciles recent paid fee payments that were left unallocated (a rare
+    // transient lock miss at settlement). Runs every 15 minutes so a student's
+    // balance is corrected promptly; it is idempotent and a no-op when every
+    // fee payment is already allocated.
+    [
+        'classname'  => 'local_educheckout_core\task\allocate_fee_payments',
+        'blocking'   => 0,
+        'minute'     => '*/15',
+        'hour'       => '*',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];

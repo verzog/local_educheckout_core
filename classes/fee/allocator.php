@@ -69,8 +69,11 @@ class allocator {
             return self::allocated_total($paymentid);
         }
 
-        $lock = self::acquire_lock((int) $payment->userid);
+        $lock = self::acquire_user_lock((int) $payment->userid);
         if (!$lock) {
+            // Left unallocated for now; the reconcile scheduled task retries any
+            // paid fee payment that has no allocation, so a transient lock miss
+            // is not permanent.
             debugging(
                 'local_educheckout_core: could not acquire fee allocation lock for payment ' . $paymentid,
                 DEBUG_DEVELOPER
@@ -208,12 +211,74 @@ class allocator {
     }
 
     /**
+     * Removes a payment's allocations and reopens any charge left uncovered.
+     *
+     * Used when a fee payment is refunded: the money is returned, so its
+     * allocations are deleted and any charge that was marked paid solely because
+     * of them returns to outstanding, restoring the student's balance. Serialised
+     * per student with the same lock as allocation, so it cannot race a
+     * concurrent settlement.
+     *
+     * @param  int  $paymentid The refunded fee payment id.
+     * @return void
+     */
+    public static function deallocate_payment(int $paymentid): void {
+        global $DB;
+
+        $payment = payment_manager::get($paymentid);
+        if (!$payment || $payment->purpose !== payment_manager::PURPOSE_FEE) {
+            return;
+        }
+        if (!self::has_allocations($paymentid)) {
+            return;
+        }
+
+        $lock = self::acquire_user_lock((int) $payment->userid);
+        if (!$lock) {
+            debugging(
+                'local_educheckout_core: could not acquire fee allocation lock to reverse payment ' . $paymentid,
+                DEBUG_DEVELOPER
+            );
+            return;
+        }
+
+        try {
+            $chargeids = [];
+            foreach (self::allocations_for_payment($paymentid) as $allocation) {
+                $chargeids[(int) $allocation->chargeid] = (int) $allocation->chargeid;
+            }
+
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $DB->delete_records(charge_manager::ALLOCATION_TABLE, ['paymentid' => $paymentid]);
+                foreach ($chargeids as $chargeid) {
+                    charge_manager::reopen_if_uncovered($chargeid);
+                }
+                $transaction->allow_commit();
+            } catch (\Throwable $e) {
+                $transaction->rollback($e);
+            }
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: fee deallocation failed for payment ' . $paymentid
+                    . ': ' . $e->getMessage(),
+                DEBUG_DEVELOPER
+            );
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Acquires the per-student allocation lock.
+     *
+     * Exposed so the offline charge actions on the accounts page serialise
+     * against the allocator using the same lock resource.
      *
      * @param  int                  $userid The student id.
      * @return \core\lock\lock|bool         The held lock, or false if not taken.
      */
-    private static function acquire_lock(int $userid) {
+    public static function acquire_user_lock(int $userid) {
         $factory = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE);
 
         return $factory->get_lock('user_' . $userid, self::LOCK_TIMEOUT);

@@ -165,6 +165,41 @@ final class charge_manager_test extends \advanced_testcase {
     }
 
     /**
+     * A paid charge is reopened once its allocations no longer cover it.
+     *
+     * @return void
+     */
+    public function test_reopen_if_uncovered(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        $charge = charge_manager::assess($user->id, 100.00);
+        $this->allocate($charge->id, 100.00);
+        charge_manager::mark_paid_if_covered($charge->id);
+        $this->assertSame(charge_manager::STATUS_PAID, charge_manager::get($charge->id)->status);
+
+        // The allocations are removed (as a refund would), so it reopens.
+        $DB->delete_records(charge_manager::ALLOCATION_TABLE, ['chargeid' => $charge->id]);
+        $this->assertTrue(charge_manager::reopen_if_uncovered($charge->id));
+        $this->assertSame(charge_manager::STATUS_OUTSTANDING, charge_manager::get($charge->id)->status);
+    }
+
+    /**
+     * A still-covered paid charge is left paid.
+     *
+     * @return void
+     */
+    public function test_reopen_keeps_covered_charge_paid(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $charge = charge_manager::assess($user->id, 100.00);
+        $this->allocate($charge->id, 100.00);
+        charge_manager::mark_paid_if_covered($charge->id);
+
+        $this->assertFalse(charge_manager::reopen_if_uncovered($charge->id));
+        $this->assertSame(charge_manager::STATUS_PAID, charge_manager::get($charge->id)->status);
+    }
+
+    /**
      * Outstanding charges are returned oldest due date first for allocation.
      *
      * @return void

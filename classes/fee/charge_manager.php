@@ -148,6 +148,40 @@ class charge_manager {
     }
 
     /**
+     * Reopens a paid charge that is no longer fully covered.
+     *
+     * Called when allocations are removed (for example after a fee payment is
+     * refunded): a charge previously marked paid whose remaining allocations no
+     * longer cover it returns to outstanding, so the balance reflects the money
+     * that was returned. A charge still fully covered by other allocations, or
+     * one that was waived or cancelled, is left as it is.
+     *
+     * @param  int  $chargeid The charge id.
+     * @return bool           True if the charge was reopened.
+     */
+    public static function reopen_if_uncovered(int $chargeid): bool {
+        global $DB, $USER;
+
+        $charge = self::get($chargeid);
+        if (!$charge || $charge->status !== self::STATUS_PAID) {
+            return false;
+        }
+        if (self::allocated($chargeid) + 0.0001 >= (float) $charge->amount) {
+            // Still covered by other allocations; leave it paid.
+            return false;
+        }
+
+        $DB->update_record(self::TABLE, (object) [
+            'id'           => $chargeid,
+            'status'       => self::STATUS_OUTSTANDING,
+            'timemodified' => time(),
+            'usermodified' => (int) $USER->id,
+        ]);
+
+        return true;
+    }
+
+    /**
      * Returns a charge by id, or null if it does not exist.
      *
      * @param  int             $chargeid The charge id.

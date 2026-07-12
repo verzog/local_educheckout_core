@@ -57,27 +57,42 @@ if ($chargeid && $action && confirm_sesskey()) {
     $charge = charge_manager::get($chargeid);
     $notice = null;
 
-    if ($charge && $charge->status === charge_manager::STATUS_OUTSTANDING) {
-        if ($action === 'waive' && charge_manager::waive($chargeid)) {
-            $notice = 'charge_waived';
-        } else if ($action === 'cancel' && charge_manager::cancel($chargeid)) {
-            $notice = 'charge_cancelled';
-        } else if ($action === 'markpaid') {
-            $owing = charge_manager::outstanding_amount($charge);
-            if ($owing > 0) {
-                // Record the offline receipt as a settled fee payment and apply
-                // it to exactly this charge, so it flips to paid via allocation.
-                $payment = payment_manager::record(
-                    (int) $charge->userid,
-                    $owing,
-                    $charge->pathway,
-                    null,
-                    payment_manager::STATUS_PAID,
-                    payment_manager::PURPOSE_FEE
-                );
-                allocator::allocate_to_charge((int) $payment->id, $chargeid, $owing);
+    if ($charge) {
+        // Serialise with the allocator using the same per-student lock, so an
+        // offline action cannot race a concurrent fee settlement or a second
+        // admin acting on the same charge.
+        $lock = allocator::acquire_user_lock((int) $charge->userid);
+        if ($lock) {
+            try {
+                // Re-read under the lock; the status may have changed since.
+                $charge = charge_manager::get($chargeid);
+                if ($charge && $charge->status === charge_manager::STATUS_OUTSTANDING) {
+                    if ($action === 'waive' && charge_manager::waive($chargeid)) {
+                        $notice = 'charge_waived';
+                    } else if ($action === 'cancel' && charge_manager::cancel($chargeid)) {
+                        $notice = 'charge_cancelled';
+                    } else if ($action === 'markpaid') {
+                        $owing = charge_manager::outstanding_amount($charge);
+                        if ($owing > 0) {
+                            // Record the offline receipt as a settled fee payment
+                            // and apply it to exactly this charge, so it flips to
+                            // paid via allocation.
+                            $payment = payment_manager::record(
+                                (int) $charge->userid,
+                                $owing,
+                                $charge->pathway,
+                                null,
+                                payment_manager::STATUS_PAID,
+                                payment_manager::PURPOSE_FEE
+                            );
+                            allocator::allocate_to_charge((int) $payment->id, $chargeid, $owing);
+                        }
+                        $notice = 'charge_marked_paid';
+                    }
+                }
+            } finally {
+                $lock->release();
             }
-            $notice = 'charge_marked_paid';
         }
     }
 
