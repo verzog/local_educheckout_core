@@ -391,6 +391,7 @@ $string['privacy:metadata:educheckout_core_users:created'] = 'The date this reco
 $string['privacy:metadata:educheckout_core_users:modified'] = 'The date this record was last modified.';
 $string['privacy:metadata:educheckout_core_users:pathway'] = 'The originating pathway recorded for this user.';
 $string['privacy:metadata:educheckout_core_users:userid'] = 'The Moodle user ID this record belongs to.';
+$string['profile_category'] = 'Fees and invoices';
 $string['refund_button'] = 'Refund';
 $string['refund_confirm'] = 'Refund payment {$a->id} of {$a->amount} {$a->currency} to {$a->user}? The refund is sent to Stripe now; the ledger updates when Stripe confirms it by webhook.';
 $string['refund_requested'] = 'Refund requested. The payment status will update once Stripe confirms the refund.';
