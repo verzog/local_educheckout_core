@@ -145,9 +145,10 @@ class application_manager {
     public static function filemanager_options(): array {
         global $CFG;
 
-        // FILE_INTERNAL lives in filelib, which is not guaranteed loaded when a
-        // form builds its elements; require it so the constant is always defined.
-        require_once($CFG->libdir . '/filelib.php');
+        // FILE_INTERNAL is defined in repository/lib.php (not filelib), which is
+        // not guaranteed loaded when a form builds its elements; require it so the
+        // constant is always defined.
+        require_once($CFG->dirroot . '/repository/lib.php');
 
         return [
             'subdirs'        => 0,
