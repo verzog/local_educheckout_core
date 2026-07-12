@@ -446,6 +446,106 @@ final class application_manager_test extends \advanced_testcase {
     }
 
     /**
+     * set_capacity stores the capacity and clamps a negative to zero.
+     *
+     * @return void
+     */
+    public function test_capacity_storage(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $this->assertSame(0, application_manager::get_capacity((int) $this->course->id));
+
+        application_manager::set_capacity((int) $this->course->id, 5);
+        $this->assertSame(5, application_manager::get_capacity((int) $this->course->id));
+
+        application_manager::set_capacity((int) $this->course->id, -3);
+        $this->assertSame(0, application_manager::get_capacity((int) $this->course->id));
+    }
+
+    /**
+     * places_taken counts both accepted applications and outstanding offers.
+     *
+     * @return void
+     */
+    public function test_places_taken_counts_accepted_and_offered(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 5);
+
+        $accepted = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($accepted, application_manager::STATUS_ACCEPTED);
+
+        $other = $this->getDataGenerator()->create_user();
+        $offered = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($offered, application_manager::STATUS_OFFERED);
+
+        $this->assertSame(2, application_manager::places_taken((int) $this->course->id));
+    }
+
+    /**
+     * Accepting into a full course waitlists the applicant instead.
+     *
+     * @return void
+     */
+    public function test_accept_when_full_waitlists(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 1);
+
+        $first = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($first, application_manager::STATUS_ACCEPTED);
+        $this->assertSame(application_manager::STATUS_ACCEPTED, application_manager::get($first)->status);
+
+        $other = $this->getDataGenerator()->create_user();
+        $second = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($second, application_manager::STATUS_ACCEPTED);
+
+        // The course is full, so the second acceptance becomes a waitlist entry.
+        $this->assertSame(application_manager::STATUS_WAITLISTED, application_manager::get($second)->status);
+    }
+
+    /**
+     * Reversing an acceptance offers the freed place to the next waitlisted.
+     *
+     * @return void
+     */
+    public function test_reversal_promotes_waitlisted(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 1);
+
+        $accepted = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($accepted, application_manager::STATUS_ACCEPTED);
+
+        $other = $this->getDataGenerator()->create_user();
+        $waiting = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($waiting, application_manager::STATUS_ACCEPTED);
+        $this->assertSame(application_manager::STATUS_WAITLISTED, application_manager::get($waiting)->status);
+
+        // Rejecting the accepted application frees a place and offers it on.
+        application_manager::review_transition($accepted, application_manager::STATUS_REJECTED);
+        $this->assertSame(application_manager::STATUS_OFFERED, application_manager::get($waiting)->status);
+    }
+
+    /**
+     * Raising a course's capacity promotes waitlisted applicants to offers.
+     *
+     * @return void
+     */
+    public function test_raise_capacity_promotes_waitlisted(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 1);
+
+        $accepted = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($accepted, application_manager::STATUS_ACCEPTED);
+
+        $other = $this->getDataGenerator()->create_user();
+        $waiting = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($waiting, application_manager::STATUS_ACCEPTED);
+        $this->assertSame(application_manager::STATUS_WAITLISTED, application_manager::get($waiting)->status);
+
+        application_manager::set_capacity((int) $this->course->id, 2);
+        $this->assertSame(application_manager::STATUS_OFFERED, application_manager::get($waiting)->status);
+    }
+
+    /**
      * Creates a user draft file area holding a single named file.
      *
      * @param  string $filename The file to place in the draft area.

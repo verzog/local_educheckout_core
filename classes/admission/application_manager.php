@@ -38,6 +38,9 @@ class application_manager {
     /** The applications table. */
     const TABLE = 'local_educheckout_core_applications';
 
+    /** The per-course admissions capacity table. */
+    const TABLE_CAPS = 'local_educheckout_core_admissioncaps';
+
     /** File area holding an applicant's supporting documents. */
     const FILEAREA = 'application';
 
@@ -320,12 +323,22 @@ class application_manager {
             return false;
         }
 
+        $wasaccepted = ($app->status === self::STATUS_ACCEPTED);
+        $washolding  = self::holds_place($app->status);
+
         if (!self::set_status($id, self::STATUS_WITHDRAWN)) {
             return false;
         }
 
-        // A withdrawal also reverses any enrolment an earlier acceptance granted.
-        self::suspend_enrolment($app);
+        // A withdrawal reverses any enrolment an earlier acceptance granted.
+        if ($wasaccepted) {
+            self::suspend_enrolment($app);
+        }
+
+        // Withdrawing from a held place frees one for the next in line.
+        if ($washolding) {
+            self::maybe_promote_from_waitlist((int) $app->courseid);
+        }
 
         return true;
     }
@@ -389,21 +402,43 @@ class application_manager {
             return false;
         }
 
-        if (!self::get($id) || !self::set_status($id, $status)) {
+        $application = self::get($id);
+        if (!$application) {
+            return false;
+        }
+
+        $courseid    = (int) $application->courseid;
+        $wasaccepted = ($application->status === self::STATUS_ACCEPTED);
+        $washolding  = self::holds_place($application->status);
+
+        // A place-consuming decision (accept or offer) on a full course is
+        // waitlisted instead of granting a place the course does not have. An
+        // application already holding a place does not re-consume one, so it is
+        // exempt from the check.
+        $effectivestatus = $status;
+        if (self::holds_place($status) && !$washolding && self::is_full($courseid)) {
+            $effectivestatus = self::STATUS_WAITLISTED;
+        }
+
+        if (!self::set_status($id, $effectivestatus)) {
             return false;
         }
 
         // Re-read so the notification and enrolment act on the committed state.
         $application = self::get($id);
-
         self::notify_status_change($application);
 
-        if ($status === self::STATUS_ACCEPTED) {
+        if ($effectivestatus === self::STATUS_ACCEPTED) {
             self::maybe_enrol_on_accept($application);
-        } else {
-            // Any move off accepted (review, offered, waitlisted, rejected)
-            // reverses the enrolment an earlier acceptance may have granted.
+        } else if ($wasaccepted) {
+            // Reversing an acceptance suspends the enrolment it granted.
             self::suspend_enrolment($application);
+        }
+
+        // A move out of a held place (accepted or offered) frees one; offer it
+        // to the next waitlisted applicant.
+        if ($washolding && !self::holds_place($effectivestatus)) {
+            self::maybe_promote_from_waitlist($courseid);
         }
 
         return true;
@@ -606,6 +641,139 @@ class application_manager {
                 'local_educheckout_core: enrolment suspension failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
+        }
+    }
+
+    /**
+     * Whether a status occupies one of a course's places.
+     *
+     * Both an accepted place and a pending offer hold a place, so neither can be
+     * over-allocated past the capacity.
+     *
+     * @param  string $status A workflow status.
+     * @return bool           True if the status consumes a place.
+     */
+    public static function holds_place(string $status): bool {
+        return $status === self::STATUS_ACCEPTED || $status === self::STATUS_OFFERED;
+    }
+
+    /**
+     * Returns a course's admissions capacity (0 = no cap).
+     *
+     * @param  int $courseid The course id.
+     * @return int           The capacity, or 0 when none is set.
+     */
+    public static function get_capacity(int $courseid): int {
+        global $DB;
+
+        return (int) $DB->get_field(self::TABLE_CAPS, 'capacity', ['courseid' => $courseid], IGNORE_MISSING);
+    }
+
+    /**
+     * Sets a course's admissions capacity and fills any freed places.
+     *
+     * A capacity of 0 removes the cap. Raising the capacity immediately offers
+     * the newly available places to the oldest waitlisted applicants.
+     *
+     * @param  int $courseid The course id.
+     * @param  int $capacity The maximum accepted/offered places (0 = no cap).
+     * @return void
+     */
+    public static function set_capacity(int $courseid, int $capacity): void {
+        global $DB, $USER;
+
+        $capacity = max(0, $capacity);
+        $now = time();
+        $existing = $DB->get_record(self::TABLE_CAPS, ['courseid' => $courseid], '*', IGNORE_MISSING);
+        if ($existing) {
+            $DB->update_record(self::TABLE_CAPS, (object) [
+                'id'           => $existing->id,
+                'capacity'     => $capacity,
+                'timemodified' => $now,
+                'usermodified' => (int) $USER->id,
+            ]);
+        } else {
+            $DB->insert_record(self::TABLE_CAPS, (object) [
+                'courseid'     => $courseid,
+                'capacity'     => $capacity,
+                'timemodified' => $now,
+                'usermodified' => (int) $USER->id,
+            ]);
+        }
+
+        self::maybe_promote_from_waitlist($courseid);
+    }
+
+    /**
+     * Counts a course's held places (accepted plus pending offers).
+     *
+     * @param  int $courseid The course id.
+     * @return int           The number of places currently taken.
+     */
+    public static function places_taken(int $courseid): int {
+        global $DB;
+
+        [$insql, $params] = $DB->get_in_or_equal(
+            [self::STATUS_ACCEPTED, self::STATUS_OFFERED],
+            SQL_PARAMS_NAMED
+        );
+        $params['courseid'] = $courseid;
+
+        return $DB->count_records_select(self::TABLE, "courseid = :courseid AND status $insql", $params);
+    }
+
+    /**
+     * Whether a course has reached its admissions capacity.
+     *
+     * @param  int $courseid The course id.
+     * @return bool          True when a cap is set and every place is taken.
+     */
+    public static function is_full(int $courseid): bool {
+        $capacity = self::get_capacity($courseid);
+
+        return $capacity > 0 && self::places_taken($courseid) >= $capacity;
+    }
+
+    /**
+     * Offers freed places to the oldest waitlisted applicants, until full.
+     *
+     * Called after any event that frees a place (a reversal, a withdrawal, or a
+     * capacity increase). Each promoted applicant moves to an offer and is
+     * notified; a reviewer (or the applicant, later) confirms it to accepted.
+     * No cap means no waitlist to promote from.
+     *
+     * @param  int $courseid The course id.
+     * @return void
+     */
+    private static function maybe_promote_from_waitlist(int $courseid): void {
+        global $DB;
+
+        $capacity = self::get_capacity($courseid);
+        if ($capacity <= 0) {
+            return;
+        }
+
+        // Each promotion turns a waitlisted application into an offer, which
+        // takes a place — so the count rises until the course is full or the
+        // waitlist is empty.
+        while (self::places_taken($courseid) < $capacity) {
+            $waiting = $DB->get_records(
+                self::TABLE,
+                ['courseid' => $courseid, 'status' => self::STATUS_WAITLISTED],
+                'timecreated ASC, id ASC',
+                'id',
+                0,
+                1
+            );
+            $next = $waiting ? reset($waiting) : null;
+            if (!$next) {
+                return;
+            }
+
+            if (!self::set_status((int) $next->id, self::STATUS_OFFERED)) {
+                return;
+            }
+            self::notify_status_change(self::get((int) $next->id));
         }
     }
 }

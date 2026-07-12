@@ -428,5 +428,29 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071211, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071214) {
+        // Add the per-course admissions capacity (the waitlist foundation). A
+        // unique foreign key on courseid doubles as the lookup index, so there
+        // is no separate single-field index to collide with it.
+        $caps = new xmldb_table('local_educheckout_core_admissioncaps');
+
+        $caps->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $caps->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $caps->add_field('capacity', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $caps->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $caps->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $caps->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $caps->add_key('fk_courseid', XMLDB_KEY_FOREIGN_UNIQUE, ['courseid'], 'course', ['id']);
+        $caps->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        if (!$dbman->table_exists($caps)) {
+            $dbman->create_table($caps);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071214, 'local', 'educheckout_core');
+    }
+
     return true;
 }
