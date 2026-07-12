@@ -1,0 +1,72 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Assess a fee charge against a student for the EduCheckout Platform.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+// Resolve config.php from either the traditional layout (config beside the
+// docroot) or the Moodle 5.1+ public/ layout (config kept at the project root,
+// one level above public/). Trying the nearer path first keeps both working.
+// The conditional include is not recognised by moodle.Files.MoodleInternal,
+// which only accepts an unconditional config.php require as the first statement;
+// it is ignored on the line below since config.php is in fact included before
+// any other change in global state.
+if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.MoodleInternal
+    require(__DIR__ . '/../../config.php');
+} else {
+    require(__DIR__ . '/../../../config.php');
+}
+require_once($CFG->libdir . '/adminlib.php');
+
+use local_educheckout_core\fee\charge_manager;
+use local_educheckout_core\fee\form\charge_form;
+use core\output\notification;
+
+admin_externalpage_setup('local_educheckout_core_fees_accounts');
+
+$component = 'local_educheckout_core';
+$accountsurl = new moodle_url('/local/educheckout_core/fees_accounts.php');
+$editurl     = new moodle_url('/local/educheckout_core/charge_edit.php');
+$PAGE->set_url($editurl);
+
+$mform = new charge_form($editurl->out(false));
+
+if ($mform->is_cancelled()) {
+    redirect($accountsurl);
+} else if ($data = $mform->get_data()) {
+    // A disabled optional date_selector returns 0, which means "no due date".
+    $duedate = !empty($data->duedate) ? (int) $data->duedate : null;
+
+    charge_manager::assess(
+        (int) $data->userid,
+        (float) $data->amount,
+        (string) ($data->description ?? ''),
+        ['duedate' => $duedate]
+    );
+
+    redirect(
+        $accountsurl,
+        get_string('charge_assessed', $component),
+        null,
+        notification::NOTIFY_SUCCESS
+    );
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('charge_assess', $component));
+$mform->display();
+echo $OUTPUT->footer();

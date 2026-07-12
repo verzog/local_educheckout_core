@@ -62,6 +62,9 @@ class manager {
     /** A payment that buys or renews a pathway licence. */
     const PURPOSE_LICENCE = 'licence';
 
+    /** A payment that settles one or more of a student's fee charges. */
+    const PURPOSE_FEE = 'fee';
+
     /** Seconds a pending purchase blocks another of the same purpose (30 minutes). */
     const INFLIGHT_SECONDS = 1800;
 

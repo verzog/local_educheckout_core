@@ -291,5 +291,87 @@
       </INDEXES>
     </TABLE>
 
+    <!--
+    =========================================================================
+    local_educheckout_core_charges
+    =========================================================================
+    A student's fee charges (dues) — what the learner owes. A charge is
+    outstanding until a payment is allocated to cover it (see the allocations
+    table), at which point it becomes paid. A charge may instead be waived or
+    cancelled by an administrator. The balance for a learner is the sum of the
+    unallocated remainder across their outstanding charges.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_charges" COMMENT="EduCheckout Platform fee charges (student dues ledger).">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid"       TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id (the student who owes this charge)."/>
+        <FIELD NAME="amount"       TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                   COMMENT="Total amount owed for this charge, in the site currency."/>
+        <FIELD NAME="description"  TYPE="char"   LENGTH="255" NOTNULL="false"
+                                   COMMENT="What the charge is for."/>
+        <FIELD NAME="pathway"      TYPE="char"   LENGTH="64"  NOTNULL="false"
+                                   COMMENT="Pathway this charge relates to, or NULL for core."/>
+        <FIELD NAME="courseid"     TYPE="int"    LENGTH="10"  NOTNULL="false"
+                                   COMMENT="FK → mdl_course.id, if the charge relates to a course."/>
+        <FIELD NAME="duedate"      TYPE="int"    LENGTH="10"  NOTNULL="false"
+                                   COMMENT="When the charge is due (Unix time). NULL = no due date."/>
+        <FIELD NAME="status"       TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="outstanding"
+                                   COMMENT="outstanding | paid | waived | cancelled."/>
+        <FIELD NAME="source"       TYPE="char"   LENGTH="32"  NOTNULL="true" DEFAULT="manual"
+                                   COMMENT="Origin of the charge, e.g. manual or feestructure."/>
+        <FIELD NAME="timecreated"  TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id of the admin who assessed or last changed it."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"        TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"      TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_courseid"    TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- Composite indexes only: a single-field index on userid would collide
+             with fk_userid, so the balance lookup uses (userid, status). -->
+        <INDEX NAME="idx_userid_status" UNIQUE="false" FIELDS="userid, status"/>
+        <INDEX NAME="idx_status"        UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+
+    <!--
+    =========================================================================
+    local_educheckout_core_allocations
+    =========================================================================
+    Applies a settled payment to a charge. A payment may be split across
+    several charges (partial payments and one-payment-many-charges), so this is
+    a junction between payments and charges carrying the amount applied. One row
+    per (payment, charge) pair.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_allocations" COMMENT="EduCheckout Platform payment-to-charge allocations.">
+      <FIELDS>
+        <FIELD NAME="id"          TYPE="int"    LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="paymentid"   TYPE="int"    LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                  COMMENT="FK → local_educheckout_core_payments.id (the paying transaction)."/>
+        <FIELD NAME="chargeid"    TYPE="int"    LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                  COMMENT="FK → local_educheckout_core_charges.id (the charge being paid down)."/>
+        <FIELD NAME="amount"      TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                  COMMENT="Portion of the payment applied to this charge."/>
+        <FIELD NAME="timecreated" TYPE="int"    LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"     TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
+        <KEY NAME="fk_chargeid"  TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckout_core_charges" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- A payment applies to a given charge at most once. Composite, so it
+             does not collide with the single-field foreign keys above. -->
+        <INDEX NAME="idx_payment_charge" UNIQUE="true" FIELDS="paymentid, chargeid"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

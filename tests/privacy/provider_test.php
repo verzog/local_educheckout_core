@@ -62,6 +62,8 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_enrolments',
                 'local_educheckout_core_payments',
                 'local_educheckout_core_invoices',
+                'local_educheckout_core_charges',
+                'local_educheckout_core_allocations',
                 'local_educheckout_core_stripe_events',
                 'local_educheckout_core_certificates',
                 'local_educheckout_core_certtemplates',

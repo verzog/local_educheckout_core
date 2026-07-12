@@ -122,9 +122,34 @@ class webhook_handler {
         // invoice per payment) and never throws, for the same reason.
         self::maybe_generate_invoice($payment);
 
+        // If this was a fee payment, apply it to the student's outstanding
+        // charges. Idempotent and never throws, for the same reason.
+        self::maybe_allocate_fee($payment);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment settled');
+    }
+
+    /**
+     * Applies a settled fee payment to the student's outstanding charges.
+     *
+     * The allocator ignores any non-fee payment, so this is safe to call for
+     * every settlement. Wrapped so an allocation failure is contained here and
+     * never makes a recorded settlement look unprocessed.
+     *
+     * @param  \stdClass $payment The settled ledger payment.
+     * @return void
+     */
+    private static function maybe_allocate_fee(\stdClass $payment): void {
+        try {
+            \local_educheckout_core\fee\allocator::allocate_payment((int) $payment->id);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: fee allocation failed for payment ' . $payment->id,
+                DEBUG_DEVELOPER
+            );
+        }
     }
 
     /**
@@ -194,9 +219,34 @@ class webhook_handler {
         // that licence rather than leaving it active until its term expires.
         purchase::revoke_from_payment($payment);
 
+        // If this was a fee payment, reverse its allocations so the charges it
+        // paid down are reopened and the balance reflects the returned money.
+        self::maybe_deallocate_fee($payment);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment refunded');
+    }
+
+    /**
+     * Reverses a refunded fee payment's allocations, reopening its charges.
+     *
+     * The allocator ignores any non-fee payment, so this is safe for every
+     * refund. Wrapped so a failure is contained and never makes a recorded
+     * refund look unprocessed.
+     *
+     * @param  \stdClass $payment The refunded ledger payment.
+     * @return void
+     */
+    private static function maybe_deallocate_fee(\stdClass $payment): void {
+        try {
+            \local_educheckout_core\fee\allocator::deallocate_payment((int) $payment->id);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: fee deallocation failed for payment ' . $payment->id,
+                DEBUG_DEVELOPER
+            );
+        }
     }
 
     /**
