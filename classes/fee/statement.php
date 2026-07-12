@@ -46,8 +46,11 @@ class statement {
         $component  = 'local_educheckout_core';
         $dateformat = get_string('strftimedate', 'langconfig');
 
-        // Charges come back newest first; a statement reads oldest first.
-        $charges = array_reverse(array_values(charge_manager::get_for_user($userid)));
+        // Read oldest first by id (creation order). get_for_user orders by
+        // timecreated alone, which is not a stable tiebreak when several charges
+        // are assessed in the same second, so sort on the id key instead.
+        $charges = charge_manager::get_for_user($userid);
+        ksort($charges, SORT_NUMERIC);
 
         $rows = [];
         foreach ($charges as $charge) {
