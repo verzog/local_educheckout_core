@@ -140,7 +140,9 @@ final class manager_test extends \advanced_testcase {
         $first = manager::generate_for_payment($payment->id);
         $second = manager::generate_for_payment($payment->id);
 
-        $this->assertSame($first->id, $second->id);
+        // A fresh insert returns an int id, a re-fetch a string on some drivers,
+        // so compare loosely: the point is that it is the same invoice.
+        $this->assertEquals($first->id, $second->id);
         $this->assertSame(1, $DB->count_records(manager::TABLE, ['paymentid' => $payment->id]));
     }
 
@@ -261,9 +263,10 @@ final class manager_test extends \advanced_testcase {
         $payment = $this->paid_payment();
         $invoice = manager::generate_for_payment($payment->id);
 
-        $this->assertSame($invoice->id, manager::get($invoice->id)->id);
-        $this->assertSame($invoice->id, manager::get_by_payment($payment->id)->id);
-        $this->assertSame($invoice->id, manager::get_by_number($invoice->invoicenumber)->id);
+        // Re-fetched ids are strings on some DB drivers, so compare loosely.
+        $this->assertEquals($invoice->id, manager::get($invoice->id)->id);
+        $this->assertEquals($invoice->id, manager::get_by_payment($payment->id)->id);
+        $this->assertEquals($invoice->id, manager::get_by_number($invoice->invoicenumber)->id);
 
         $foruser = manager::get_for_user((int) $payment->userid);
         $this->assertArrayHasKey($invoice->id, $foruser);
