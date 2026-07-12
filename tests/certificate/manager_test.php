@@ -108,6 +108,27 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_for_user() returns a user's certificates, newest first.
+     *
+     * @return void
+     */
+    public function test_get_for_user_newest_first(): void {
+        $user  = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+
+        $first  = manager::issue($user->id);
+        $second = manager::issue($user->id);
+        manager::issue($other->id);
+
+        $certs = manager::get_for_user($user->id);
+
+        // Only this user's certificates, ordered by timecreated DESC.
+        $this->assertCount(2, $certs);
+        $this->assertSame([$second->id, $first->id], array_keys($certs));
+        $this->assertEmpty(manager::get_for_user(999999));
+    }
+
+    /**
      * Saves a certificate template and returns its id.
      *
      * @param  array $overrides Field values overriding the defaults.
