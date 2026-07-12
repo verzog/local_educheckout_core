@@ -396,6 +396,19 @@ class provider implements
                     (object) ['records' => array_values($templates)]
                 );
             }
+
+            // Export any fee structures this user authored. Like templates, the
+            // rule itself is site configuration; the user's link is usermodified.
+            $structures = $DB->get_records(
+                'local_educheckout_core_feestructures',
+                ['usermodified' => $userid]
+            );
+            if ($structures) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Fee structures'],
+                    (object) ['records' => array_values($structures)]
+                );
+            }
         }
     }
 

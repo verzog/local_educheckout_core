@@ -150,28 +150,47 @@ class fee_structure_manager {
             return;
         }
 
-        foreach (self::get_matching_enrolment($courseid, $pathway) as $structure) {
-            if (charge_manager::structure_charge_exists($userid, $courseid, (int) $structure->id)) {
-                continue;
+        $matching = self::get_matching_enrolment($courseid, $pathway);
+        if (!$matching) {
+            return;
+        }
+
+        // Serialise the check-and-insert against concurrent enrolment events for
+        // the same student so a re-enrolment race cannot assess a fee twice. The
+        // allocator's per-student lock is reused, so assessment and payment
+        // allocation for one student never interleave. A missed lock (rare
+        // contention) falls back to a best-effort assessment rather than
+        // dropping a legitimate fee.
+        $lock = allocator::acquire_user_lock($userid);
+        try {
+            foreach ($matching as $structure) {
+                if (charge_manager::structure_charge_exists($userid, $courseid, (int) $structure->id)) {
+                    continue;
+                }
+
+                // A blank duedays means no due date; 0 means due immediately.
+                $duedate = $structure->duedays !== null
+                    ? time() + ((int) $structure->duedays * DAYSECS)
+                    : null;
+
+                charge_manager::assess(
+                    $userid,
+                    (float) $structure->amount,
+                    (string) ($structure->description ?? ''),
+                    [
+                        'pathway'        => $pathway,
+                        'courseid'       => $courseid,
+                        'feestructureid' => (int) $structure->id,
+                        'duedate'        => $duedate,
+                        'source'         => charge_manager::SOURCE_FEESTRUCTURE,
+                        'usermodified'   => 0,
+                    ]
+                );
             }
-
-            $duedate = !empty($structure->duedays)
-                ? time() + ((int) $structure->duedays * DAYSECS)
-                : null;
-
-            charge_manager::assess(
-                $userid,
-                (float) $structure->amount,
-                (string) ($structure->description ?? ''),
-                [
-                    'pathway'        => $pathway,
-                    'courseid'       => $courseid,
-                    'feestructureid' => (int) $structure->id,
-                    'duedate'        => $duedate,
-                    'source'         => charge_manager::SOURCE_FEESTRUCTURE,
-                    'usermodified'   => 0,
-                ]
-            );
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
         }
     }
 }

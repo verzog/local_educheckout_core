@@ -50,9 +50,11 @@ if ($id) {
         redirect($listurl);
     }
     // The course and pathway elements expect a present value; map NULL (any) to
-    // the "none" sentinel each element uses.
+    // the "none" sentinel each element uses. A NULL duedays (no due date) maps
+    // to a blank field, kept distinct from a stored 0 (due immediately).
     $structure->courseid = $structure->courseid ?? 0;
     $structure->pathway  = $structure->pathway ?? '';
+    $structure->duedays  = $structure->duedays ?? '';
 } else {
     $structure = (object) [
         'id'      => 0,
@@ -76,7 +78,11 @@ if ($mform->is_cancelled()) {
         'applyon'     => $data->applyon,
         'pathway'     => empty($data->pathway) ? null : $data->pathway,
         'courseid'    => empty($data->courseid) ? null : (int) $data->courseid,
-        'duedays'     => empty($data->duedays) ? null : (int) $data->duedays,
+        // A blank due-days field means no due date; a submitted 0 is preserved
+        // (the fee is due immediately), so blank and 0 are not conflated.
+        'duedays'     => (!isset($data->duedays) || trim((string) $data->duedays) === '')
+            ? null
+            : (int) $data->duedays,
         'enabled'     => !empty($data->enabled) ? 1 : 0,
     ];
     if (!empty($data->id)) {

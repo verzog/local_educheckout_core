@@ -226,4 +226,26 @@ final class fee_structure_manager_test extends \advanced_testcase {
         $charge = reset($charges);
         $this->assertNull($charge->duedate);
     }
+
+    /**
+     * A zero-day structure assesses a charge due immediately, not undated.
+     *
+     * @return void
+     */
+    public function test_assess_for_enrolment_with_zero_duedays(): void {
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+        $this->make_structure(['duedays' => 0]);
+
+        $before = time();
+        fee_structure_manager::assess_for_enrolment($user->id, $course->id, null);
+
+        $charges = charge_manager::get_for_user($user->id);
+        $charge = reset($charges);
+        // Zero days means due now, so a due date is set (not null) at ~assessment time.
+        $this->assertNotNull($charge->duedate);
+        $this->assertGreaterThanOrEqual($before, (int) $charge->duedate);
+        $this->assertLessThanOrEqual(time() + 1, (int) $charge->duedate);
+    }
 }

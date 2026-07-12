@@ -84,8 +84,10 @@ class fee_structure_form extends \moodleform {
         );
         $mform->addHelpButton('courseid', 'feestructure_course', $component);
 
+        // Raw (not PARAM_INT) so a blank field stays distinct from a 0: blank
+        // means no due date, 0 means due immediately. Validated below.
         $mform->addElement('text', 'duedays', get_string('feestructure_duedays', $component), ['size' => 6]);
-        $mform->setType('duedays', PARAM_INT);
+        $mform->setType('duedays', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('duedays', 'feestructure_duedays', $component);
 
         $mform->addElement(
@@ -111,6 +113,13 @@ class fee_structure_form extends \moodleform {
 
         if (!isset($data['amount']) || (float) $data['amount'] <= 0) {
             $errors['amount'] = get_string('feestructure_amount_invalid', 'local_educheckout_core');
+        }
+
+        // Due-days may be blank (no due date) or a non-negative whole number of
+        // days; ctype_digit accepts 0 and rejects negatives and non-numerics.
+        $duedays = isset($data['duedays']) ? trim((string) $data['duedays']) : '';
+        if ($duedays !== '' && !ctype_digit($duedays)) {
+            $errors['duedays'] = get_string('feestructure_duedays_invalid', 'local_educheckout_core');
         }
 
         return $errors;

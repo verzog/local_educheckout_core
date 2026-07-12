@@ -124,6 +124,60 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
+     * The enrolment_updated backfill path does not assess a fee.
+     *
+     * A pre-plugin enrolment being merely updated (e.g. suspended) has no
+     * platform row, so the observer backfills one — but this is not a new
+     * enrolment and must not raise a fresh charge.
+     *
+     * @return void
+     */
+    public function test_backfill_on_update_does_not_assess_fee(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $user   = $this->getDataGenerator()->create_user();
+
+        $manual   = enrol_get_plugin('manual');
+        $instance = $DB->get_record(
+            'enrol',
+            ['courseid' => $course->id, 'enrol' => 'manual'],
+            '*',
+            MUST_EXIST
+        );
+
+        // Enrol while fees are off, so no charge and a platform row exists.
+        $manual->enrol_user($instance, $user->id);
+
+        // Now enable fees and add a matching structure, then remove the platform
+        // row to simulate an enrolment that predates the plugin.
+        set_config('fees_enabled', '1', 'local_educheckout_core');
+        fee\fee_structure_manager::save((object) [
+            'name'    => 'Enrolment fee',
+            'amount'  => 40.00,
+            'applyon' => fee\fee_structure_manager::APPLYON_ENROLMENT,
+            'pathway' => null,
+            'courseid' => null,
+            'enabled' => 1,
+        ]);
+        $DB->delete_records(
+            'local_educheckout_core_enrolments',
+            ['userid' => $user->id, 'courseid' => $course->id]
+        );
+
+        // Updating the old enrolment triggers the backfill path.
+        $manual->update_user_enrol($instance, $user->id, ENROL_USER_SUSPENDED);
+
+        // The platform row is backfilled, but no fee is raised.
+        $this->assertTrue($DB->record_exists(
+            'local_educheckout_core_enrolments',
+            ['userid' => $user->id, 'courseid' => $course->id]
+        ));
+        $this->assertCount(0, fee\charge_manager::get_for_user($user->id));
+    }
+
+    /**
      * Suspending then unenrolling a learner moves the status 0 → 1 → 2.
      *
      * The withdrawn record (status 2) is retained rather than deleted, because

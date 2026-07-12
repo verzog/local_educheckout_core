@@ -24,6 +24,7 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
 use local_educheckout_core\certificate\manager;
 
 /**
@@ -141,6 +142,35 @@ final class provider_test extends \advanced_testcase {
         // The shared fee structure survives; only the authorship link is cleared.
         $this->assertTrue($DB->record_exists('local_educheckout_core_feestructures', ['id' => $structureid]));
         $this->assertEquals(0, $DB->get_field('local_educheckout_core_feestructures', 'usermodified', ['id' => $structureid]));
+    }
+
+    /**
+     * A fee-structure author's export includes the structures they authored.
+     *
+     * @return void
+     */
+    public function test_feestructure_author_exported(): void {
+        $this->resetAfterTest();
+        writer::reset();
+
+        $author = $this->getDataGenerator()->create_user();
+        $structureid = $this->seed_feestructure_row($author->id);
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($author->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::export_user_data($contextlist);
+
+        $writer = writer::with_context(\context_system::instance());
+        $this->assertTrue($writer->has_any_data());
+        $data = $writer->get_data([
+            get_string('pluginname', 'local_educheckout_core'),
+            'Fee structures',
+        ]);
+        $this->assertNotEmpty($data->records);
+        $this->assertEquals($structureid, (int) reset($data->records)->id);
     }
 
     /**
