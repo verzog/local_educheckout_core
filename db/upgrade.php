@@ -191,19 +191,22 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
 
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        // A foreign-unique key gives both the FK index and the one-invoice-per-payment
+        // uniqueness. A separate unique index on paymentid would collide with this
+        // key on identical fields, which XMLDB rejects on the upgrade path.
         $table->add_key(
             'fk_paymentid',
-            XMLDB_KEY_FOREIGN,
+            XMLDB_KEY_FOREIGN_UNIQUE,
             ['paymentid'],
             'local_educheckout_core_payments',
             ['id']
         );
         $table->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
 
-        $table->add_index('idx_paymentid', XMLDB_INDEX_UNIQUE, ['paymentid']);
+        // No idx_paymentid / idx_userid: the keys above already index those
+        // columns, and a duplicate index on identical fields collides.
         $table->add_index('idx_sequence', XMLDB_INDEX_UNIQUE, ['sequence']);
         $table->add_index('idx_invoicenumber', XMLDB_INDEX_UNIQUE, ['invoicenumber']);
-        $table->add_index('idx_userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
 
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
