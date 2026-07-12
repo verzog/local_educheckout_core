@@ -390,6 +390,46 @@ final class application_manager_test extends \advanced_testcase {
     }
 
     /**
+     * Reversing an acceptance suspends the enrolment (reversible, not removed).
+     *
+     * @return void
+     */
+    public function test_review_transition_suspends_on_reversal(): void {
+        set_config('admissions_enrol_on_accept', 1, 'local_educheckout_core');
+        $coursecontext = \context_course::instance($this->course->id);
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($id, application_manager::STATUS_ACCEPTED);
+        $this->assertTrue(is_enrolled($coursecontext, $this->learner->id, '', true));
+
+        // Rejecting the accepted application suspends, but does not remove, access.
+        application_manager::review_transition($id, application_manager::STATUS_REJECTED);
+        $this->assertFalse(is_enrolled($coursecontext, $this->learner->id, '', true));
+        $this->assertTrue(is_enrolled($coursecontext, $this->learner->id));
+    }
+
+    /**
+     * Withdrawing an accepted application also suspends the enrolment.
+     *
+     * @return void
+     */
+    public function test_withdraw_suspends_enrolment(): void {
+        set_config('admissions_enrol_on_accept', 1, 'local_educheckout_core');
+        $coursecontext = \context_course::instance($this->course->id);
+
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::review_transition($id, application_manager::STATUS_ACCEPTED);
+        $this->assertTrue(is_enrolled($coursecontext, $this->learner->id, '', true));
+
+        $this->setUser($this->learner);
+        application_manager::withdraw($id);
+        $this->assertFalse(is_enrolled($coursecontext, $this->learner->id, '', true));
+        $this->assertTrue(is_enrolled($coursecontext, $this->learner->id));
+    }
+
+    /**
      * A learner's own withdrawal raises no notification (set_status stays pure).
      *
      * @return void

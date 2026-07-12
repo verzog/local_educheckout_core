@@ -350,10 +350,16 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     kill-switch and each user's own preferences, and the
     `admissions_notify_applicant` toggle), and — when `admissions_enrol_on_accept`
     is enabled — enrols an accepted applicant into the course via core manual
-    enrolment (idempotent: an already-enrolled learner is left alone). Both side
-    effects are best-effort: a notification or enrolment failure is logged, never
-    thrown, so a reviewer's decision always stands. `set_status()` stays a pure
-    setter, so an applicant's self-withdrawal raises no notification.
+    enrolment (guarded on the plugin/instance being enabled, honouring the
+    instance's default role and enrolment period, idempotent on an already-active
+    enrolment). Reversing an acceptance — a reviewer moving the application off
+    accepted, or the applicant withdrawing — **suspends** that enrolment again
+    (reversible: grades and records survive, re-accepting reactivates), so course
+    access follows the admissions decision. Both side effects are best-effort: a
+    notification or enrolment failure is logged, never thrown, so a reviewer's
+    decision always stands. `set_status()` stays a pure setter, so an applicant's
+    self-withdrawal raises no notification (the enrolment suspension is driven by
+    `withdraw()` and `review_transition()`, not the setter).
   - **PR 4 (planned)** — **waitlists**: a per-course cap, automatic waitlisting
     past it, and promotion off the waitlist when a place frees up.
 

@@ -320,7 +320,14 @@ class application_manager {
             return false;
         }
 
-        return self::set_status($id, self::STATUS_WITHDRAWN);
+        if (!self::set_status($id, self::STATUS_WITHDRAWN)) {
+            return false;
+        }
+
+        // A withdrawal also reverses any enrolment an earlier acceptance granted.
+        self::suspend_enrolment($app);
+
+        return true;
     }
 
     /**
@@ -393,6 +400,10 @@ class application_manager {
 
         if ($status === self::STATUS_ACCEPTED) {
             self::maybe_enrol_on_accept($application);
+        } else {
+            // Any move off accepted (review, offered, waitlisted, rejected)
+            // reverses the enrolment an earlier acceptance may have granted.
+            self::suspend_enrolment($application);
         }
 
         return true;
@@ -477,11 +488,20 @@ class application_manager {
         try {
             require_once($CFG->libdir . '/enrollib.php');
 
+            // Manual enrolment must be enabled site-wide for the enrolment to
+            // grant real course access; if it is disabled, skip rather than
+            // create a phantom enrolment nobody can act on.
+            if (!enrol_is_enabled('manual')) {
+                return;
+            }
+
             // Throws if the course no longer exists; caught below.
             $course = get_course($application->courseid);
 
             $coursecontext = \context_course::instance($course->id);
-            if (is_enrolled($coursecontext, $application->userid)) {
+            // Only an *active* enrolment satisfies acceptance: a suspended or
+            // expired one must be reactivated, so check active-only here.
+            if (is_enrolled($coursecontext, $application->userid, '', true)) {
                 return;
             }
 
@@ -490,7 +510,7 @@ class application_manager {
                 return;
             }
 
-            // Reuse the course's manual instance, or add the default one.
+            // Reuse the course's enabled manual instance, or add the default one.
             $instance = null;
             foreach (enrol_get_instances($course->id, true) as $candidate) {
                 if ($candidate->enrol === 'manual') {
@@ -506,12 +526,84 @@ class application_manager {
                 $instance = $DB->get_record('enrol', ['id' => $instanceid]);
             }
 
+            // A disabled instance grants no access either; do not enrol into one.
+            if ((int) $instance->status !== ENROL_INSTANCE_ENABLED) {
+                return;
+            }
+
+            // Honour the instance's enrolment period so an accepted applicant
+            // expires exactly as a manually enrolled learner would, rather than
+            // gaining indefinite access.
+            $timestart = time();
+            $timeend = !empty($instance->enrolperiod) ? $timestart + (int) $instance->enrolperiod : 0;
+
             // Enrol with the manual instance's default role (typically student),
             // so the learner gains the course role, not just an empty enrolment.
-            $plugin->enrol_user($instance, $application->userid, $instance->roleid ?: null);
+            $plugin->enrol_user(
+                $instance,
+                $application->userid,
+                $instance->roleid ?: null,
+                $timestart,
+                $timeend
+            );
         } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core: enrolment on acceptance failed: ' . $e->getMessage(),
+                DEBUG_DEVELOPER
+            );
+        }
+    }
+
+    /**
+     * Suspends the applicant's manual enrolment when an acceptance is reversed.
+     *
+     * Mirrors maybe_enrol_on_accept: only acts while enrolment-on-acceptance is
+     * enabled, and suspends (never unenrols) so the move is reversible — grades
+     * and records survive, and re-accepting reactivates the enrolment. Applies
+     * when a reviewer moves an application off accepted (to review, offered,
+     * waitlisted, or rejected) or the applicant withdraws it. Never throws.
+     *
+     * @param  \stdClass $application The application whose acceptance is reversed.
+     * @return void
+     */
+    private static function suspend_enrolment(\stdClass $application): void {
+        global $CFG, $DB;
+
+        if ((string) get_config('local_educheckout_core', 'admissions_enrol_on_accept') !== '1') {
+            return;
+        }
+
+        try {
+            require_once($CFG->libdir . '/enrollib.php');
+
+            if (!enrol_is_enabled('manual')) {
+                return;
+            }
+
+            // Throws if the course no longer exists; caught below.
+            $course = get_course($application->courseid);
+
+            $plugin = enrol_get_plugin('manual');
+            if (!$plugin) {
+                return;
+            }
+
+            // Suspend the learner's active enrolment on each manual instance.
+            foreach (enrol_get_instances($course->id, true) as $instance) {
+                if ($instance->enrol !== 'manual') {
+                    continue;
+                }
+                $userenrolment = $DB->get_record('user_enrolments', [
+                    'enrolid' => $instance->id,
+                    'userid'  => $application->userid,
+                ]);
+                if ($userenrolment && (int) $userenrolment->status === ENROL_USER_ACTIVE) {
+                    $plugin->update_user_enrol($instance, $application->userid, ENROL_USER_SUSPENDED);
+                }
+            }
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: enrolment suspension failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
