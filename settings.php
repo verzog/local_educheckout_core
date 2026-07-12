@@ -125,6 +125,17 @@ $ADMIN->add(
     )
 );
 
+// Admissions review — the application queue and per-application decisions.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_admissions_review',
+        new lang_string('admissions_review', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/admissions.php'),
+        'local/educheckout_core:manageadmissions'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

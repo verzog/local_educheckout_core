@@ -330,11 +330,18 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     applications" node (shown while admissions are enabled), and full Privacy API
     coverage (the applicant's rows deleted on erasure; a reviewer's authorship of
     another learner's application anonymised, mirroring the charges actor).
-  - **PR 2 (planned)** — **document uploads** (a filemanager file area on the
-    application, served through `local_educheckout_core_pluginfile()` to the
-    applicant or a reviewer, with Privacy file coverage) + the admin **review
-    UI**: a queue filtered by status with per-application move-to-status actions
-    under `manageadmissions`.
+  - **PR 2 (shipped)** — **document uploads** + the admin **review UI**. The
+    apply form gained a supporting-documents filemanager (shared
+    `application_manager::filemanager_options()`), saved to an `application`
+    file area keyed by the new application id and served through
+    `local_educheckout_core_pluginfile()` to the applicant or a
+    `manageadmissions` reviewer (with Privacy export-with-files and
+    erasure-removes-files coverage). The admin **Admissions review** page
+    (`admissions.php`, under `manageadmissions`) lists applications, filters by
+    workflow status, shows each applicant's statement and document links, and
+    moves a live application through the workflow with a per-row status select —
+    routed through `set_status()`, so the state-machine guards (unknown-status
+    and terminal-regression) apply.
   - **PR 3 (planned)** — **status-change notifications** (via `messenger`, behind
     the email kill-switch) + **enrolment on acceptance**: accepting an application
     enrols the learner through the existing enrolment path/envelope, idempotently.

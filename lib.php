@@ -262,15 +262,60 @@ function local_educheckout_core_pluginfile(
 
     unset($course, $cm); // Required by the callback signature, not used here.
 
-    $certarea     = \local_educheckout_core\certificate\manager::FILEAREA;
-    $templatearea = \local_educheckout_core\certificate\template_manager::FILEAREA;
-    $invoicearea  = \local_educheckout_core\invoice\manager::FILEAREA;
+    $certarea        = \local_educheckout_core\certificate\manager::FILEAREA;
+    $templatearea    = \local_educheckout_core\certificate\template_manager::FILEAREA;
+    $invoicearea     = \local_educheckout_core\invoice\manager::FILEAREA;
+    $applicationarea = \local_educheckout_core\admission\application_manager::FILEAREA;
 
-    if ($filearea !== $certarea && $filearea !== $templatearea && $filearea !== $invoicearea) {
+    if (
+        $filearea !== $certarea
+        && $filearea !== $templatearea
+        && $filearea !== $invoicearea
+        && $filearea !== $applicationarea
+    ) {
         return false;
     }
 
     require_login();
+
+    // Supporting documents on an admission application are personal to the
+    // applicant: only that applicant, or a reviewer who can manage admissions,
+    // may download one.
+    if ($filearea === $applicationarea) {
+        $itemid   = (int) array_shift($args);
+        $filename = array_pop($args);
+
+        $application = $DB->get_record(
+            \local_educheckout_core\admission\application_manager::TABLE,
+            ['id' => $itemid],
+            '*',
+            IGNORE_MISSING
+        );
+        if (!$application) {
+            return false;
+        }
+
+        $canreview = has_capability('local/educheckout_core:manageadmissions', $context);
+        if ((int) $application->userid !== (int) $USER->id && !$canreview) {
+            return false;
+        }
+
+        $file = get_file_storage()->get_file(
+            $context->id,
+            'local_educheckout_core',
+            $applicationarea,
+            $itemid,
+            '/',
+            $filename
+        );
+        if (!$file) {
+            return false;
+        }
+
+        send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+
+        return true;
+    }
 
     // Invoices are personal financial documents: only the buyer named on the
     // invoice, or a payment manager, may download one.

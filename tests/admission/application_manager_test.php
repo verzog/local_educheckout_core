@@ -257,4 +257,17 @@ final class application_manager_test extends \advanced_testcase {
         $this->assertFalse(application_manager::set_status($id, application_manager::STATUS_REVIEW));
         $this->assertSame(application_manager::STATUS_REJECTED, application_manager::get($id)->status);
     }
+
+    /**
+     * filemanager_options() caps files and forbids subdirectories.
+     *
+     * @return void
+     */
+    public function test_filemanager_options(): void {
+        $options = application_manager::filemanager_options();
+
+        $this->assertSame(application_manager::MAX_FILES, $options['maxfiles']);
+        $this->assertSame(0, $options['subdirs']);
+        $this->assertArrayHasKey('accepted_types', $options);
+    }
 }

@@ -38,6 +38,12 @@ class application_manager {
     /** The applications table. */
     const TABLE = 'local_educheckout_core_applications';
 
+    /** File area holding an applicant's supporting documents. */
+    const FILEAREA = 'application';
+
+    /** Most supporting documents a single application may carry. */
+    const MAX_FILES = 5;
+
     /** Submitted by the applicant, awaiting review. */
     const STATUS_SUBMITTED = 'submitted';
 
@@ -111,6 +117,25 @@ class application_manager {
      */
     public static function is_enabled(): bool {
         return (string) get_config('local_educheckout_core', 'admissions_enabled') === '1';
+    }
+
+    /**
+     * Options for the supporting-documents filemanager and its file area.
+     *
+     * Shared by the apply form, the pluginfile callback, and the Privacy API so
+     * the same limits and accepted types govern every touch point.
+     *
+     * @return array The filemanager options array.
+     */
+    public static function filemanager_options(): array {
+        global $CFG;
+
+        return [
+            'subdirs'        => 0,
+            'maxfiles'       => self::MAX_FILES,
+            'maxbytes'       => $CFG->maxbytes,
+            'accepted_types' => ['.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt', '.png', '.jpg', '.jpeg'],
+        ];
     }
 
     /**
