@@ -77,6 +77,9 @@ final class webhook_handler_test extends \advanced_testcase {
      */
     public function test_settlement_generates_invoice_when_enabled(): void {
         set_config('invoicing_enabled', '1', 'local_educheckout_core');
+        // Generation requires a seller identity for a valid tax invoice.
+        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
 
         $user = $this->getDataGenerator()->create_user();
         $payment = manager::record($user->id, 110.00);

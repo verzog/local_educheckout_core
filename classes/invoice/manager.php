@@ -59,6 +59,12 @@ class manager {
     /** Invoice-number prefix used when the setting is blank. */
     const DEFAULT_PREFIX = 'INV';
 
+    /** Config key holding the monotonic invoice-number counter. */
+    const COUNTER_KEY = 'invoice_last_sequence';
+
+    /** Maximum prefix length, so the formatted number always fits the column. */
+    const MAX_PREFIX = 16;
+
     /**
      * Whether invoice generation is enabled.
      *
@@ -71,6 +77,23 @@ class manager {
      */
     public static function is_enabled(): bool {
         return (string) get_config('local_educheckout_core', 'invoicing_enabled') === '1';
+    }
+
+    /**
+     * Whether the seller identity required for a valid tax invoice is set.
+     *
+     * An Australian tax invoice must carry the seller's identity and ABN, so
+     * invoices are not generated until both are configured — an enabled toggle
+     * with blank identity would otherwise freeze that identity into immutable
+     * documents that omit what the format promises.
+     *
+     * @return bool True when the business name and ABN are both set.
+     */
+    public static function is_configured(): bool {
+        $name = trim((string) get_config('local_educheckout_core', 'invoice_business_name'));
+        $abn = trim((string) get_config('local_educheckout_core', 'invoice_business_abn'));
+
+        return $name !== '' && $abn !== '';
     }
 
     /**
@@ -96,6 +119,12 @@ class manager {
         $existing = self::get_by_payment($paymentid);
         if ($existing) {
             return $existing;
+        }
+
+        if (!self::is_configured()) {
+            // No seller identity yet: refuse rather than freeze a blank seller
+            // into an immutable tax invoice. A normal config state, not an error.
+            return null;
         }
 
         $lock = self::acquire_number_lock();
@@ -286,17 +315,26 @@ class manager {
     /**
      * Allocates the next sequence value and formats it into an invoice number.
      *
-     * The sequence is globally monotonic; the year in the formatted number is
-     * the issue year (a human-friendly tag), so numbering does not reset. Must
-     * be called under the numbering lock.
+     * The counter is persisted in config, not derived from MAX(sequence) alone,
+     * so it stays monotonic even after a privacy erasure deletes the highest
+     * invoice rows — a number is never reused. The row maximum is still consulted
+     * as a floor, so a counter seeded behind existing rows (e.g. a dev install)
+     * cannot collide. The year in the formatted number is the issue year (a
+     * human-friendly tag), so numbering does not reset. Must be called under the
+     * numbering lock.
      *
      * @return array A [sequence, number] pair.
      */
     private static function allocate_next(): array {
         global $DB;
 
-        $max = (int) $DB->get_field_sql('SELECT MAX(sequence) FROM {' . self::TABLE . '}');
-        $sequence = $max + 1;
+        $counter = (int) get_config('local_educheckout_core', self::COUNTER_KEY);
+        $maxrow = (int) $DB->get_field_sql('SELECT MAX(sequence) FROM {' . self::TABLE . '}');
+        $sequence = max($counter, $maxrow) + 1;
+
+        // Persist the advanced counter before the row is written, so a failed
+        // render leaves a gap rather than reusing the number next time.
+        set_config(self::COUNTER_KEY, $sequence, 'local_educheckout_core');
 
         return [$sequence, self::format_number($sequence)];
     }
@@ -312,6 +350,9 @@ class manager {
         if ($prefix === '') {
             $prefix = self::DEFAULT_PREFIX;
         }
+        // Cap the prefix so the formatted number always fits the 64-char column,
+        // even if the setting was written past its validated length.
+        $prefix = \core_text::substr($prefix, 0, self::MAX_PREFIX);
 
         return sprintf('%s-%s-%06d', $prefix, date('Y'), $sequence);
     }

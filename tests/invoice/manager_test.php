@@ -44,6 +44,9 @@ final class manager_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         set_config('gst_rate', '10', 'local_educheckout_core');
+        // Generation requires a seller identity, so configure a minimal one.
+        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
     }
 
     /**
@@ -290,5 +293,56 @@ final class manager_test extends \advanced_testcase {
         $this->assertFalse(manager::is_enabled());
         set_config('invoicing_enabled', '1', 'local_educheckout_core');
         $this->assertTrue(manager::is_enabled());
+    }
+
+    /**
+     * is_configured() requires both the business name and ABN.
+     *
+     * @return void
+     */
+    public function test_is_configured_requires_name_and_abn(): void {
+        $this->assertTrue(manager::is_configured());
+
+        unset_config('invoice_business_abn', 'local_educheckout_core');
+        $this->assertFalse(manager::is_configured());
+    }
+
+    /**
+     * With no seller identity, generation is refused and writes no invoice.
+     *
+     * @return void
+     */
+    public function test_refuses_when_seller_unconfigured(): void {
+        global $DB;
+
+        unset_config('invoice_business_name', 'local_educheckout_core');
+        unset_config('invoice_business_abn', 'local_educheckout_core');
+        $payment = $this->paid_payment();
+
+        $this->assertNull(manager::generate_for_payment($payment->id));
+        $this->assertFalse($DB->record_exists(manager::TABLE, ['paymentid' => $payment->id]));
+    }
+
+    /**
+     * Erasing an invoice row never lets a later invoice reuse its number.
+     *
+     * The counter is persisted in config, not derived from the surviving rows,
+     * so a privacy erasure of the highest invoice cannot move numbering back.
+     *
+     * @return void
+     */
+    public function test_numbering_survives_row_deletion(): void {
+        global $DB;
+
+        manager::generate_for_payment($this->paid_payment()->id);
+        $second = manager::generate_for_payment($this->paid_payment()->id);
+        $this->assertSame(2, (int) $second->sequence);
+
+        // Erase the highest invoice row, as a privacy erasure would.
+        $DB->delete_records(manager::TABLE, ['id' => $second->id]);
+
+        $third = manager::generate_for_payment($this->paid_payment()->id);
+        $this->assertSame(3, (int) $third->sequence);
+        $this->assertNotEquals($second->invoicenumber, $third->invoicenumber);
     }
 }

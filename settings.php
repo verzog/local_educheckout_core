@@ -260,14 +260,15 @@ if ($hassiteconfig) {
     );
 
     // Alphanumeric prefix for invoice numbers, e.g. INV in INV-2026-000042.
-    // Restricted to letters and digits so the number is always filename-safe.
+    // Restricted by regex to 1-16 letters/digits: keeps the number filename-safe
+    // and short enough that the formatted value always fits the 64-char column.
     $settingsinvoicing->add(
         new admin_setting_configtext(
             'local_educheckout_core/invoice_number_prefix',
             new lang_string('setting_invoice_number_prefix', 'local_educheckout_core'),
             new lang_string('setting_invoice_number_prefix_desc', 'local_educheckout_core'),
             'INV',
-            PARAM_ALPHANUM
+            '/^[a-zA-Z0-9]{1,16}$/'
         )
     );
 

@@ -93,12 +93,23 @@ $generateinvoice = optional_param('generateinvoice', 0, PARAM_INT);
 if ($generateinvoice && $canrefund && invoice_manager::is_enabled() && confirm_sesskey()) {
     $payment = manager::get($generateinvoice);
     if ($payment && $payment->status === manager::STATUS_PAID) {
-        invoice_manager::generate_for_payment($generateinvoice);
+        $invoice = invoice_manager::generate_for_payment($generateinvoice);
+        if ($invoice) {
+            redirect(
+                $pageurl,
+                get_string('invoice_generated', $component),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
+        }
+        // Generation produced nothing (numbering lock lost, a render failure, or
+        // the seller identity is not configured): report it, never a false
+        // success that implies a document exists when none does.
         redirect(
             $pageurl,
-            get_string('invoice_generated', $component),
+            get_string('invoice_generate_failed', $component),
             null,
-            \core\output\notification::NOTIFY_SUCCESS
+            \core\output\notification::NOTIFY_ERROR
         );
     }
     redirect($pageurl);
@@ -128,7 +139,9 @@ $invoicerecords = $DB->get_records_list(invoice_manager::TABLE, 'paymentid', arr
 foreach ($invoicerecords as $invoicerecord) {
     $invoicesbypayment[(int) $invoicerecord->paymentid] = $invoicerecord;
 }
-$invoicingon = invoice_manager::is_enabled();
+// Only offer manual generation when it will actually succeed: invoicing on and
+// the seller identity configured.
+$invoicingon = invoice_manager::is_enabled() && invoice_manager::is_configured();
 
 $table = new html_table();
 $table->attributes['class'] = 'generaltable';
