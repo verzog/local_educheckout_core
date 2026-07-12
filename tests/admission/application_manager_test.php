@@ -327,6 +327,85 @@ final class application_manager_test extends \advanced_testcase {
     }
 
     /**
+     * review_transition() notifies the applicant of the decision.
+     *
+     * @return void
+     */
+    public function test_review_transition_notifies_applicant(): void {
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $sink = $this->redirectMessages();
+        $this->assertTrue(
+            application_manager::review_transition($id, application_manager::STATUS_OFFERED)
+        );
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(1, $messages);
+        $this->assertEquals($this->learner->id, $messages[0]->useridto);
+        $this->assertSame('local_educheckout_core', $messages[0]->component);
+    }
+
+    /**
+     * review_transition() refuses a non-reviewer target and leaves the status.
+     *
+     * @return void
+     */
+    public function test_review_transition_rejects_non_reviewer_target(): void {
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $this->assertFalse(
+            application_manager::review_transition($id, application_manager::STATUS_WITHDRAWN)
+        );
+        $this->assertFalse(
+            application_manager::review_transition($id, application_manager::STATUS_SUBMITTED)
+        );
+        $this->assertSame(
+            application_manager::STATUS_SUBMITTED,
+            application_manager::get($id)->status
+        );
+    }
+
+    /**
+     * Accepting enrols the applicant only when enrolment-on-acceptance is on.
+     *
+     * @return void
+     */
+    public function test_review_transition_enrols_on_accept(): void {
+        $coursecontext = \context_course::instance($this->course->id);
+
+        // Off by default: acceptance does not enrol.
+        $off = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::review_transition($off, application_manager::STATUS_ACCEPTED);
+        $this->assertFalse(is_enrolled($coursecontext, $this->learner->id));
+
+        // With the toggle on, a fresh acceptance enrols the applicant.
+        set_config('admissions_enrol_on_accept', 1, 'local_educheckout_core');
+        $other = $this->getDataGenerator()->create_user();
+        $on = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($on, application_manager::STATUS_ACCEPTED);
+        $this->assertTrue(is_enrolled($coursecontext, $other->id));
+    }
+
+    /**
+     * A learner's own withdrawal raises no notification (set_status stays pure).
+     *
+     * @return void
+     */
+    public function test_withdraw_does_not_notify(): void {
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $sink = $this->redirectMessages();
+        application_manager::withdraw($id);
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(0, $messages);
+    }
+
+    /**
      * Creates a user draft file area holding a single named file.
      *
      * @param  string $filename The file to place in the draft area.

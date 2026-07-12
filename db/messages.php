@@ -72,4 +72,16 @@ $messageproviders = [
         ],
     ],
 
+    // The application_status provider tells an applicant their course
+    // application has moved through the admissions workflow (under review, an
+    // offer, accepted, rejected, or waitlisted). No capability is set, so it
+    // reaches any learner about their own application; each user controls their
+    // own delivery preference.
+    'application_status' => [
+        'defaults' => [
+            'popup' => MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+
 ];

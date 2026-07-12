@@ -342,9 +342,18 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     moves a live application through the workflow with a per-row status select —
     routed through `set_status()`, so the state-machine guards (unknown-status
     and terminal-regression) apply.
-  - **PR 3 (planned)** — **status-change notifications** (via `messenger`, behind
-    the email kill-switch) + **enrolment on acceptance**: accepting an application
-    enrols the learner through the existing enrolment path/envelope, idempotently.
+  - **PR 3 (shipped)** — **status-change notifications** + **enrolment on
+    acceptance**. `application_manager::review_transition()` is now the single
+    entry point the review UI uses: it sets the status (via the guarded
+    `set_status()`), notifies the applicant through the `messenger` framework
+    (new `application_status` message provider, behind the communication
+    kill-switch and each user's own preferences, and the
+    `admissions_notify_applicant` toggle), and — when `admissions_enrol_on_accept`
+    is enabled — enrols an accepted applicant into the course via core manual
+    enrolment (idempotent: an already-enrolled learner is left alone). Both side
+    effects are best-effort: a notification or enrolment failure is logged, never
+    thrown, so a reviewer's decision always stands. `set_status()` stays a pure
+    setter, so an applicant's self-withdrawal raises no notification.
   - **PR 4 (planned)** — **waitlists**: a per-course cap, automatic waitlisting
     past it, and promotion off the waitlist when a place frees up.
 

@@ -415,6 +415,30 @@ if ($hassiteconfig) {
         )
     );
 
+    // Notify an applicant when a reviewer changes their application status. On
+    // by default; the communication kill-switch and each user's own message
+    // preferences still apply.
+    $settingsadmissions->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/admissions_notify_applicant',
+            new lang_string('setting_admissions_notify_applicant', 'local_educheckout_core'),
+            new lang_string('setting_admissions_notify_applicant_desc', 'local_educheckout_core'),
+            1
+        )
+    );
+
+    // Opt-in: enrol an applicant into the course when their application is
+    // accepted. Off by default so acceptance stays a review decision until a
+    // site deliberately turns automatic enrolment on. Uses manual enrolment.
+    $settingsadmissions->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/admissions_enrol_on_accept',
+            new lang_string('setting_admissions_enrol_on_accept', 'local_educheckout_core'),
+            new lang_string('setting_admissions_enrol_on_accept_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsadmissions);
 
     // Licensing settings page — term length, the expiry kill-switch, and the
