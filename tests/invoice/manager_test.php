@@ -345,4 +345,23 @@ final class manager_test extends \advanced_testcase {
         $this->assertSame(3, (int) $third->sequence);
         $this->assertNotEquals($second->invoicenumber, $third->invoicenumber);
     }
+
+    /**
+     * Generating an invoice emails it only when the on-issue toggle is set.
+     *
+     * @return void
+     */
+    public function test_generate_auto_emails_only_when_enabled(): void {
+        // Toggle off (default): generating sends nothing.
+        $sink = $this->redirectEmails();
+        manager::generate_for_payment($this->paid_payment()->id);
+        $this->assertCount(0, $sink->get_messages());
+        $sink->close();
+
+        // Toggle on: generating emails the invoice to the buyer.
+        set_config('email_invoice_on_issue', '1', 'local_educheckout_core');
+        $sink = $this->redirectEmails();
+        manager::generate_for_payment($this->paid_payment()->id);
+        $this->assertCount(1, $sink->get_messages());
+    }
 }

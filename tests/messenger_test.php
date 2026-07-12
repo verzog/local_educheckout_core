@@ -211,4 +211,74 @@ final class messenger_test extends \advanced_testcase {
         \local_educheckout_core\certificate\manager::issue($user->id);
         $this->assertCount(1, $sink->get_messages());
     }
+
+    /**
+     * Generates a settled-payment invoice for the email tests.
+     *
+     * @return \stdClass The generated invoice record.
+     */
+    private function make_invoice(): \stdClass {
+        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
+
+        $user = $this->getDataGenerator()->create_user();
+        $payment = \local_educheckout_core\payment\manager::record(
+            $user->id,
+            110.00,
+            null,
+            null,
+            \local_educheckout_core\payment\manager::STATUS_PAID
+        );
+
+        return \local_educheckout_core\invoice\manager::generate_for_payment($payment->id);
+    }
+
+    /**
+     * An invoice is emailed to its buyer.
+     *
+     * @return void
+     */
+    public function test_email_invoice_sends_to_buyer(): void {
+        $sink = $this->redirectEmails();
+        $invoice = $this->make_invoice();
+
+        $sent = messenger::email_invoice($invoice->id);
+
+        $this->assertTrue($sent);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame($invoice->buyeremail, $messages[0]->to);
+        $this->assertStringContainsString('tax invoice', $messages[0]->subject);
+
+        // The temporary PDF copy must not linger after the send.
+        $tempdir = make_temp_directory('local_educheckout_core/invoice');
+        $this->assertEmpty(glob($tempdir . '/*.pdf'));
+    }
+
+    /**
+     * The email kill-switch suppresses the invoice email.
+     *
+     * @return void
+     */
+    public function test_email_invoice_suppressed_by_killswitch(): void {
+        $invoice = $this->make_invoice();
+        set_config('email_enabled', '0', 'local_educheckout_core');
+        $sink = $this->redirectEmails();
+
+        $this->assertFalse(messenger::email_invoice($invoice->id));
+        $this->assertCount(0, $sink->get_messages());
+    }
+
+    /**
+     * Emailing an unknown invoice id reports failure without sending.
+     *
+     * @return void
+     */
+    public function test_email_invoice_unknown_returns_false(): void {
+        $sink = $this->redirectEmails();
+
+        $this->assertFalse(messenger::email_invoice(999999));
+        $this->assertCount(0, $sink->get_messages());
+    }
 }

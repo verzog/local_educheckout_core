@@ -57,6 +57,16 @@ if ($status === 'cancelled') {
     // Deliberately "being processed", not "complete": settlement is confirmed
     // asynchronously by the webhook handler, not by this browser redirect.
     echo $OUTPUT->notification(get_string('payment_return_success', $component), 'info');
+
+    // The tax invoice is generated on settlement, so it may not exist yet; the
+    // link lets the buyer find it once the payment settles.
+    echo html_writer::div(
+        html_writer::link(
+            new moodle_url('/local/educheckout_core/myinvoices.php'),
+            get_string('payment_return_invoices_link', $component)
+        ),
+        'mb-3'
+    );
 }
 
 echo $OUTPUT->continue_button(new moodle_url('/'));

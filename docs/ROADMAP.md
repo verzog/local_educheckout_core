@@ -217,13 +217,18 @@ invoices are **numbered sequentially** with a configurable prefix.
   generation wired into the settlement webhook (idempotent, never throws) + the
   `invoice` file area served to the buyer or a payment manager + download and
   manual-generate controls on the payments report + full Privacy API coverage
-  (the invoice table and its PDFs). **PR 2** — email the invoice/receipt on
-  settlement (reuse the certificate email recipe, own on/off toggle), a
-  dedicated invoices report/list, and a learner-facing "my invoices" surface.
-  **PR 3+** — the **fees / receivables** half: fee structures (per course /
-  pathway), a per-student dues/arrears ledger (what is owed vs paid),
-  statements, and discount / scholarship / fine automation. This is where the
-  lane grows from "commerce" toward an accounts-receivable subsystem.
+  (the invoice table and its PDFs). **PR 2 (shipped)** — `messenger::email_invoice()`
+  reuses the certificate email recipe to send the PDF to the buyer; auto-send on
+  generation behind the `email_invoice_on_issue` toggle (emailing happens after
+  the numbering lock is released, so a slow send never serialises generation); a
+  dedicated admin invoices report with download + manual email-to-buyer; and a
+  learner-facing "my invoices" page linked from the payment-return page. **PR 3+**
+  — the **fees / receivables** half: fee structures (per course / pathway), a
+  per-student dues/arrears ledger (what is owed vs paid), statements, and
+  discount / scholarship / fine automation. This is where the lane grows from
+  "commerce" toward an accounts-receivable subsystem. A profile-navigation entry
+  for "my invoices" is a possible enhancement (kept off for now to respect the
+  admin-only navigation convention).
 - **Note:** invoices carry buyer name and email, so unlike the template table
   they *are* learner personal data — registered in the Privacy provider
   (metadata, discovery, export-with-files, and erasure that removes the PDFs
