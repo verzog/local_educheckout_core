@@ -39,16 +39,32 @@ class builtin_engine implements engine {
      * @return string          The PDF document as a binary string.
      */
     public function render(\stdClass $data): string {
+        // Certificates are a single landscape page with no automatic page break.
+        return self::html_to_pdf($this->build_document_html($data));
+    }
+
+    /**
+     * Renders an HTML fragment to a PDF document via Moodle's bundled TCPDF.
+     *
+     * Shared by the certificate renderer and the transcript so both produce PDFs
+     * the same way. No network access or external service is involved.
+     *
+     * @param  string $html          The HTML body to render.
+     * @param  string $orientation   TCPDF page orientation: 'L' or 'P'.
+     * @param  bool   $autopagebreak Whether content may flow onto further pages.
+     * @return string                 The PDF document as a binary string.
+     */
+    public static function html_to_pdf(string $html, string $orientation = 'L', bool $autopagebreak = false): string {
         global $CFG;
         require_once($CFG->libdir . '/pdflib.php');
 
-        $pdf = new \pdf('L', 'mm', 'A4', true, 'UTF-8');
+        $pdf = new \pdf($orientation, 'mm', 'A4', true, 'UTF-8');
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(20, 20, 20);
-        $pdf->SetAutoPageBreak(false);
+        $pdf->SetAutoPageBreak($autopagebreak, $autopagebreak ? 20 : 0);
         $pdf->AddPage();
-        $pdf->writeHTML($this->build_document_html($data), true, false, true, false, '');
+        $pdf->writeHTML($html, true, false, true, false, '');
 
         // Output mode 'S' returns the document as a string rather than streaming it.
         return $pdf->Output('', 'S');
