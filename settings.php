@@ -92,6 +92,17 @@ $ADMIN->add(
     )
 );
 
+// Student accounts — fee charges (dues), balances, and payment allocations.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_fees_accounts',
+        new lang_string('fees_accounts', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/fees_accounts.php'),
+        'local/educheckout_core:managefees'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',
@@ -328,6 +339,28 @@ if ($hassiteconfig) {
     );
 
     $ADMIN->add('educheckout_core', $settingsinvoicing);
+
+    // Fees settings page — the master switch for the receivables subsystem. Held
+    // behind managefees, matching the student-accounts page.
+    $settingsfees = new admin_settingpage(
+        'local_educheckout_core_fees',
+        new lang_string('settings_fees', 'local_educheckout_core'),
+        'local/educheckout_core:managefees'
+    );
+
+    // Kill-switch for fees (CLAUDE.md §8). Off by default: with it unticked no
+    // charge is auto-assessed and the fee checkout refuses to run. Manual
+    // administration of existing charges stays available either way.
+    $settingsfees->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/fees_enabled',
+            new lang_string('setting_fees_enabled', 'local_educheckout_core'),
+            new lang_string('setting_fees_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingsfees);
 
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe

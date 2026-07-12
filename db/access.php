@@ -97,4 +97,13 @@ $capabilities = [
         ],
     ],
 
+    // Fees and student-account (charges) administration.
+    'local/educheckout_core:managefees' => [
+        'captype'       => 'write',
+        'contextlevel'  => CONTEXT_SYSTEM,
+        'archetypes'    => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
 ];

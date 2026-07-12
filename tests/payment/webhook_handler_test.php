@@ -108,6 +108,32 @@ final class webhook_handler_test extends \advanced_testcase {
     }
 
     /**
+     * A settled fee payment is allocated to the student's outstanding charges.
+     *
+     * @return void
+     */
+    public function test_settlement_allocates_fee_payment(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $charge = \local_educheckout_core\fee\charge_manager::assess($user->id, 110.00);
+        $payment = manager::record(
+            $user->id,
+            110.00,
+            null,
+            null,
+            manager::STATUS_PENDING,
+            manager::PURPOSE_FEE
+        );
+
+        $this->deliver($this->session_event('evt_fee_1', $payment->id, 11000));
+
+        $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
+        $this->assertSame(
+            \local_educheckout_core\fee\charge_manager::STATUS_PAID,
+            \local_educheckout_core\fee\charge_manager::get($charge->id)->status
+        );
+    }
+
+    /**
      * A settled licence-purchase session grants the pathway term licence.
      *
      * @return void

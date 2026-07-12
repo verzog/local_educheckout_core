@@ -216,5 +216,72 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071200, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071203) {
+        // Add the receivables ledger: charges (what a student owes) and
+        // allocations (how a settled payment is applied across charges). Unique
+        // foreign keys use foreign-unique and composite indexes avoid the
+        // key/index collision that breaks the upgrade path (a single-field index
+        // duplicating a foreign key's fields is rejected).
+        $charges = new xmldb_table('local_educheckout_core_charges');
+
+        $charges->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $charges->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $charges->add_field('amount', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $charges->add_field('description', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $charges->add_field('pathway', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $charges->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $charges->add_field('duedate', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $charges->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'outstanding');
+        $charges->add_field('source', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, 'manual');
+        $charges->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $charges->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $charges->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $charges->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $charges->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $charges->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+        $charges->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $charges->add_index('idx_userid_status', XMLDB_INDEX_NOTUNIQUE, ['userid', 'status']);
+        $charges->add_index('idx_status', XMLDB_INDEX_NOTUNIQUE, ['status']);
+
+        if (!$dbman->table_exists($charges)) {
+            $dbman->create_table($charges);
+        }
+
+        $allocations = new xmldb_table('local_educheckout_core_allocations');
+
+        $allocations->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $allocations->add_field('paymentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $allocations->add_field('chargeid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $allocations->add_field('amount', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $allocations->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $allocations->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $allocations->add_key(
+            'fk_paymentid',
+            XMLDB_KEY_FOREIGN,
+            ['paymentid'],
+            'local_educheckout_core_payments',
+            ['id']
+        );
+        $allocations->add_key(
+            'fk_chargeid',
+            XMLDB_KEY_FOREIGN,
+            ['chargeid'],
+            'local_educheckout_core_charges',
+            ['id']
+        );
+
+        $allocations->add_index('idx_payment_charge', XMLDB_INDEX_UNIQUE, ['paymentid', 'chargeid']);
+
+        if (!$dbman->table_exists($allocations)) {
+            $dbman->create_table($allocations);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071203, 'local', 'educheckout_core');
+    }
+
     return true;
 }

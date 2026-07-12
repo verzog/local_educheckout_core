@@ -222,13 +222,27 @@ invoices are **numbered sequentially** with a configurable prefix.
   generation behind the `email_invoice_on_issue` toggle (emailing happens after
   the numbering lock is released, so a slow send never serialises generation); a
   dedicated admin invoices report with download + manual email-to-buyer; and a
-  learner-facing "my invoices" page linked from the payment-return page. **PR 3+**
-  — the **fees / receivables** half: fee structures (per course / pathway), a
-  per-student dues/arrears ledger (what is owed vs paid), statements, and
-  discount / scholarship / fine automation. This is where the lane grows from
-  "commerce" toward an accounts-receivable subsystem. A profile-navigation entry
-  for "my invoices" is a possible enhancement (kept off for now to respect the
-  admin-only navigation convention).
+  learner-facing "my invoices" page linked from the payment-return page.
+  The **fees / receivables** half then follows, delivered as its own multi-PR
+  build (decisions taken: an **allocation ledger** for the accounts-receivable
+  model, and a first build that includes **fee structures**):
+  - **PR 3 (shipped)** — the AR ledger foundation: a `charges` table (what a
+    student owes; status outstanding/paid/waived/cancelled) and an `allocations`
+    junction (how a settled payment is applied across charges, supporting
+    partial and one-payment-many-charges). `charge_manager` reports per-student
+    balances; `allocator` applies a settled fee payment FIFO by due date (locked,
+    idempotent) and is wired into the settlement webhook via the new payment
+    `fee` purpose. Admin **Student accounts** page assesses charges and, per
+    outstanding charge, records an offline payment / waives / cancels; a
+    `managefees` capability and a `fees_enabled` kill-switch gate it. Charges and
+    allocations are learner personal data in the Privacy provider.
+  - **PR 4** — **fee structures**: configurable rules (per course / pathway) that
+    auto-assess a charge on enrolment (an enrolment-observer hook behind the
+    kill-switch, idempotent per structure), plus their admin CRUD.
+  - **PR 5+** — the learner-facing "pay my fees" Stripe checkout, account
+    statements (PDF, reusing `builtin_engine`), and discount / scholarship / fine
+    automation. A profile-navigation entry for the learner surfaces is a possible
+    enhancement (kept off for now to respect the admin-only navigation convention).
 - **Note:** invoices carry buyer name and email, so unlike the template table
   they *are* learner personal data — registered in the Privacy provider
   (metadata, discovery, export-with-files, and erasure that removes the PDFs

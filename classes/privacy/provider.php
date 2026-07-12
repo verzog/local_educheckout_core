@@ -38,6 +38,8 @@ use core_privacy\local\request\writer;
  *   - mdl_local_educheckout_core_enrolments (enrolment envelope records)
  *   - mdl_local_educheckout_core_payments   (Stripe transaction ledger)
  *   - mdl_local_educheckout_core_invoices   (tax invoices for settled payments)
+ *   - mdl_local_educheckout_core_charges    (student fee charges / dues)
+ *   - mdl_local_educheckout_core_allocations (payments applied to a student's charges)
  *   - mdl_local_educheckout_core_certificates (certificate issuance log)
  *   - mdl_local_educheckout_core_certtemplates (only the authoring admin's
  *     usermodified reference; the template content itself is site configuration)
@@ -103,6 +105,33 @@ class provider implements
                 'timecreated'   => 'privacy:metadata:educheckout_core_invoices:timecreated',
             ],
             'privacy:metadata:educheckout_core_invoices'
+        );
+
+        $collection->add_database_table(
+            'local_educheckout_core_charges',
+            [
+                'userid'       => 'privacy:metadata:educheckout_core_charges:userid',
+                'amount'       => 'privacy:metadata:educheckout_core_charges:amount',
+                'description'  => 'privacy:metadata:educheckout_core_charges:description',
+                'pathway'      => 'privacy:metadata:educheckout_core_charges:pathway',
+                'courseid'     => 'privacy:metadata:educheckout_core_charges:courseid',
+                'duedate'      => 'privacy:metadata:educheckout_core_charges:duedate',
+                'status'       => 'privacy:metadata:educheckout_core_charges:status',
+                'timecreated'  => 'privacy:metadata:educheckout_core_charges:timecreated',
+                'timemodified' => 'privacy:metadata:educheckout_core_charges:timemodified',
+            ],
+            'privacy:metadata:educheckout_core_charges'
+        );
+
+        $collection->add_database_table(
+            'local_educheckout_core_allocations',
+            [
+                'paymentid'   => 'privacy:metadata:educheckout_core_allocations:paymentid',
+                'chargeid'    => 'privacy:metadata:educheckout_core_allocations:chargeid',
+                'amount'      => 'privacy:metadata:educheckout_core_allocations:amount',
+                'timecreated' => 'privacy:metadata:educheckout_core_allocations:timecreated',
+            ],
+            'privacy:metadata:educheckout_core_allocations'
         );
 
         $collection->add_database_table(
@@ -181,8 +210,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_enrolments} e WHERE e.userid = :userid2)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_payments} p WHERE p.userid = :userid3)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_invoices} i WHERE i.userid = :userid4)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid5)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid6))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_charges} ch WHERE ch.userid = :userid5)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid6)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid7))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -192,6 +222,7 @@ class provider implements
             'userid4'      => $userid,
             'userid5'      => $userid,
             'userid6'      => $userid,
+            'userid7'      => $userid,
         ]);
 
         return $contextlist;
@@ -219,6 +250,9 @@ class provider implements
         $userlist->add_from_sql('userid', $sql, []);
 
         $sql = "SELECT userid FROM {local_educheckout_core_invoices}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT userid FROM {local_educheckout_core_charges}";
         $userlist->add_from_sql('userid', $sql, []);
 
         $sql = "SELECT userid FROM {local_educheckout_core_certificates}";
@@ -283,6 +317,29 @@ class provider implements
                 }
             }
 
+            // Export fee charges and the payment allocations recorded against them.
+            $charges = $DB->get_records('local_educheckout_core_charges', ['userid' => $userid]);
+            if ($charges) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Fee charges'],
+                    (object) ['records' => array_values($charges)]
+                );
+
+                $allocations = $DB->get_records_sql(
+                    'SELECT a.*
+                       FROM {local_educheckout_core_allocations} a
+                      WHERE a.chargeid IN (
+                                SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                    ['userid' => $userid]
+                );
+                if ($allocations) {
+                    writer::with_context($context)->export_data(
+                        [get_string('pluginname', 'local_educheckout_core'), 'Fee payment allocations'],
+                        (object) ['records' => array_values($allocations)]
+                    );
+                }
+            }
+
             // Export certificate records and their issued documents.
             $certs = $DB->get_records('local_educheckout_core_certificates', ['userid' => $userid]);
             if ($certs) {
@@ -342,8 +399,11 @@ class provider implements
         );
 
         $DB->delete_records('local_educheckout_core_users');
-        // Invoice and webhook-event rows reference payments, so they go first.
+        // Invoice, allocation, and webhook-event rows reference payments (and
+        // allocations reference charges), so they go before those tables.
         $DB->delete_records('local_educheckout_core_invoices');
+        $DB->delete_records('local_educheckout_core_allocations');
+        $DB->delete_records('local_educheckout_core_charges');
         $DB->delete_records('local_educheckout_core_stripe_events');
         $DB->delete_records('local_educheckout_core_payments');
         $DB->delete_records('local_educheckout_core_certificates');
@@ -396,8 +456,15 @@ class provider implements
             );
 
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
-            // Invoice and webhook-event rows reference payments, so they go first.
+            // Invoice, allocation, and webhook-event rows reference payments (and
+            // allocations reference charges), so they go before those tables.
             $DB->delete_records('local_educheckout_core_invoices', ['userid' => $userid]);
+            $DB->delete_records_select(
+                'local_educheckout_core_allocations',
+                'chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                ['userid' => $userid]
+            );
+            $DB->delete_records('local_educheckout_core_charges', ['userid' => $userid]);
             $DB->delete_records_select(
                 'local_educheckout_core_stripe_events',
                 'paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid = :userid)',
@@ -450,8 +517,15 @@ class provider implements
         );
 
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
-        // Invoice and webhook-event rows reference payments, so they go first.
+        // Invoice, allocation, and webhook-event rows reference payments (and
+        // allocations reference charges), so they go before those tables.
         $DB->delete_records_select('local_educheckout_core_invoices', "userid $insql", $inparams);
+        $DB->delete_records_select(
+            'local_educheckout_core_allocations',
+            "chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid $insql)",
+            $inparams
+        );
+        $DB->delete_records_select('local_educheckout_core_charges', "userid $insql", $inparams);
         $DB->delete_records_select(
             'local_educheckout_core_stripe_events',
             "paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid $insql)",

@@ -122,9 +122,34 @@ class webhook_handler {
         // invoice per payment) and never throws, for the same reason.
         self::maybe_generate_invoice($payment);
 
+        // If this was a fee payment, apply it to the student's outstanding
+        // charges. Idempotent and never throws, for the same reason.
+        self::maybe_allocate_fee($payment);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment settled');
+    }
+
+    /**
+     * Applies a settled fee payment to the student's outstanding charges.
+     *
+     * The allocator ignores any non-fee payment, so this is safe to call for
+     * every settlement. Wrapped so an allocation failure is contained here and
+     * never makes a recorded settlement look unprocessed.
+     *
+     * @param  \stdClass $payment The settled ledger payment.
+     * @return void
+     */
+    private static function maybe_allocate_fee(\stdClass $payment): void {
+        try {
+            \local_educheckout_core\fee\allocator::allocate_payment((int) $payment->id);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: fee allocation failed for payment ' . $payment->id,
+                DEBUG_DEVELOPER
+            );
+        }
     }
 
     /**
