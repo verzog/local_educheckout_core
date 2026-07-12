@@ -64,6 +64,17 @@ class apply_form extends \moodleform {
         $mform->setType('message', PARAM_TEXT);
         $mform->addHelpButton('message', 'application_message', $component);
 
+        // Optional supporting documents (transcripts, ID, references). The same
+        // options govern the file area in the pluginfile callback and Privacy API.
+        $mform->addElement(
+            'filemanager',
+            'documents',
+            get_string('application_documents', $component),
+            null,
+            application_manager::filemanager_options()
+        );
+        $mform->addHelpButton('documents', 'application_documents', $component);
+
         $this->add_action_buttons(true, get_string('application_submit', $component));
     }
 

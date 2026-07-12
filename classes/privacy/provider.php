@@ -521,16 +521,26 @@ class provider implements
                 );
             }
 
-            // Export this learner's own course applications.
+            // Export this learner's own course applications and any supporting
+            // documents they uploaded with them.
             $applications = $DB->get_records(
                 'local_educheckout_core_applications',
                 ['userid' => $userid]
             );
             if ($applications) {
+                $applicationsubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Course applications'];
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Course applications'],
+                    $applicationsubcontext,
                     (object) ['records' => array_values($applications)]
                 );
+                foreach ($applications as $application) {
+                    writer::with_context($context)->export_area_files(
+                        $applicationsubcontext,
+                        'local_educheckout_core',
+                        \local_educheckout_core\admission\application_manager::FILEAREA,
+                        $application->id
+                    );
+                }
             }
 
             // Export the reviewer's audit trail for applications they changed on
@@ -582,6 +592,11 @@ class provider implements
         // their documents and rows go before the payment rows.
         self::delete_invoice_files(
             $DB->get_fieldset_select('local_educheckout_core_invoices', 'id', '')
+        );
+
+        // Remove every application's supporting documents before their rows.
+        self::delete_application_files(
+            $DB->get_fieldset_select('local_educheckout_core_applications', 'id', '')
         );
 
         $DB->delete_records('local_educheckout_core_users');
@@ -651,6 +666,16 @@ class provider implements
             self::delete_invoice_files(
                 $DB->get_fieldset_select(
                     'local_educheckout_core_invoices',
+                    'id',
+                    'userid = :userid',
+                    ['userid' => $userid]
+                )
+            );
+
+            // Remove this applicant's supporting documents before their rows.
+            self::delete_application_files(
+                $DB->get_fieldset_select(
+                    'local_educheckout_core_applications',
                     'id',
                     'userid = :userid',
                     ['userid' => $userid]
@@ -760,6 +785,11 @@ class provider implements
         // Remove these users' invoice documents before their rows.
         self::delete_invoice_files(
             $DB->get_fieldset_select('local_educheckout_core_invoices', 'id', "userid $insql", $inparams)
+        );
+
+        // Remove these applicants' supporting documents before their rows.
+        self::delete_application_files(
+            $DB->get_fieldset_select('local_educheckout_core_applications', 'id', "userid $insql", $inparams)
         );
 
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
@@ -886,6 +916,33 @@ class provider implements
                 'local_educheckout_core',
                 \local_educheckout_core\invoice\manager::FILEAREA,
                 (int) $invoiceid
+            );
+        }
+    }
+
+    /**
+     * Deletes the stored documents for the given application ids.
+     *
+     * Supporting documents on an application are the applicant's personal data,
+     * so they must be removed alongside the application rows during an erasure.
+     *
+     * @param  array $applicationids Application record ids whose files to remove.
+     * @return void
+     */
+    protected static function delete_application_files(array $applicationids): void {
+        if (empty($applicationids)) {
+            return;
+        }
+
+        $fs = get_file_storage();
+        $systemcontextid = \context_system::instance()->id;
+
+        foreach ($applicationids as $applicationid) {
+            $fs->delete_area_files(
+                $systemcontextid,
+                'local_educheckout_core',
+                \local_educheckout_core\admission\application_manager::FILEAREA,
+                (int) $applicationid
             );
         }
     }

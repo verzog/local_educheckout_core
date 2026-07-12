@@ -64,6 +64,20 @@ if (!application_manager::is_enabled()) {
 
 $mform = new apply_form($pageurl);
 
+// Wire the documents filemanager to a draft area before the form is processed,
+// so an upload survives a validation redisplay. For a new application there is
+// no existing file area to seed from (source itemid null).
+$draftitemid = file_get_submitted_draft_itemid('documents');
+file_prepare_draft_area(
+    $draftitemid,
+    $context->id,
+    $component,
+    application_manager::FILEAREA,
+    null,
+    application_manager::filemanager_options()
+);
+$mform->set_data(['documents' => $draftitemid]);
+
 if ($mform->is_cancelled()) {
     redirect($listurl);
 }
@@ -73,11 +87,18 @@ if ($data = $mform->get_data()) {
     // detected from a learner's enrolment, and an applicant is not yet enrolled.
     // It is resolved when the application converts to an enrolment, matching the
     // enrolments table's own detect-on-enrolment pattern.
+    //
+    // The draft documents are passed to create(), which saves them under its
+    // per-learner lock only when it inserts a new row — so a race loser never
+    // overwrites the winning application's documents.
     application_manager::create(
         (int) $USER->id,
         (int) $data->courseid,
-        isset($data->message) ? (string) $data->message : null
+        isset($data->message) ? (string) $data->message : null,
+        null,
+        (int) $data->documents
     );
+
     redirect(
         $listurl,
         get_string('application_created', $component),

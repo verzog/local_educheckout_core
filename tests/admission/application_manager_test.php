@@ -257,4 +257,114 @@ final class application_manager_test extends \advanced_testcase {
         $this->assertFalse(application_manager::set_status($id, application_manager::STATUS_REVIEW));
         $this->assertSame(application_manager::STATUS_REJECTED, application_manager::get($id)->status);
     }
+
+    /**
+     * filemanager_options() caps files, forbids subdirs, and forces internal copies.
+     *
+     * @return void
+     */
+    public function test_filemanager_options(): void {
+        $options = application_manager::filemanager_options();
+
+        $this->assertSame(application_manager::MAX_FILES, $options['maxfiles']);
+        $this->assertSame(0, $options['subdirs']);
+        $this->assertSame(FILE_INTERNAL, $options['return_types']);
+        $this->assertArrayHasKey('accepted_types', $options);
+    }
+
+    /**
+     * create() saves the draft's documents to the new application's file area.
+     *
+     * @return void
+     */
+    public function test_create_saves_draft_documents(): void {
+        $this->setUser($this->learner);
+        $draftid = $this->draft_with_file('transcript.pdf');
+
+        $id = application_manager::create(
+            (int) $this->learner->id,
+            (int) $this->course->id,
+            null,
+            null,
+            $draftid
+        );
+
+        $this->assertCount(1, $this->application_files($id));
+    }
+
+    /**
+     * A race loser never overwrites the winning application's documents.
+     *
+     * @return void
+     */
+    public function test_create_race_loser_keeps_winner_documents(): void {
+        $this->setUser($this->learner);
+
+        $first = application_manager::create(
+            (int) $this->learner->id,
+            (int) $this->course->id,
+            null,
+            null,
+            $this->draft_with_file('first.pdf')
+        );
+
+        // A second submission for the same learner and course resolves to the
+        // existing application; its documents must be left untouched.
+        $second = application_manager::create(
+            (int) $this->learner->id,
+            (int) $this->course->id,
+            null,
+            null,
+            $this->draft_with_file('second.pdf')
+        );
+
+        $this->assertSame($first, $second);
+        $files = $this->application_files($first);
+        $this->assertCount(1, $files);
+        $names = array_map(static fn($file) => $file->get_filename(), $files);
+        $this->assertContains('first.pdf', $names);
+        $this->assertNotContains('second.pdf', $names);
+    }
+
+    /**
+     * Creates a user draft file area holding a single named file.
+     *
+     * @param  string $filename The file to place in the draft area.
+     * @return int              The draft item id.
+     */
+    private function draft_with_file(string $filename): int {
+        global $USER;
+
+        $draftid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string(
+            [
+                'contextid' => \context_user::instance($USER->id)->id,
+                'component' => 'user',
+                'filearea'  => 'draft',
+                'itemid'    => $draftid,
+                'filepath'  => '/',
+                'filename'  => $filename,
+            ],
+            'Test document content.'
+        );
+
+        return $draftid;
+    }
+
+    /**
+     * Returns the stored documents in an application's file area.
+     *
+     * @param  int $applicationid Application record id.
+     * @return array               Stored files, excluding directories.
+     */
+    private function application_files(int $applicationid): array {
+        return get_file_storage()->get_area_files(
+            \context_system::instance()->id,
+            'local_educheckout_core',
+            application_manager::FILEAREA,
+            $applicationid,
+            'id',
+            false
+        );
+    }
 }

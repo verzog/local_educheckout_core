@@ -25,6 +25,7 @@ use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use local_educheckout_core\admission\application_manager;
 use local_educheckout_core\certificate\manager;
 
 /**
@@ -402,6 +403,39 @@ final class provider_test extends \advanced_testcase {
     }
 
     /**
+     * Erasing an applicant also removes their uploaded supporting documents.
+     *
+     * @return void
+     */
+    public function test_delete_data_for_user_removes_application_files(): void {
+        $this->resetAfterTest();
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
+
+        $applicant = $this->getDataGenerator()->create_user();
+        $retained  = $this->getDataGenerator()->create_user();
+        $course    = $this->getDataGenerator()->create_course();
+
+        $targetapp   = application_manager::create((int) $applicant->id, (int) $course->id);
+        $retainedapp = application_manager::create((int) $retained->id, (int) $course->id);
+        $this->create_application_file($targetapp, 'transcript.pdf');
+        $this->create_application_file($retainedapp, 'transcript.pdf');
+
+        $this->assertCount(1, $this->application_files($targetapp));
+        $this->assertCount(1, $this->application_files($retainedapp));
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($applicant->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        // The erased applicant's document is gone; the other applicant's remains.
+        $this->assertCount(0, $this->application_files($targetapp));
+        $this->assertCount(1, $this->application_files($retainedapp));
+    }
+
+    /**
      * A reviewer of another learner's application is anonymised, not deleted.
      *
      * @return void
@@ -635,6 +669,44 @@ final class provider_test extends \advanced_testcase {
             $certid,
             'id',
             false
+        );
+    }
+
+    /**
+     * Returns the stored documents in an application's file area.
+     *
+     * @param  int $applicationid Application record id.
+     * @return array               Stored files, excluding directories.
+     */
+    private function application_files(int $applicationid): array {
+        return get_file_storage()->get_area_files(
+            \context_system::instance()->id,
+            'local_educheckout_core',
+            application_manager::FILEAREA,
+            $applicationid,
+            'id',
+            false
+        );
+    }
+
+    /**
+     * Stores a supporting document against an application.
+     *
+     * @param  int    $applicationid Application record id.
+     * @param  string $filename      The file name to create.
+     * @return void
+     */
+    private function create_application_file(int $applicationid, string $filename): void {
+        get_file_storage()->create_file_from_string(
+            [
+                'contextid' => \context_system::instance()->id,
+                'component' => 'local_educheckout_core',
+                'filearea'  => application_manager::FILEAREA,
+                'itemid'    => $applicationid,
+                'filepath'  => '/',
+                'filename'  => $filename,
+            ],
+            'Test document content.'
         );
     }
 
