@@ -267,10 +267,19 @@ invoices are **numbered sequentially** with a configurable prefix.
     own, a `managefees` user any student's (the accounts page links each student
     name to their statement; `myfees.php` links the learner to theirs). The header
     reuses the invoicing business identity.
-  - **PR 7 (next)** — **discount / scholarship / fine automation**: rule-based
-    account adjustments mirroring fee structures (percentage/fixed discounts and
-    scholarship credits scoped by pathway/course, and automatic late-fees on
-    overdue charges via a scheduled task).
+  - **PR 7 (shipped)** — **discount / scholarship / fine automation**: rule-based
+    account adjustments mirroring fee structures. An `adjustrules` table +
+    `adjustment_rule_manager` (admin CRUD under `managefees`) defines rules typed
+    discount / scholarship / fine, each a percentage or fixed amount scoped by
+    course / pathway. `adjustment_manager` applies them: discounts and
+    scholarships reduce a charge when it is assessed (hooked into the fee-structure
+    enrolment assessment; a full reduction waives the charge), and fines raise a
+    late-fee charge against overdue charges via the daily `apply_late_fees`
+    scheduled task. Every applied adjustment is logged in an `adjustments` table,
+    which both audits the account and makes fine application idempotent (a charge
+    is fined at most once per rule). Gated by the fees kill-switch; the log is
+    learner data in the Privacy provider (deleted with the charge) and the rules
+    are shared config (author anonymised).
   - **PR 8 (next)** — a learner profile-navigation entry for the myfees /
     myinvoices / statement surfaces (reverses the earlier deferral; the pages are
     already URL-reachable and cross-linked).

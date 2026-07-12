@@ -84,4 +84,19 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Raises late fees against overdue charges once a day. Runs at 03:40, after
+    // the other 03:xx sweeps and clear of the 02:00 enrolment count; it is
+    // idempotent (a charge is fined at most once per rule) and a no-op when no
+    // fine rules exist or fees are disabled.
+    [
+        'classname'  => 'local_educheckout_core\task\apply_late_fees',
+        'blocking'   => 0,
+        'minute'     => '40',
+        'hour'       => '3',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];

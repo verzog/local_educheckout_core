@@ -69,6 +69,8 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_certificates',
                 'local_educheckout_core_certtemplates',
                 'local_educheckout_core_feestructures',
+                'local_educheckout_core_adjustments',
+                'local_educheckout_core_adjustrules',
             ],
             $tables
         );

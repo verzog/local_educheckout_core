@@ -173,7 +173,7 @@ class fee_structure_manager {
                     ? time() + ((int) $structure->duedays * DAYSECS)
                     : null;
 
-                charge_manager::assess(
+                $charge = charge_manager::assess(
                     $userid,
                     (float) $structure->amount,
                     (string) ($structure->description ?? ''),
@@ -186,6 +186,10 @@ class fee_structure_manager {
                         'usermodified'   => 0,
                     ]
                 );
+
+                // Apply any matching discount or scholarship rules to the fee
+                // just assessed, so an auto-assessed charge lands already reduced.
+                adjustment_manager::apply_reductions($charge);
             }
         } finally {
             if ($lock) {
