@@ -27,6 +27,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_educheckout_core\admission\application_manager;
 use local_educheckout_core\certificate\manager;
+use local_educheckout_core\guardian\guardian_manager;
 
 /**
  * Tests for the privacy provider.
@@ -74,6 +75,7 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_adjustrules',
                 'local_educheckout_core_admissioncaps',
                 'local_educheckout_core_applications',
+                'local_educheckout_core_guardians',
             ],
             $tables
         );
@@ -216,6 +218,79 @@ final class provider_test extends \advanced_testcase {
         $this->assertEquals(
             0,
             (int) $DB->get_field('local_educheckout_core_admissioncaps', 'usermodified', ['courseid' => $course->id])
+        );
+    }
+
+    /**
+     * A guardian link is discovered for, and erased with, either party.
+     *
+     * @return void
+     */
+    public function test_guardian_link_erased_with_either_party(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $guardian = $this->getDataGenerator()->create_user();
+        $learner  = $this->getDataGenerator()->create_user();
+        $this->setAdminUser();
+        guardian_manager::link((int) $guardian->id, (int) $learner->id, 'parent');
+
+        // Both the guardian and the learner are discoverable via the link.
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($guardian->id)->get_contextids()
+        );
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($learner->id)->get_contextids()
+        );
+
+        // Erasing the guardian removes the link entirely (it is the learner's
+        // data too, but a link with no guardian is meaningless).
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($guardian->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        $this->assertFalse(
+            $DB->record_exists('local_educheckout_core_guardians', ['guardianid' => $guardian->id])
+        );
+    }
+
+    /**
+     * A guardian-link author is anonymised, not deleted with the link.
+     *
+     * @return void
+     */
+    public function test_guardian_link_author_anonymised(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $guardian = $this->getDataGenerator()->create_user();
+        $learner  = $this->getDataGenerator()->create_user();
+        $author   = $this->getDataGenerator()->create_user();
+
+        // The author links two other users, so the author is only the actor.
+        $this->setUser($author);
+        $id = guardian_manager::link((int) $guardian->id, (int) $learner->id);
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($author->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        // The link between the other two users survives; only the authorship
+        // reference is cleared.
+        $this->assertTrue($DB->record_exists('local_educheckout_core_guardians', ['id' => $id]));
+        $this->assertEquals(
+            0,
+            (int) $DB->get_field('local_educheckout_core_guardians', 'usermodified', ['id' => $id])
         );
     }
 

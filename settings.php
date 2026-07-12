@@ -136,6 +136,17 @@ $ADMIN->add(
     )
 );
 
+// Guardians — link guardian users to the learners they may follow.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_guardians',
+        new lang_string('guardians', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/guardians.php'),
+        'local/educheckout_core:manageguardians'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',
@@ -440,6 +451,28 @@ if ($hassiteconfig) {
     );
 
     $ADMIN->add('educheckout_core', $settingsadmissions);
+
+    // Guardians settings page — the master switch for the guardian portal. Held
+    // behind manageguardians, matching the guardian-links page.
+    $settingsguardians = new admin_settingpage(
+        'local_educheckout_core_guardians_settings',
+        new lang_string('settings_guardians', 'local_educheckout_core'),
+        'local/educheckout_core:manageguardians'
+    );
+
+    // Kill-switch for the guardian portal (CLAUDE.md §8). Off by default: with
+    // it unticked the guardian-facing portal is unavailable, though an admin can
+    // still manage the guardian↔learner links either way.
+    $settingsguardians->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/guardians_enabled',
+            new lang_string('setting_guardians_enabled', 'local_educheckout_core'),
+            new lang_string('setting_guardians_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingsguardians);
 
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe

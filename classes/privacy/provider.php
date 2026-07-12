@@ -256,6 +256,22 @@ class provider implements
             'privacy:metadata:educheckout_core_applications'
         );
 
+        // A guardian link joins two users — the guardian and the learner they
+        // follow — so it is personal data for both. The usermodified is the
+        // admin who created or last changed the link.
+        $collection->add_database_table(
+            'local_educheckout_core_guardians',
+            [
+                'guardianid'   => 'privacy:metadata:educheckout_core_guardians:guardianid',
+                'learnerid'    => 'privacy:metadata:educheckout_core_guardians:learnerid',
+                'relationship' => 'privacy:metadata:educheckout_core_guardians:relationship',
+                'timecreated'  => 'privacy:metadata:educheckout_core_guardians:timecreated',
+                'timemodified' => 'privacy:metadata:educheckout_core_guardians:timemodified',
+                'usermodified' => 'privacy:metadata:educheckout_core_guardians:usermodified',
+            ],
+            'privacy:metadata:educheckout_core_guardians'
+        );
+
         return $collection;
     }
 
@@ -290,7 +306,10 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} ap WHERE ap.userid = :userid12)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} apm WHERE apm.usermodified = :userid13)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_admissioncaps} cap WHERE cap.usermodified = :userid14))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_admissioncaps} cap WHERE cap.usermodified = :userid14)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gg WHERE gg.guardianid = :userid15)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gl WHERE gl.learnerid = :userid16)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gm WHERE gm.usermodified = :userid17))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -308,6 +327,9 @@ class provider implements
             'userid12'     => $userid,
             'userid13'     => $userid,
             'userid14'     => $userid,
+            'userid15'     => $userid,
+            'userid16'     => $userid,
+            'userid17'     => $userid,
         ]);
 
         return $contextlist;
@@ -376,6 +398,16 @@ class provider implements
 
         // Admins who set a course's admissions capacity appear via usermodified.
         $sql = "SELECT usermodified FROM {local_educheckout_core_admissioncaps} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // A guardian link names both parties, plus the admin who created it.
+        $sql = "SELECT guardianid FROM {local_educheckout_core_guardians}";
+        $userlist->add_from_sql('guardianid', $sql, []);
+
+        $sql = "SELECT learnerid FROM {local_educheckout_core_guardians}";
+        $userlist->add_from_sql('learnerid', $sql, []);
+
+        $sql = "SELECT usermodified FROM {local_educheckout_core_guardians} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -597,6 +629,23 @@ class provider implements
                     (object) ['records' => array_values($capacities)]
                 );
             }
+
+            // Export any guardian links this user is part of — as the guardian,
+            // the followed learner, or the admin who created the link.
+            $guardianlinks = $DB->get_records_sql(
+                'SELECT g.*
+                   FROM {local_educheckout_core_guardians} g
+                  WHERE g.guardianid = :guardianid
+                     OR g.learnerid = :learnerid
+                     OR g.usermodified = :usermodified',
+                ['guardianid' => $userid, 'learnerid' => $userid, 'usermodified' => $userid]
+            );
+            if ($guardianlinks) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Guardian links'],
+                    (object) ['records' => array_values($guardianlinks)]
+                );
+            }
         }
     }
 
@@ -642,6 +691,7 @@ class provider implements
         $DB->delete_records('local_educheckout_core_certificates');
         $DB->delete_records('local_educheckout_core_enrolments');
         $DB->delete_records('local_educheckout_core_applications');
+        $DB->delete_records('local_educheckout_core_guardians');
 
         // Templates and fee structures are shared configuration, not per-user
         // rows; anonymise the authoring reference rather than deleting them.
@@ -753,6 +803,15 @@ class provider implements
             // The learner's own applications go; a reviewer's authorship of any
             // other student's application is anonymised below, not deleted.
             $DB->delete_records('local_educheckout_core_applications', ['userid' => $userid]);
+            // A guardian link is personal data for both parties, so a link where
+            // the user is the guardian or the followed learner is removed; a link
+            // between two other users that this user merely created is anonymised
+            // below.
+            $DB->delete_records_select(
+                'local_educheckout_core_guardians',
+                'guardianid = :guardianid OR learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
+            );
 
             // Anonymise this admin's authorship of any shared template or
             // fee structure.
@@ -793,6 +852,14 @@ class provider implements
             // Anonymise this admin's authorship of any course capacity.
             $DB->set_field(
                 'local_educheckout_core_admissioncaps',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
+            // Anonymise this admin's authorship of a guardian link between two
+            // other users (links naming this user as a party are deleted above).
+            $DB->set_field(
+                'local_educheckout_core_guardians',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -871,6 +938,16 @@ class provider implements
         // The applicants' own applications go; a reviewer's authorship of any
         // other student's application is anonymised below, not deleted.
         $DB->delete_records_select('local_educheckout_core_applications', "userid $insql", $inparams);
+        // Guardian links naming any of these users as a party are removed; links
+        // they merely created between other users are anonymised below. Distinct
+        // parameter sets so the two IN clauses do not reuse the same placeholders.
+        [$gsql, $gparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'gpn');
+        [$lsql, $lparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'lpn');
+        $DB->delete_records_select(
+            'local_educheckout_core_guardians',
+            "guardianid $gsql OR learnerid $lsql",
+            array_merge($gparams, $lparams)
+        );
 
         // Anonymise these admins' authorship of any shared template or
         // fee structure.
@@ -911,6 +988,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_admissioncaps',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_guardians',
             'usermodified',
             0,
             "usermodified $insql",

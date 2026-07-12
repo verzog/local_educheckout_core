@@ -372,6 +372,41 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     reviewer (or, later, the applicant) to confirm. The capacity table is shared
     configuration in the Privacy provider (author anonymised, not deleted).
 
+## 12. Parent/guardian portal
+
+The third genuine-gap lane from §9. Moodle has **no native parent role**, so a
+guardian is an ordinary user linked to the learners they may follow. The portal
+gives a guardian a read-only view of their learners' fees, applications, and
+results, plus guardian-targeted alerts — reusing the fees, admissions,
+certificate, and `messenger` subsystems already built.
+
+- **Anchors:** the fees/charges + invoices tables (a guardian's fee view), the
+  applications table (their admissions view), certificates (results), the
+  `messenger` framework (alerts), and the admin-page + kill-switch + privacy
+  conventions from every prior lane.
+- **Data model:** `local_educheckout_core_guardians` — one row links a guardian
+  user to a learner user, with an optional relationship label. A unique
+  `(guardianid, learnerid)` index enforces one link per pair. Both users are
+  personal data; the row is deleted when *either* party is erased, and the admin
+  who created it is carried on `usermodified`.
+- **Phasing:**
+  - **PR 1 (shipped)** — foundation. The `guardians` table + `guardian_manager`
+    (link / unlink / get-wards / get-guardians / is-guardian-of, self-link
+    refused, one row per pair), a `manageguardians` capability, an admin
+    **Guardians** page (`guardians.php`) to link a guardian to a learner and
+    remove links (confirmation-guarded), the `guardians_enabled` kill-switch +
+    settings page, and full Privacy API coverage (both parties + the admin
+    actor; the link deleted when either party is erased).
+  - **PR 2 (planned)** — the read-only **guardian dashboard**: a guardian picks
+    one of their linked learners and sees that learner's fees/invoices,
+    applications, and certificates. Gated by the kill-switch and the link table.
+  - **PR 3 (planned)** — **guardian alerts** via `messenger`: arrears, an
+    application status change, and (once attendance exists) absences, sent to
+    the linked guardians behind the communication kill-switch.
+  - **PR 4 (planned)** — **consent controls**: a learner can see and revoke who
+    follows them, and a guardian link can require the learner's consent before
+    it becomes active.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow
