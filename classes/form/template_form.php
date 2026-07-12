@@ -119,13 +119,14 @@ class template_form extends \moodleform {
      * @return string The token reference HTML.
      */
     private function token_reference(): string {
-        $codes = [];
+        $items = [];
         foreach (tokens::available() as $token) {
-            $codes[] = \html_writer::tag('code', '{{' . $token . '}}');
+            $items[] = \html_writer::tag('code', '{{' . $token . '}}')
+                . ' — ' . get_string('template_token_' . $token, 'local_educheckout_core');
         }
 
         return get_string('template_tokens_intro', 'local_educheckout_core')
-            . ' ' . implode(', ', $codes);
+            . \html_writer::alist($items);
     }
 
     /**

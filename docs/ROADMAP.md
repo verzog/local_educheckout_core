@@ -142,6 +142,52 @@ system-context file storage, and the same code-based verification pattern.
 - **Sequencing:** after the certificate template builder lands, so it can reuse
   the token engine and `type`-aware `template_manager::resolve()`.
 
+## 9. Beyond commerce — SIS-adjacent gaps (scope decision, not backlog)
+
+`local_educheckout_core` is deliberately a **commerce + licensing + credentialing
++ enrolment-envelope** layer on top of Moodle — **not** a Student Information
+System. A full-SIS feature list (student profiles, admissions, attendance,
+gradebook, timetabling, fees, portals, analytics) splits three ways, and this
+distinction should gate any expansion:
+
+- **Moodle core already provides it — do NOT rebuild:** the gradebook and GPA
+  reporting, base student demographics (user profiles + custom fields), role-based
+  student/teacher/admin dashboards, core messaging + mobile push, the calendar,
+  and base enrolment methods/limits. Duplicating these in a local plugin is an
+  anti-pattern.
+- **We already own it (shipped or queued):** certificate issuance/verification and
+  the template builder (shipped); transcript generation (§8, queued); the Stripe
+  payment gateway, ledger, refunds and webhooks (shipped); licensing/tiers
+  (shipped); the enrolment-envelope table + nightly count (shipped); the
+  email/SMS-hook communication framework (shipped); the enrolment/billing
+  dashboard (shipped).
+- **Genuine gaps nobody covers** — candidates only if the product ambition widens
+  past commerce. Each is a real subsystem, not a top-up:
+  - **Fees & invoicing:** tuition fee structures, per-student dues/arrears ledger,
+    invoices/statements, and fine/scholarship/discount automation. *Closest to
+    what we already do* (payments) — the most natural next expansion.
+  - **Compliance / statutory reporting:** notably **AVETMISS** for the AU `vet`
+    pathway; also accreditation/board returns. High-value given the AU focus.
+  - **Admissions & enrolment ops:** an application portal (apply/upload/track
+    status) and waitlists — an admissions/CRM surface the storefront does not
+    cover.
+  - **Attendance:** daily/class tracking (manual/RFID/biometric) and absence
+    alerts. Note `mod_attendance` is a separate community plugin; RFID/biometric
+    and guardian alerts are unowned.
+  - **Timetabling & resource allocation:** conflict-free class/exam scheduling and
+    room/faculty/equipment booking. Moodle has a calendar, not a scheduler.
+  - **Parent/guardian portal:** Moodle has no native parent role; a portal + the
+    absence/results alerts above would need one.
+  - **Welfare data & document vault:** emergency contacts, medical records, and
+    storage for inbound student IDs / prior transcripts (distinct from the
+    certificates/transcripts we *generate*).
+  - **Performance & attendance analytics:** the current dashboard is
+    billing/enrolment-focused; student-outcome and attendance analytics are absent.
+
+Recommended entry point if this lane opens: **fees & invoicing** (reuses the
+payment rails and ledger) or **AVETMISS compliance** (reuses the `vet` pathway),
+each scoped as its own multi-PR build like the template builder.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow

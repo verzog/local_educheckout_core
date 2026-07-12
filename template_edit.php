@@ -152,5 +152,25 @@ if ($mform->is_cancelled()) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string($id ? 'template_edit' : 'template_add', $component));
+
+// A saved template can be previewed as a sample PDF before it is used. The
+// preview reflects the last save, so it opens in a new tab and the note points
+// that out.
+if ($id) {
+    echo html_writer::div(
+        html_writer::link(
+            new moodle_url('/local/educheckout_core/template_preview.php', ['id' => $id]),
+            get_string('template_preview', $component),
+            ['class' => 'btn btn-secondary', 'target' => '_blank']
+        )
+        . ' ' . html_writer::tag(
+            'span',
+            get_string('template_preview_note', $component),
+            ['class' => 'text-muted ml-2']
+        ),
+        'mb-3'
+    );
+}
+
 $mform->display();
 echo $OUTPUT->footer();
