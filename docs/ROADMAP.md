@@ -258,11 +258,22 @@ invoices are **numbered sequentially** with a configurable prefix.
     refusing a new checkout while any fee payment is in flight — a pending
     session still payable within the 24-hour Stripe lifetime, or a settled
     payment not yet allocated to the charges. Cross-linked with `myinvoices.php`.
-  - **PR 6+** — account statements (PDF, reusing `builtin_engine`) and discount /
-    scholarship / fine automation. A learner profile-navigation entry for the
-    myfees / myinvoices surfaces is a possible enhancement (kept off for now to
-    respect the admin-only navigation convention; the pages are reachable by URL
-    and cross-linked).
+  - **PR 6 (shipped)** — **account statements** (PDF). A `fee\statement` class
+    aggregates a student's charges — each with what has been paid against it and
+    what remains — plus the account totals (charged, paid, written off, balance),
+    and renders them to PDF through `builtin_engine`, exactly like the transcript.
+    It is a live, on-demand render streamed by `fee_statement.php` (nothing
+    stored, so no file area or Privacy-file work): a student may download their
+    own, a `managefees` user any student's (the accounts page links each student
+    name to their statement; `myfees.php` links the learner to theirs). The header
+    reuses the invoicing business identity.
+  - **PR 7 (next)** — **discount / scholarship / fine automation**: rule-based
+    account adjustments mirroring fee structures (percentage/fixed discounts and
+    scholarship credits scoped by pathway/course, and automatic late-fees on
+    overdue charges via a scheduled task).
+  - **PR 8 (next)** — a learner profile-navigation entry for the myfees /
+    myinvoices / statement surfaces (reverses the earlier deferral; the pages are
+    already URL-reachable and cross-linked).
 - **Note:** invoices carry buyer name and email, so unlike the template table
   they *are* learner personal data — registered in the Privacy provider
   (metadata, discovery, export-with-files, and erasure that removes the PDFs

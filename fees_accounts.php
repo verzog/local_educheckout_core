@@ -166,8 +166,14 @@ foreach ($charges as $charge) {
         }
     }
 
-    $table->data[] = [
+    $studentcell = html_writer::link(
+        new moodle_url('/local/educheckout_core/fee_statement.php', ['userid' => $charge->userid]),
         s(fullname($charge)),
+        ['title' => get_string('statement_download', $component)]
+    );
+
+    $table->data[] = [
+        $studentcell,
         s((string) ($charge->description ?? '')),
         format_float((float) $charge->amount, 2),
         format_float(charge_manager::outstanding_amount($charge), 2),

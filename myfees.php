@@ -128,10 +128,17 @@ if (fee_checkout::is_available($userid)) {
 
 echo html_writer::div(
     html_writer::link(
+        new moodle_url('/local/educheckout_core/fee_statement.php'),
+        get_string('myfees_statement_link', $component)
+    ),
+    'mt-3'
+);
+echo html_writer::div(
+    html_writer::link(
         new moodle_url('/local/educheckout_core/myinvoices.php'),
         get_string('myfees_invoices_link', $component)
     ),
-    'mt-3'
+    'mb-3'
 );
 
 echo $OUTPUT->footer();
