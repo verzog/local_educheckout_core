@@ -124,7 +124,8 @@ final class guardian_manager_test extends \advanced_testcase {
         $wards = guardian_manager::get_ward_users((int) $this->guardian->id);
 
         // Keyed by user id, ordered by lastname then firstname (Ash before Bee).
-        $this->assertSame([$zeb->id, $amy->id], array_keys($wards));
+        // array_keys() yields ints, so compare against int-cast ids.
+        $this->assertSame([(int) $zeb->id, (int) $amy->id], array_keys($wards));
         $this->assertSame('Zeb Ash', fullname($wards[$zeb->id]));
         $this->assertEmpty(guardian_manager::get_ward_users((int) $this->learner->id));
     }
