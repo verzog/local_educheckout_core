@@ -71,6 +71,7 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_feestructures',
                 'local_educheckout_core_adjustments',
                 'local_educheckout_core_adjustrules',
+                'local_educheckout_core_applications',
             ],
             $tables
         );
@@ -348,6 +349,132 @@ final class provider_test extends \advanced_testcase {
         // The erased user's stored document is gone; the other user's remains.
         $this->assertCount(0, $this->certificate_files($targetcert->id));
         $this->assertCount(1, $this->certificate_files($retainedcert->id));
+    }
+
+    /**
+     * An applicant's application is discovered, exported, and erased.
+     *
+     * @return void
+     */
+    public function test_application_applicant_data_roundtrip(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        writer::reset();
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
+
+        $applicant = $this->getDataGenerator()->create_user();
+        $course    = $this->getDataGenerator()->create_course();
+        \local_educheckout_core\admission\application_manager::create(
+            (int) $applicant->id,
+            (int) $course->id,
+            'Please consider me.'
+        );
+
+        // Discovery finds the applicant by context and within the context.
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($applicant->id)->get_contextids()
+        );
+        $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+        $this->assertContainsEquals($applicant->id, $userlist->get_userids());
+
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($applicant->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+
+        // Export surfaces the application under its own subcontext.
+        provider::export_user_data($contextlist);
+        $data = writer::with_context(\context_system::instance())->get_data([
+            get_string('pluginname', 'local_educheckout_core'),
+            'Course applications',
+        ]);
+        $this->assertNotEmpty($data->records);
+
+        // Erasure removes the applicant's own application entirely.
+        provider::delete_data_for_user($contextlist);
+        $this->assertFalse(
+            $DB->record_exists('local_educheckout_core_applications', ['userid' => $applicant->id])
+        );
+    }
+
+    /**
+     * A reviewer of another learner's application is anonymised, not deleted.
+     *
+     * @return void
+     */
+    public function test_application_reviewer_anonymised(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        writer::reset();
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
+
+        $applicant = $this->getDataGenerator()->create_user();
+        $reviewer  = $this->getDataGenerator()->create_user();
+        $course    = $this->getDataGenerator()->create_course();
+
+        $appid = \local_educheckout_core\admission\application_manager::create(
+            (int) $applicant->id,
+            (int) $course->id,
+            'Confidential supporting statement.'
+        );
+
+        // The reviewer acts on the applicant's application, stamping usermodified.
+        $this->setUser($reviewer);
+        \local_educheckout_core\admission\application_manager::set_status(
+            $appid,
+            \local_educheckout_core\admission\application_manager::STATUS_REVIEW
+        );
+
+        // The reviewer is discoverable via usermodified.
+        $this->assertEqualsCanonicalizing(
+            [\context_system::instance()->id],
+            provider::get_contexts_for_userid($reviewer->id)->get_contextids()
+        );
+        $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
+        provider::get_users_in_context($userlist);
+        $this->assertContainsEquals($reviewer->id, $userlist->get_userids());
+
+        // The reviewer's export is limited to their audit trail — which
+        // application and to what status — and must not leak the applicant's
+        // supporting statement or identity.
+        provider::export_user_data(new approved_contextlist(
+            \core_user::get_user($reviewer->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        ));
+        $reviewed = writer::with_context(\context_system::instance())->get_data([
+            get_string('pluginname', 'local_educheckout_core'),
+            'Applications reviewed',
+        ]);
+        $this->assertNotEmpty($reviewed->records);
+        $first = reset($reviewed->records);
+        $this->assertObjectHasProperty('status', $first);
+        $this->assertObjectNotHasProperty('message', $first);
+        $this->assertObjectNotHasProperty('userid', $first);
+
+        // Erasing the reviewer keeps the applicant's application but clears the
+        // authorship link.
+        $contextlist = new approved_contextlist(
+            \core_user::get_user($reviewer->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        );
+        provider::delete_data_for_user($contextlist);
+
+        $this->assertTrue($DB->record_exists('local_educheckout_core_applications', ['id' => $appid]));
+        $this->assertEquals(
+            0,
+            (int) $DB->get_field('local_educheckout_core_applications', 'usermodified', ['id' => $appid])
+        );
+        // The applicant's own row is untouched by the reviewer's erasure.
+        $this->assertTrue(
+            $DB->record_exists('local_educheckout_core_applications', ['userid' => $applicant->id])
+        );
     }
 
     /**

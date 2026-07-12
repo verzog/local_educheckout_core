@@ -106,4 +106,12 @@ $capabilities = [
         ],
     ],
 
+    'local/educheckout_core:manageadmissions' => [
+        'captype'       => 'write',
+        'contextlevel'  => CONTEXT_SYSTEM,
+        'archetypes'    => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
 ];

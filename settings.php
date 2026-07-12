@@ -384,6 +384,28 @@ if ($hassiteconfig) {
 
     $ADMIN->add('educheckout_core', $settingsfees);
 
+    // Admissions settings page — the master switch for the applications
+    // subsystem. Held behind manageadmissions, matching the review pages.
+    $settingsadmissions = new admin_settingpage(
+        'local_educheckout_core_admissions',
+        new lang_string('settings_admissions', 'local_educheckout_core'),
+        'local/educheckout_core:manageadmissions'
+    );
+
+    // Kill-switch for admissions (CLAUDE.md §8). Off by default: with it
+    // unticked the apply page refuses to lodge an application. Existing
+    // applications stay visible and manageable either way.
+    $settingsadmissions->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/admissions_enabled',
+            new lang_string('setting_admissions_enabled', 'local_educheckout_core'),
+            new lang_string('setting_admissions_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingsadmissions);
+
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
     // dashboard; only the price id is referenced here, so this plugin never owns

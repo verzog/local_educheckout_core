@@ -434,4 +434,15 @@ function local_educheckout_core_myprofile_navigation(
         null,
         new moodle_url('/local/educheckout_core/myinvoices.php')
     ));
+
+    // The applications page is only meaningful while admissions are enabled.
+    if (\local_educheckout_core\admission\application_manager::is_enabled()) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_myapplications',
+            get_string('myapplications_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/myapplications.php')
+        ));
+    }
 }
