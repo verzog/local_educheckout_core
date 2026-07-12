@@ -247,10 +247,20 @@ invoices are **numbered sequentially** with a configurable prefix.
     deleting a rule never touches the charges it already raised. The structure
     table is shared configuration in the Privacy provider (author anonymised, not
     deleted), and `charges.feestructureid` joins the charges metadata.
-  - **PR 5+** — the learner-facing "pay my fees" Stripe checkout, account
-    statements (PDF, reusing `builtin_engine`), and discount / scholarship / fine
-    automation. A profile-navigation entry for the learner surfaces is a possible
-    enhancement (kept off for now to respect the admin-only navigation convention).
+  - **PR 5 (shipped)** — the learner-facing **"pay my fees" checkout**. A
+    `fee_checkout` initiator records a `fee`-purpose ledger row for the student's
+    live outstanding balance and hands back a hosted Stripe checkout URL; the
+    existing settlement webhook + allocator then apply it across the charges in
+    due order, so no new settlement path was needed. A `myfees.php` learner page
+    lists the student's outstanding charges and balance and offers the Pay button
+    only when a click would reach the gateway (`fee_checkout::is_available`); a
+    per-student in-flight lock and a per-user pending-payment check stop a
+    double-click opening two charges. Cross-linked with `myinvoices.php`.
+  - **PR 6+** — account statements (PDF, reusing `builtin_engine`) and discount /
+    scholarship / fine automation. A learner profile-navigation entry for the
+    myfees / myinvoices surfaces is a possible enhancement (kept off for now to
+    respect the admin-only navigation convention; the pages are reachable by URL
+    and cross-linked).
 - **Note:** invoices carry buyer name and email, so unlike the template table
   they *are* learner personal data — registered in the Privacy provider
   (metadata, discovery, export-with-files, and erasure that removes the PDFs

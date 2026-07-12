@@ -121,12 +121,15 @@ class manager {
      * @param  string      $purpose       The purpose to match (see PURPOSE_* constants).
      * @param  string|null $pathway       The pathway to scope to, or null for any.
      * @param  int|null    $withinseconds How recent a pending row must be; defaults to INFLIGHT_SECONDS.
+     * @param  int|null    $userid        The user to scope to, or null for any. Used to make a
+     *                                    per-student purpose (a fee payment) block only that student.
      * @return bool                        True when a matching recent pending payment exists.
      */
     public static function has_recent_pending(
         string $purpose,
         ?string $pathway = null,
-        ?int $withinseconds = null
+        ?int $withinseconds = null,
+        ?int $userid = null
     ): bool {
         global $DB;
 
@@ -139,6 +142,10 @@ class manager {
         if ($pathway !== null) {
             $select .= ' AND pathway = :pathway';
             $params['pathway'] = $pathway;
+        }
+        if ($userid !== null) {
+            $select .= ' AND userid = :userid';
+            $params['userid'] = $userid;
         }
 
         return $DB->record_exists_select(self::TABLE, $select, $params);
