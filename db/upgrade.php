@@ -166,5 +166,52 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071100, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071200) {
+        // Add the tax-invoice table. Each settled payment can produce one
+        // invoice (unique paymentid); the buyer/seller identity and amounts are
+        // snapshotted so the issued invoice is an immutable legal record. The
+        // rendered PDF lives in the 'invoice' file area keyed by row id.
+        $table = new xmldb_table('local_educheckout_core_invoices');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('paymentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('sequence', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('invoicenumber', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('buyername', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('buyeremail', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('sellername', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('sellerabn', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+        $table->add_field('selleraddress', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('description', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('amount', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('gst', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('currency', XMLDB_TYPE_CHAR, '3', null, XMLDB_NOTNULL, null, 'AUD');
+        $table->add_field('pathway', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key(
+            'fk_paymentid',
+            XMLDB_KEY_FOREIGN,
+            ['paymentid'],
+            'local_educheckout_core_payments',
+            ['id']
+        );
+        $table->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+
+        $table->add_index('idx_paymentid', XMLDB_INDEX_UNIQUE, ['paymentid']);
+        $table->add_index('idx_sequence', XMLDB_INDEX_UNIQUE, ['sequence']);
+        $table->add_index('idx_invoicenumber', XMLDB_INDEX_UNIQUE, ['invoicenumber']);
+        $table->add_index('idx_userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071200, 'local', 'educheckout_core');
+    }
+
     return true;
 }

@@ -39,6 +39,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_educheckout_core\payment\manager;
 use local_educheckout_core\payment\refund_service;
+use local_educheckout_core\invoice\manager as invoice_manager;
 
 admin_externalpage_setup('local_educheckout_core_payments_report');
 
@@ -85,6 +86,24 @@ if ($refundid && $canrefund) {
     exit;
 }
 
+// Manual invoice generation: a manager can generate the tax invoice for a
+// settled payment that has none yet. Non-destructive and idempotent, so it is
+// sesskey-guarded but needs no confirmation step. Honours the kill-switch.
+$generateinvoice = optional_param('generateinvoice', 0, PARAM_INT);
+if ($generateinvoice && $canrefund && invoice_manager::is_enabled() && confirm_sesskey()) {
+    $payment = manager::get($generateinvoice);
+    if ($payment && $payment->status === manager::STATUS_PAID) {
+        invoice_manager::generate_for_payment($generateinvoice);
+        redirect(
+            $pageurl,
+            get_string('invoice_generated', $component),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+    redirect($pageurl);
+}
+
 // The report: most recent payments with the holder's name resolved properly.
 $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
 $sql = "SELECT p.*{$namefields}
@@ -101,6 +120,15 @@ if (!$payments) {
     echo $OUTPUT->footer();
     exit;
 }
+
+// Pre-fetch the invoices for the listed payments in one query, so the per-row
+// action column can show a download or generate control without a query each.
+$invoicesbypayment = [];
+$invoicerecords = $DB->get_records_list(invoice_manager::TABLE, 'paymentid', array_keys($payments));
+foreach ($invoicerecords as $invoicerecord) {
+    $invoicesbypayment[(int) $invoicerecord->paymentid] = $invoicerecord;
+}
+$invoicingon = invoice_manager::is_enabled();
 
 $table = new html_table();
 $table->attributes['class'] = 'generaltable';
@@ -124,18 +152,42 @@ foreach ($payments as $payment) {
         ? get_string($statuskey, $component)
         : s($payment->status);
 
-    $action = '';
+    $actions = [];
     if (
         $canrefund
         && $payment->status === manager::STATUS_PAID
         && !empty($payment->stripe_payment_id)
         && manager::is_enabled()
     ) {
-        $action = $OUTPUT->single_button(
+        $actions[] = $OUTPUT->single_button(
             new moodle_url($pageurl, ['refund' => $payment->id]),
             get_string('refund_button', $component),
             'get'
         );
+    }
+
+    // Invoice control: a download link once an invoice exists, otherwise a
+    // generate button for a settled payment while invoicing is enabled.
+    if ($canrefund) {
+        $invoice = $invoicesbypayment[(int) $payment->id] ?? null;
+        if ($invoice) {
+            $fileurl = moodle_url::make_pluginfile_url(
+                $context->id,
+                $component,
+                invoice_manager::FILEAREA,
+                $invoice->id,
+                '/',
+                invoice_manager::filename($invoice->invoicenumber),
+                true
+            );
+            $actions[] = html_writer::link($fileurl, get_string('invoice_download', $component));
+        } else if ($invoicingon && $payment->status === manager::STATUS_PAID) {
+            $actions[] = $OUTPUT->single_button(
+                new moodle_url($pageurl, ['generateinvoice' => $payment->id, 'sesskey' => sesskey()]),
+                get_string('invoice_generate', $component),
+                'post'
+            );
+        }
     }
 
     $table->data[] = [
@@ -147,7 +199,7 @@ foreach ($payments as $payment) {
         $status,
         s((string) ($payment->pathway ?? '')),
         userdate($payment->timecreated, $dateformat),
-        $action,
+        implode(' ', $actions),
     ];
 }
 

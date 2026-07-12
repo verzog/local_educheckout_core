@@ -118,6 +118,10 @@ class webhook_handler {
         // so it cannot turn a recorded settlement into a Stripe retry.
         purchase::fulfil_from_session($session);
 
+        // Generate the tax invoice for the settled payment. Idempotent (one
+        // invoice per payment) and never throws, for the same reason.
+        self::maybe_generate_invoice($payment);
+
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment settled');
@@ -193,6 +197,31 @@ class webhook_handler {
         self::record_event($event, (int) $payment->id);
 
         return self::result(200, 'payment refunded');
+    }
+
+    /**
+     * Generates the tax invoice for a settled payment when invoicing is on.
+     *
+     * Guarded by the invoicing kill-switch and wrapped so a rendering or storage
+     * failure is contained here: an invoice problem must never make a recorded
+     * settlement look unprocessed and trigger a Stripe redelivery.
+     *
+     * @param  \stdClass $payment The settled ledger payment.
+     * @return void
+     */
+    private static function maybe_generate_invoice(\stdClass $payment): void {
+        if (!\local_educheckout_core\invoice\manager::is_enabled()) {
+            return;
+        }
+
+        try {
+            \local_educheckout_core\invoice\manager::generate_for_payment((int) $payment->id);
+        } catch (\Throwable $e) {
+            debugging(
+                'local_educheckout_core: invoice generation failed for payment ' . $payment->id,
+                DEBUG_DEVELOPER
+            );
+        }
     }
 
     /**
