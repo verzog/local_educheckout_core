@@ -188,6 +188,47 @@ Recommended entry point if this lane opens: **fees & invoicing** (reuses the
 payment rails and ledger) or **AVETMISS compliance** (reuses the `vet` pathway),
 each scoped as its own multi-PR build like the template builder.
 
+## 10. Fees & invoicing
+
+The first genuine-gap lane from §9 to open. It splits into two halves —
+**invoicing** (turn a settled payment into a document) and **fees** (model what a
+learner *owes*, independent of payment). Decisions taken: build **invoicing
+first**; the document is a compliant **Australian tax invoice** (seller ABN +
+business name/address, GST-inclusive breakdown, buyer details, number and date);
+invoices are **numbered sequentially** with a configurable prefix.
+
+- **Anchors:** the `local_educheckout_core_payments` ledger and
+  `payment\manager::calculate_gst()` (GST-inclusive extraction — reused, not
+  reinvented); `certificate\builtin_engine::html_to_pdf()` (the shared TCPDF
+  helper); the certificate manager's insert→render→store-as-`stored_file`
+  pattern and the `local_educheckout_core_pluginfile()` serving boundary; the
+  `messenger::email_certificate()` temp-file recipe (for PR 2 emailing).
+- **Data model:** `local_educheckout_core_invoices` — one row per settled
+  payment (unique `paymentid`), a monotonic `sequence` behind the formatted
+  `invoicenumber`, and immutable snapshots of buyer identity, seller identity,
+  amounts, and the line description, so an issued invoice is a fixed legal
+  record. The rendered PDF lives in the `invoice` file area keyed by id.
+- **Numbering:** allocated under a named lock (`lock_config`), `MAX(sequence)+1`,
+  formatted `{prefix}-{year}-{6-digit}` — globally sequential (the year is the
+  issue-date tag, numbering does not reset). Unique indexes on `sequence`,
+  `invoicenumber`, and `paymentid` back it up.
+- **Phasing:** **PR 1 (shipped)** — store + engine + lock-serialised numbering +
+  the `invoicing_enabled` kill-switch and business-identity settings + invoice
+  generation wired into the settlement webhook (idempotent, never throws) + the
+  `invoice` file area served to the buyer or a payment manager + download and
+  manual-generate controls on the payments report + full Privacy API coverage
+  (the invoice table and its PDFs). **PR 2** — email the invoice/receipt on
+  settlement (reuse the certificate email recipe, own on/off toggle), a
+  dedicated invoices report/list, and a learner-facing "my invoices" surface.
+  **PR 3+** — the **fees / receivables** half: fee structures (per course /
+  pathway), a per-student dues/arrears ledger (what is owed vs paid),
+  statements, and discount / scholarship / fine automation. This is where the
+  lane grows from "commerce" toward an accounts-receivable subsystem.
+- **Note:** invoices carry buyer name and email, so unlike the template table
+  they *are* learner personal data — registered in the Privacy provider
+  (metadata, discovery, export-with-files, and erasure that removes the PDFs
+  before the rows, ordered ahead of the payment rows they reference).
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow

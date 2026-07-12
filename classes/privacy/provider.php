@@ -37,6 +37,7 @@ use core_privacy\local\request\writer;
  *   - mdl_local_educheckout_core_users     (extended identity fields)
  *   - mdl_local_educheckout_core_enrolments (enrolment envelope records)
  *   - mdl_local_educheckout_core_payments   (Stripe transaction ledger)
+ *   - mdl_local_educheckout_core_invoices   (tax invoices for settled payments)
  *   - mdl_local_educheckout_core_certificates (certificate issuance log)
  *   - mdl_local_educheckout_core_certtemplates (only the authoring admin's
  *     usermodified reference; the template content itself is site configuration)
@@ -85,6 +86,23 @@ class provider implements
                 'timemodified'      => 'privacy:metadata:educheckout_core_payments:timemodified',
             ],
             'privacy:metadata:educheckout_core_payments'
+        );
+
+        $collection->add_database_table(
+            'local_educheckout_core_invoices',
+            [
+                'userid'        => 'privacy:metadata:educheckout_core_invoices:userid',
+                'paymentid'     => 'privacy:metadata:educheckout_core_invoices:paymentid',
+                'invoicenumber' => 'privacy:metadata:educheckout_core_invoices:invoicenumber',
+                'buyername'     => 'privacy:metadata:educheckout_core_invoices:buyername',
+                'buyeremail'    => 'privacy:metadata:educheckout_core_invoices:buyeremail',
+                'amount'        => 'privacy:metadata:educheckout_core_invoices:amount',
+                'gst'           => 'privacy:metadata:educheckout_core_invoices:gst',
+                'currency'      => 'privacy:metadata:educheckout_core_invoices:currency',
+                'pathway'       => 'privacy:metadata:educheckout_core_invoices:pathway',
+                'timecreated'   => 'privacy:metadata:educheckout_core_invoices:timecreated',
+            ],
+            'privacy:metadata:educheckout_core_invoices'
         );
 
         $collection->add_database_table(
@@ -162,8 +180,9 @@ class provider implements
                    AND (EXISTS (SELECT 1 FROM {local_educheckout_core_users} u WHERE u.userid = :userid1)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_enrolments} e WHERE e.userid = :userid2)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_payments} p WHERE p.userid = :userid3)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid4)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid5))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_invoices} i WHERE i.userid = :userid4)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid5)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid6))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -172,6 +191,7 @@ class provider implements
             'userid3'      => $userid,
             'userid4'      => $userid,
             'userid5'      => $userid,
+            'userid6'      => $userid,
         ]);
 
         return $contextlist;
@@ -196,6 +216,9 @@ class provider implements
         $userlist->add_from_sql('userid', $sql, []);
 
         $sql = "SELECT userid FROM {local_educheckout_core_payments}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT userid FROM {local_educheckout_core_invoices}";
         $userlist->add_from_sql('userid', $sql, []);
 
         $sql = "SELECT userid FROM {local_educheckout_core_certificates}";
@@ -240,6 +263,24 @@ class provider implements
                     [get_string('pluginname', 'local_educheckout_core'), 'Payments'],
                     (object) ['records' => array_values($payments)]
                 );
+            }
+
+            // Export tax invoices and their generated documents.
+            $invoices = $DB->get_records('local_educheckout_core_invoices', ['userid' => $userid]);
+            if ($invoices) {
+                $invoicesubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Invoices'];
+                writer::with_context($context)->export_data(
+                    $invoicesubcontext,
+                    (object) ['records' => array_values($invoices)]
+                );
+                foreach ($invoices as $invoice) {
+                    writer::with_context($context)->export_area_files(
+                        $invoicesubcontext,
+                        'local_educheckout_core',
+                        \local_educheckout_core\invoice\manager::FILEAREA,
+                        $invoice->id
+                    );
+                }
             }
 
             // Export certificate records and their issued documents.
@@ -294,8 +335,15 @@ class provider implements
             $DB->get_fieldset_select('local_educheckout_core_certificates', 'id', '')
         );
 
+        // Invoices hold personal financial data and reference payments, so
+        // their documents and rows go before the payment rows.
+        self::delete_invoice_files(
+            $DB->get_fieldset_select('local_educheckout_core_invoices', 'id', '')
+        );
+
         $DB->delete_records('local_educheckout_core_users');
-        // Webhook event rows reference payments, so they go first.
+        // Invoice and webhook-event rows reference payments, so they go first.
+        $DB->delete_records('local_educheckout_core_invoices');
         $DB->delete_records('local_educheckout_core_stripe_events');
         $DB->delete_records('local_educheckout_core_payments');
         $DB->delete_records('local_educheckout_core_certificates');
@@ -337,8 +385,19 @@ class provider implements
                 )
             );
 
+            // Remove this user's invoice documents before their rows.
+            self::delete_invoice_files(
+                $DB->get_fieldset_select(
+                    'local_educheckout_core_invoices',
+                    'id',
+                    'userid = :userid',
+                    ['userid' => $userid]
+                )
+            );
+
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
-            // Webhook event rows reference payments, so they go first.
+            // Invoice and webhook-event rows reference payments, so they go first.
+            $DB->delete_records('local_educheckout_core_invoices', ['userid' => $userid]);
             $DB->delete_records_select(
                 'local_educheckout_core_stripe_events',
                 'paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid = :userid)',
@@ -385,8 +444,14 @@ class provider implements
             $DB->get_fieldset_select('local_educheckout_core_certificates', 'id', "userid $insql", $inparams)
         );
 
+        // Remove these users' invoice documents before their rows.
+        self::delete_invoice_files(
+            $DB->get_fieldset_select('local_educheckout_core_invoices', 'id', "userid $insql", $inparams)
+        );
+
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
-        // Webhook event rows reference payments, so they go first.
+        // Invoice and webhook-event rows reference payments, so they go first.
+        $DB->delete_records_select('local_educheckout_core_invoices', "userid $insql", $inparams);
         $DB->delete_records_select(
             'local_educheckout_core_stripe_events',
             "paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid $insql)",
@@ -429,6 +494,33 @@ class provider implements
                 'local_educheckout_core',
                 \local_educheckout_core\certificate\manager::FILEAREA,
                 (int) $certid
+            );
+        }
+    }
+
+    /**
+     * Deletes the stored documents for the given invoice ids.
+     *
+     * Invoice PDFs hold personal data (the buyer's name and email), so they
+     * must be removed alongside the invoice rows during a privacy erasure.
+     *
+     * @param  array $invoiceids Invoice record ids whose files to remove.
+     * @return void
+     */
+    protected static function delete_invoice_files(array $invoiceids): void {
+        if (empty($invoiceids)) {
+            return;
+        }
+
+        $fs = get_file_storage();
+        $systemcontextid = \context_system::instance()->id;
+
+        foreach ($invoiceids as $invoiceid) {
+            $fs->delete_area_files(
+                $systemcontextid,
+                'local_educheckout_core',
+                \local_educheckout_core\invoice\manager::FILEAREA,
+                (int) $invoiceid
             );
         }
     }

@@ -231,5 +231,63 @@
       </INDEXES>
     </TABLE>
 
+    <!--
+    =========================================================================
+    local_educheckout_core_invoices
+    =========================================================================
+    Tax invoices generated from settled payments. One row per settled payment
+    (idempotent — a unique index on paymentid). Buyer and seller identity and
+    the amounts are snapshotted at generation time so the invoice is an
+    immutable legal record: later edits to the business settings or a rename of
+    the buyer never change an invoice already issued. The rendered PDF is stored
+    in the 'invoice' file area keyed by id.
+    =========================================================================
+    -->
+    <TABLE NAME="local_educheckout_core_invoices" COMMENT="EduCheckout Platform tax invoices for settled payments.">
+      <FIELDS>
+        <FIELD NAME="id"            TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="paymentid"     TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                    COMMENT="FK → local_educheckout_core_payments.id (the settled payment invoiced)."/>
+        <FIELD NAME="userid"        TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                    COMMENT="FK → mdl_user.id (the buyer)."/>
+        <FIELD NAME="sequence"      TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                    COMMENT="Monotonic allocation counter behind the invoice number."/>
+        <FIELD NAME="invoicenumber" TYPE="char"   LENGTH="64"  NOTNULL="true"
+                                    COMMENT="Human-readable sequential number, e.g. INV-2026-000042."/>
+        <FIELD NAME="buyername"     TYPE="char"   LENGTH="255" NOTNULL="false"
+                                    COMMENT="Buyer full name captured at generation time (immutable snapshot)."/>
+        <FIELD NAME="buyeremail"    TYPE="char"   LENGTH="255" NOTNULL="false"
+                                    COMMENT="Buyer email captured at generation time (immutable snapshot)."/>
+        <FIELD NAME="sellername"    TYPE="char"   LENGTH="255" NOTNULL="false"
+                                    COMMENT="Seller business name snapshot from settings at generation time."/>
+        <FIELD NAME="sellerabn"     TYPE="char"   LENGTH="20"  NOTNULL="false"
+                                    COMMENT="Seller ABN snapshot from settings at generation time."/>
+        <FIELD NAME="selleraddress" TYPE="text"   NOTNULL="false"
+                                    COMMENT="Seller address snapshot from settings at generation time."/>
+        <FIELD NAME="description"   TYPE="char"   LENGTH="255" NOTNULL="false"
+                                    COMMENT="Line-item description snapshot (purpose and pathway)."/>
+        <FIELD NAME="amount"        TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                    COMMENT="Gross, GST-inclusive total (snapshot of the payment amount)."/>
+        <FIELD NAME="gst"           TYPE="number" LENGTH="10"  NOTNULL="true" DEFAULT="0" DECIMALS="2"
+                                    COMMENT="GST component within amount (snapshot of the payment GST)."/>
+        <FIELD NAME="currency"      TYPE="char"   LENGTH="3"   NOTNULL="true" DEFAULT="AUD"/>
+        <FIELD NAME="pathway"       TYPE="char"   LENGTH="64"  NOTNULL="false"
+                                    COMMENT="Pathway this invoice relates to, or NULL for core."/>
+        <FIELD NAME="timecreated"   TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"      TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
+        <KEY NAME="fk_userid"    TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_paymentid"     UNIQUE="true"  FIELDS="paymentid"
+                                        COMMENT="At most one invoice per settled payment."/>
+        <INDEX NAME="idx_sequence"      UNIQUE="true"  FIELDS="sequence"/>
+        <INDEX NAME="idx_invoicenumber" UNIQUE="true"  FIELDS="invoicenumber"/>
+        <INDEX NAME="idx_userid"        UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

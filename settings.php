@@ -237,6 +237,75 @@ if ($hassiteconfig) {
 
     $ADMIN->add('educheckout_core', $settingspayment);
 
+    // Invoicing settings page — the tax-invoice kill-switch, the business
+    // identity printed on invoices, and the invoice-number prefix. Held behind
+    // managepayments, matching the payments report and refund action.
+    $settingsinvoicing = new admin_settingpage(
+        'local_educheckout_core_invoicing',
+        new lang_string('settings_invoicing', 'local_educheckout_core'),
+        'local/educheckout_core:managepayments'
+    );
+
+    // Kill-switch for tax-invoice generation (CLAUDE.md §8). Off by default so
+    // no invoice is issued until the business identity below is filled in and
+    // invoicing is deliberately enabled; both the on-settlement and the manual
+    // generate paths refuse to run while this is unticked.
+    $settingsinvoicing->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/invoicing_enabled',
+            new lang_string('setting_invoicing_enabled', 'local_educheckout_core'),
+            new lang_string('setting_invoicing_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    // Alphanumeric prefix for invoice numbers, e.g. INV in INV-2026-000042.
+    // Restricted by regex to 1-16 letters/digits: keeps the number filename-safe
+    // and short enough that the formatted value always fits the 64-char column.
+    $settingsinvoicing->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/invoice_number_prefix',
+            new lang_string('setting_invoice_number_prefix', 'local_educheckout_core'),
+            new lang_string('setting_invoice_number_prefix_desc', 'local_educheckout_core'),
+            'INV',
+            '/^[a-zA-Z0-9]{1,16}$/'
+        )
+    );
+
+    $settingsinvoicing->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/invoice_business_name',
+            new lang_string('setting_invoice_business_name', 'local_educheckout_core'),
+            new lang_string('setting_invoice_business_name_desc', 'local_educheckout_core'),
+            '',
+            PARAM_TEXT
+        )
+    );
+
+    // The seller ABN printed on the tax invoice. Free text so a formatted ABN
+    // (with spaces) is preserved exactly as entered.
+    $settingsinvoicing->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/invoice_business_abn',
+            new lang_string('setting_invoice_business_abn', 'local_educheckout_core'),
+            new lang_string('setting_invoice_business_abn_desc', 'local_educheckout_core'),
+            '',
+            PARAM_TEXT
+        )
+    );
+
+    $settingsinvoicing->add(
+        new admin_setting_configtextarea(
+            'local_educheckout_core/invoice_business_address',
+            new lang_string('setting_invoice_business_address', 'local_educheckout_core'),
+            new lang_string('setting_invoice_business_address_desc', 'local_educheckout_core'),
+            '',
+            PARAM_TEXT
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingsinvoicing);
+
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
     // dashboard; only the price id is referenced here, so this plugin never owns

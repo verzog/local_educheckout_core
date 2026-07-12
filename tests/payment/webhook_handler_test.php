@@ -71,6 +71,43 @@ final class webhook_handler_test extends \advanced_testcase {
     }
 
     /**
+     * A settled payment generates its tax invoice when invoicing is enabled.
+     *
+     * @return void
+     */
+    public function test_settlement_generates_invoice_when_enabled(): void {
+        set_config('invoicing_enabled', '1', 'local_educheckout_core');
+        // Generation requires a seller identity for a valid tax invoice.
+        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
+
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 110.00);
+
+        $this->deliver($this->session_event('evt_inv_on', $payment->id, 11000));
+
+        $invoice = \local_educheckout_core\invoice\manager::get_by_payment($payment->id);
+        $this->assertNotNull($invoice);
+        $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
+    }
+
+    /**
+     * With invoicing disabled, settlement records no invoice.
+     *
+     * @return void
+     */
+    public function test_settlement_skips_invoice_when_disabled(): void {
+        // The invoicing kill-switch defaults off, so no invoice is generated.
+        $user = $this->getDataGenerator()->create_user();
+        $payment = manager::record($user->id, 110.00);
+
+        $this->deliver($this->session_event('evt_inv_off', $payment->id, 11000));
+
+        $this->assertNull(\local_educheckout_core\invoice\manager::get_by_payment($payment->id));
+        $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
+    }
+
+    /**
      * A settled licence-purchase session grants the pathway term licence.
      *
      * @return void

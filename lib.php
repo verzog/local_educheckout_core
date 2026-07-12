@@ -262,12 +262,51 @@ function local_educheckout_core_pluginfile(
 
     $certarea     = \local_educheckout_core\certificate\manager::FILEAREA;
     $templatearea = \local_educheckout_core\certificate\template_manager::FILEAREA;
+    $invoicearea  = \local_educheckout_core\invoice\manager::FILEAREA;
 
-    if ($filearea !== $certarea && $filearea !== $templatearea) {
+    if ($filearea !== $certarea && $filearea !== $templatearea && $filearea !== $invoicearea) {
         return false;
     }
 
     require_login();
+
+    // Invoices are personal financial documents: only the buyer named on the
+    // invoice, or a payment manager, may download one.
+    if ($filearea === $invoicearea) {
+        $itemid   = (int) array_shift($args);
+        $filename = array_pop($args);
+
+        $invoice = $DB->get_record(
+            \local_educheckout_core\invoice\manager::TABLE,
+            ['id' => $itemid],
+            '*',
+            IGNORE_MISSING
+        );
+        if (!$invoice) {
+            return false;
+        }
+
+        $canmanage = has_capability('local/educheckout_core:managepayments', $context);
+        if ((int) $invoice->userid !== (int) $USER->id && !$canmanage) {
+            return false;
+        }
+
+        $file = get_file_storage()->get_file(
+            $context->id,
+            'local_educheckout_core',
+            $invoicearea,
+            $itemid,
+            '/',
+            $filename
+        );
+        if (!$file) {
+            return false;
+        }
+
+        send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+
+        return true;
+    }
 
     // Template images are admin-authored assets, not learner documents; only a
     // certificate manager may fetch them (e.g. the editor previewing a logo).
