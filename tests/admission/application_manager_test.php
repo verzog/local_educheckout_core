@@ -546,6 +546,84 @@ final class application_manager_test extends \advanced_testcase {
     }
 
     /**
+     * Waitlisting a holder does not re-offer them; the next in line gets the place.
+     *
+     * @return void
+     */
+    public function test_waitlisting_holder_offers_the_next_not_itself(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 1);
+
+        $held = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($held, application_manager::STATUS_ACCEPTED);
+
+        $other = $this->getDataGenerator()->create_user();
+        $waiting = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($waiting, application_manager::STATUS_ACCEPTED);
+        $this->assertSame(application_manager::STATUS_WAITLISTED, application_manager::get($waiting)->status);
+
+        // Demote the holder to the waitlist: it must stay waitlisted (not bounce
+        // back to an offer), and the freed place goes to the other applicant.
+        application_manager::review_transition($held, application_manager::STATUS_WAITLISTED);
+        $this->assertSame(application_manager::STATUS_WAITLISTED, application_manager::get($held)->status);
+        $this->assertSame(application_manager::STATUS_OFFERED, application_manager::get($waiting)->status);
+    }
+
+    /**
+     * Removing a course's cap offers places to every waitlisted applicant.
+     *
+     * @return void
+     */
+    public function test_removing_cap_promotes_all_waitlisted(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 1);
+
+        $accepted = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($accepted, application_manager::STATUS_ACCEPTED);
+
+        $waiters = [];
+        for ($i = 0; $i < 2; $i++) {
+            $user = $this->getDataGenerator()->create_user();
+            $id = application_manager::create((int) $user->id, (int) $this->course->id);
+            application_manager::review_transition($id, application_manager::STATUS_ACCEPTED);
+            $this->assertSame(application_manager::STATUS_WAITLISTED, application_manager::get($id)->status);
+            $waiters[] = $id;
+        }
+
+        // Removing the cap (0 = unlimited) offers a place to every waitlisted.
+        application_manager::set_capacity((int) $this->course->id, 0);
+        foreach ($waiters as $id) {
+            $this->assertSame(application_manager::STATUS_OFFERED, application_manager::get($id)->status);
+        }
+    }
+
+    /**
+     * An automatic promotion is stamped with no human actor, not the trigger.
+     *
+     * @return void
+     */
+    public function test_promotion_records_no_human_actor(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        application_manager::set_capacity((int) $this->course->id, 1);
+
+        $accepted = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        application_manager::review_transition($accepted, application_manager::STATUS_ACCEPTED);
+
+        $other = $this->getDataGenerator()->create_user();
+        $waiting = application_manager::create((int) $other->id, (int) $this->course->id);
+        application_manager::review_transition($waiting, application_manager::STATUS_ACCEPTED);
+
+        // The accepted learner withdraws, which triggers the promotion; the
+        // promoted application must not record that learner as its actor.
+        $this->setUser($this->learner);
+        application_manager::withdraw($accepted);
+
+        $promoted = application_manager::get($waiting);
+        $this->assertSame(application_manager::STATUS_OFFERED, $promoted->status);
+        $this->assertEquals(0, (int) $promoted->usermodified);
+    }
+
+    /**
      * Creates a user draft file area holding a single named file.
      *
      * @param  string $filename The file to place in the draft area.
