@@ -137,6 +137,38 @@ class allocator {
     }
 
     /**
+     * Whether the student has a settled fee payment not yet applied to charges.
+     *
+     * A paid fee payment with no allocation rows is money that has arrived but
+     * has not been applied yet — allocation ran late, missed its lock, or is
+     * waiting for the reconcile task. Until it is applied the student's charge
+     * balance still reads as outstanding even though the money is in, so a fee
+     * checkout must treat this as a payment in progress and refuse a second one.
+     *
+     * @param  int  $userid The student id.
+     * @return bool         True when a paid-but-unallocated fee payment exists.
+     */
+    public static function has_unallocated_paid_fee_payment(int $userid): bool {
+        global $DB;
+
+        $sql = "SELECT 1
+                  FROM {" . payment_manager::TABLE . "} p
+                 WHERE p.userid = :userid
+                   AND p.purpose = :purpose
+                   AND p.status = :status
+                   AND NOT EXISTS (
+                           SELECT 1
+                             FROM {" . charge_manager::ALLOCATION_TABLE . "} a
+                            WHERE a.paymentid = p.id)";
+
+        return $DB->record_exists_sql($sql, [
+            'userid'  => $userid,
+            'purpose' => payment_manager::PURPOSE_FEE,
+            'status'  => payment_manager::STATUS_PAID,
+        ]);
+    }
+
+    /**
      * Applies the payment across outstanding charges as one transaction.
      *
      * @param  \stdClass $payment The settled fee payment record.

@@ -20,6 +20,7 @@
 
 namespace local_educheckout_core\payment;
 
+use local_educheckout_core\fee\allocator;
 use local_educheckout_core\fee\charge_manager;
 
 /**
@@ -103,24 +104,26 @@ class fee_checkout {
             ['status' => 'cancelled']
         );
 
-        // In-flight lock: refuse a second fee checkout for this student while one
-        // is still awaiting settlement, so a double-click or back-submit cannot
-        // open two charges for the same balance before the first webhook lands. A
-        // named per-student lock makes the otherwise non-atomic pending-row check
-        // and the record() below one critical section.
-        $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckout_core');
-        $lock = $lockfactory->get_lock('fee_checkout_' . $userid, 10);
+        // Serialise against the allocator using its per-student lock, so a
+        // checkout cannot read the balance and record a row while a settled fee
+        // payment for this student is mid-allocation. Holding the same lock makes
+        // the in-progress check, the balance read, and the record() below one
+        // critical section; failing to acquire it means work is already running
+        // for this student.
+        $lock = allocator::acquire_user_lock($userid);
         if (!$lock) {
             throw new \moodle_exception('error_fee_checkout_in_flight', 'local_educheckout_core');
         }
 
         try {
-            if (manager::has_recent_pending(manager::PURPOSE_FEE, null, null, $userid)) {
+            // Refuse while any fee payment for this student is still in flight —
+            // a pending checkout session that can still be paid, or a settled
+            // payment whose allocation has not run yet — because a second checkout
+            // would charge a balance that is already being paid.
+            if (self::has_payment_in_progress($userid)) {
                 throw new \moodle_exception('error_fee_checkout_in_flight', 'local_educheckout_core');
             }
 
-            // Read the balance under the lock so two concurrent submissions cannot
-            // both quote it before either records a row.
             $amount = charge_manager::balance($userid);
             if ($amount <= 0) {
                 throw new \moodle_exception('error_fee_nothing_owing', 'local_educheckout_core');
@@ -150,5 +153,26 @@ class fee_checkout {
         }
 
         return new \moodle_url($session->url);
+    }
+
+    /**
+     * Whether a fee payment for this student is already in flight.
+     *
+     * True when a pending fee checkout still exists whose hosted session can be
+     * paid — a Stripe Checkout session stays completable for up to 24 hours, so
+     * the pending window matches that lifetime rather than the shorter default —
+     * or when a settled fee payment has not yet been allocated to the student's
+     * charges. Either means money for this balance is already on the way, so a
+     * second checkout would double-charge.
+     *
+     * @param  int  $userid The student id.
+     * @return bool         True when a fee payment is already in flight.
+     */
+    private static function has_payment_in_progress(int $userid): bool {
+        if (manager::has_recent_pending(manager::PURPOSE_FEE, null, DAYSECS, $userid)) {
+            return true;
+        }
+
+        return allocator::has_unallocated_paid_fee_payment($userid);
     }
 }

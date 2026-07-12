@@ -80,6 +80,28 @@ final class allocator_test extends \advanced_testcase {
     }
 
     /**
+     * A paid-but-unallocated fee payment is reported, and stops once applied.
+     *
+     * @return void
+     */
+    public function test_has_unallocated_paid_fee_payment(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        // No payments at all — nothing awaiting allocation.
+        $this->assertFalse(allocator::has_unallocated_paid_fee_payment($user->id));
+
+        charge_manager::assess($user->id, 100.00);
+        $payment = $this->fee_payment($user->id, 100.00);
+
+        // Settled but not yet allocated — reported as in flight.
+        $this->assertTrue(allocator::has_unallocated_paid_fee_payment($user->id));
+
+        // Once allocated it no longer counts.
+        allocator::allocate_payment($payment->id);
+        $this->assertFalse(allocator::has_unallocated_paid_fee_payment($user->id));
+    }
+
+    /**
      * A payment smaller than the charge leaves it partly paid and outstanding.
      *
      * @return void

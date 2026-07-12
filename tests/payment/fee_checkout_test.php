@@ -232,6 +232,41 @@ final class fee_checkout_test extends \advanced_testcase {
     }
 
     /**
+     * A settled fee payment awaiting allocation blocks a second checkout.
+     *
+     * Guards the window where the webhook has marked a fee payment paid but the
+     * allocator has not run yet (or missed its lock): the charges still read as
+     * outstanding, so without this guard a second checkout would double-charge.
+     *
+     * @return void
+     */
+    public function test_refuses_when_paid_fee_payment_unallocated(): void {
+        global $DB;
+
+        $userid = $this->student_owing();
+
+        // A settled fee payment with no allocation rows: money in, not applied.
+        manager::record(
+            $userid,
+            100.00,
+            null,
+            null,
+            manager::STATUS_PAID,
+            manager::PURPOSE_FEE
+        );
+
+        try {
+            fee_checkout::start($userid, new fake_gateway());
+            $this->fail('Expected moodle_exception was not thrown.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_fee_checkout_in_flight', $e->errorcode);
+        }
+
+        // Only the simulated settled payment exists; no second checkout recorded.
+        $this->assertSame(1, $DB->count_records(manager::TABLE, ['userid' => $userid]));
+    }
+
+    /**
      * A gateway failure marks the just-recorded payment failed.
      *
      * @return void

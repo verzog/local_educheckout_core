@@ -253,9 +253,11 @@ invoices are **numbered sequentially** with a configurable prefix.
     existing settlement webhook + allocator then apply it across the charges in
     due order, so no new settlement path was needed. A `myfees.php` learner page
     lists the student's outstanding charges and balance and offers the Pay button
-    only when a click would reach the gateway (`fee_checkout::is_available`); a
-    per-student in-flight lock and a per-user pending-payment check stop a
-    double-click opening two charges. Cross-linked with `myinvoices.php`.
+    only when a click would reach the gateway (`fee_checkout::is_available`).
+    Double-paying is guarded by taking the allocator's per-student lock and
+    refusing a new checkout while any fee payment is in flight — a pending
+    session still payable within the 24-hour Stripe lifetime, or a settled
+    payment not yet allocated to the charges. Cross-linked with `myinvoices.php`.
   - **PR 6+** — account statements (PDF, reusing `builtin_engine`) and discount /
     scholarship / fine automation. A learner profile-navigation entry for the
     myfees / myinvoices surfaces is a possible enhancement (kept off for now to
