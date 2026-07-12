@@ -44,6 +44,35 @@ class stripe_gateway implements gateway {
     ];
 
     /**
+     * Seconds to wait for a connection to Stripe before giving up.
+     *
+     * Shorter than the SDK's 30-second default: every call here runs inside a
+     * user-facing request, so a broken network path should fail fast rather than
+     * hold the page open.
+     */
+    const CONNECT_TIMEOUT = 15;
+
+    /**
+     * Seconds to wait for a Stripe response before giving up.
+     *
+     * Shorter than the SDK's 80-second default. Stripe's own calls complete in
+     * well under a second, so a slow response is a fault; failing at 30 seconds
+     * keeps a stalled checkout click from hanging the learner's browser. With one
+     * retry the worst case is two attempts (~60s), still under the old default.
+     */
+    const READ_TIMEOUT = 30;
+
+    /**
+     * Automatic retries on a transient network failure or 5xx.
+     *
+     * The SDK default is 0. One retry rides out a single blip; stripe-php stamps
+     * a retried POST with an Idempotency-Key, so a retried checkout or refund can
+     * never create a duplicate. Kept at 1 so the retry cannot push the worst-case
+     * latency past the old single-attempt timeout.
+     */
+    const MAX_NETWORK_RETRIES = 1;
+
+    /**
      * Whether both Stripe keys are configured.
      *
      * @return bool True when the publishable and secret keys are present.
@@ -53,6 +82,32 @@ class stripe_gateway implements gateway {
         $secret = get_config('local_educheckout_core', 'stripe_secret');
 
         return !empty($key) && !empty($secret);
+    }
+
+    /**
+     * Builds a Stripe client configured with the platform's network policy.
+     *
+     * Applies the shorter connection and read timeouts and the retry count above
+     * to every call the gateway makes, so a slow or flaky Stripe fails promptly
+     * instead of hanging a request. The retry count is set on the global SDK
+     * config because that is what arms the Idempotency-Key on retried writes; the
+     * client inherits it. The timeouts are set on the shared cURL client the SDK
+     * uses. Both are process-scoped, which under Moodle's per-request model means
+     * they apply for this request only.
+     *
+     * @return \Stripe\StripeClient The configured Stripe client.
+     */
+    public static function configured_client(): \Stripe\StripeClient {
+        \Stripe\Stripe::setMaxNetworkRetries(self::MAX_NETWORK_RETRIES);
+
+        $curl = \Stripe\HttpClient\CurlClient::instance();
+        $curl->setConnectTimeout(self::CONNECT_TIMEOUT);
+        $curl->setTimeout(self::READ_TIMEOUT);
+        \Stripe\ApiRequestor::setHttpClient($curl);
+
+        return new \Stripe\StripeClient(
+            get_config('local_educheckout_core', 'stripe_secret')
+        );
     }
 
     /**
@@ -106,9 +161,7 @@ class stripe_gateway implements gateway {
         }
 
         try {
-            $client = new \Stripe\StripeClient(
-                get_config('local_educheckout_core', 'stripe_secret')
-            );
+            $client = self::configured_client();
 
             $session = $client->checkout->sessions->create([
                 'mode'                => 'payment',
@@ -164,9 +217,7 @@ class stripe_gateway implements gateway {
         self::load_sdk();
 
         try {
-            $client = new \Stripe\StripeClient(
-                get_config('local_educheckout_core', 'stripe_secret')
-            );
+            $client = self::configured_client();
             $client->refunds->create(self::refund_params($providerid));
         } catch (\Throwable $e) {
             // Log only the exception class: Stripe messages can echo request
@@ -214,9 +265,7 @@ class stripe_gateway implements gateway {
         self::load_sdk();
 
         try {
-            $client = new \Stripe\StripeClient(
-                get_config('local_educheckout_core', 'stripe_secret')
-            );
+            $client = self::configured_client();
             $price = $client->prices->retrieve($priceid, []);
         } catch (\Throwable $e) {
             debugging(
