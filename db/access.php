@@ -114,4 +114,13 @@ $capabilities = [
         ],
     ],
 
+    // Guardian-to-learner relationship management.
+    'local/educheckout_core:manageguardians' => [
+        'captype'       => 'write',
+        'contextlevel'  => CONTEXT_SYSTEM,
+        'archetypes'    => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
 ];

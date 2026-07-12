@@ -452,5 +452,34 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071214, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071215) {
+        // Add guardian↔learner links (the guardian-portal foundation). A unique
+        // composite index guarantees one link per pair; it does not collide with
+        // the single-field foreign keys.
+        $guardians = new xmldb_table('local_educheckout_core_guardians');
+
+        $guardians->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $guardians->add_field('guardianid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $guardians->add_field('learnerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $guardians->add_field('relationship', XMLDB_TYPE_CHAR, '32', null, null, null, null);
+        $guardians->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $guardians->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $guardians->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $guardians->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $guardians->add_key('fk_guardianid', XMLDB_KEY_FOREIGN, ['guardianid'], 'user', ['id']);
+        $guardians->add_key('fk_learnerid', XMLDB_KEY_FOREIGN, ['learnerid'], 'user', ['id']);
+        $guardians->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $guardians->add_index('idx_guardian_learner', XMLDB_INDEX_UNIQUE, ['guardianid', 'learnerid']);
+
+        if (!$dbman->table_exists($guardians)) {
+            $dbman->create_table($guardians);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071215, 'local', 'educheckout_core');
+    }
+
     return true;
 }
