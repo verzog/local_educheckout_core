@@ -43,6 +43,9 @@ final class application_manager_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        // Creation enforces the kill-switch, so admissions must be enabled for
+        // the lodging tests; test_is_enabled_kill_switch toggles it itself.
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
         $this->learner = $this->getDataGenerator()->create_user();
         $this->course  = $this->getDataGenerator()->create_course();
     }
@@ -189,6 +192,7 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_is_enabled_kill_switch(): void {
+        set_config('admissions_enabled', 0, 'local_educheckout_core');
         $this->assertFalse(application_manager::is_enabled());
 
         set_config('admissions_enabled', 1, 'local_educheckout_core');
@@ -196,5 +200,61 @@ final class application_manager_test extends \advanced_testcase {
 
         set_config('admissions_enabled', 0, 'local_educheckout_core');
         $this->assertFalse(application_manager::is_enabled());
+    }
+
+    /**
+     * create() refuses to lodge an application while admissions are disabled.
+     *
+     * @return void
+     */
+    public function test_create_refused_when_disabled(): void {
+        set_config('admissions_enabled', 0, 'local_educheckout_core');
+
+        $this->expectException(\moodle_exception::class);
+        application_manager::create((int) $this->learner->id, (int) $this->course->id);
+    }
+
+    /**
+     * create() is idempotent while a live application exists — no duplicate row.
+     *
+     * @return void
+     */
+    public function test_create_returns_existing_live_application(): void {
+        global $DB;
+
+        $first  = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        $second = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $this->assertSame($first, $second);
+        $this->assertEquals(
+            1,
+            $DB->count_records(application_manager::TABLE, [
+                'userid'   => $this->learner->id,
+                'courseid' => $this->course->id,
+            ])
+        );
+
+        // Once the live application is closed, a fresh one may be lodged again.
+        application_manager::withdraw($first);
+        $third = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+        $this->assertNotSame($first, $third);
+    }
+
+    /**
+     * set_status() rejects an unknown status and never leaves a terminal one.
+     *
+     * @return void
+     */
+    public function test_set_status_guards_state_machine(): void {
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        // An unknown target status is refused, leaving the record unchanged.
+        $this->assertFalse(application_manager::set_status($id, 'bogus'));
+        $this->assertSame(application_manager::STATUS_SUBMITTED, application_manager::get($id)->status);
+
+        // A terminal application cannot be moved back into the live workflow.
+        $this->assertTrue(application_manager::set_status($id, application_manager::STATUS_REJECTED));
+        $this->assertFalse(application_manager::set_status($id, application_manager::STATUS_REVIEW));
+        $this->assertSame(application_manager::STATUS_REJECTED, application_manager::get($id)->status);
     }
 }

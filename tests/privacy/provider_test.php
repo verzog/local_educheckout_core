@@ -361,6 +361,7 @@ final class provider_test extends \advanced_testcase {
 
         $this->resetAfterTest();
         writer::reset();
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
 
         $applicant = $this->getDataGenerator()->create_user();
         $course    = $this->getDataGenerator()->create_course();
@@ -409,6 +410,8 @@ final class provider_test extends \advanced_testcase {
         global $DB;
 
         $this->resetAfterTest();
+        writer::reset();
+        set_config('admissions_enabled', 1, 'local_educheckout_core');
 
         $applicant = $this->getDataGenerator()->create_user();
         $reviewer  = $this->getDataGenerator()->create_user();
@@ -416,7 +419,8 @@ final class provider_test extends \advanced_testcase {
 
         $appid = \local_educheckout_core\admission\application_manager::create(
             (int) $applicant->id,
-            (int) $course->id
+            (int) $course->id,
+            'Confidential supporting statement.'
         );
 
         // The reviewer acts on the applicant's application, stamping usermodified.
@@ -434,6 +438,24 @@ final class provider_test extends \advanced_testcase {
         $userlist = new userlist(\context_system::instance(), 'local_educheckout_core');
         provider::get_users_in_context($userlist);
         $this->assertContainsEquals($reviewer->id, $userlist->get_userids());
+
+        // The reviewer's export is limited to their audit trail — which
+        // application and to what status — and must not leak the applicant's
+        // supporting statement or identity.
+        provider::export_user_data(new approved_contextlist(
+            \core_user::get_user($reviewer->id),
+            'local_educheckout_core',
+            [\context_system::instance()->id]
+        ));
+        $reviewed = writer::with_context(\context_system::instance())->get_data([
+            get_string('pluginname', 'local_educheckout_core'),
+            'Applications reviewed',
+        ]);
+        $this->assertNotEmpty($reviewed->records);
+        $first = reset($reviewed->records);
+        $this->assertObjectHasProperty('status', $first);
+        $this->assertObjectNotHasProperty('message', $first);
+        $this->assertObjectNotHasProperty('userid', $first);
 
         // Erasing the reviewer keeps the applicant's application but clears the
         // authorship link.

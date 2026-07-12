@@ -74,6 +74,34 @@ class application_manager {
     ];
 
     /**
+     * Terminal statuses a decided application never moves out of.
+     *
+     * Once rejected or withdrawn, an application cannot regress back into the
+     * live workflow; set_status() refuses any transition away from these.
+     */
+    const TERMINAL_STATUSES = [
+        self::STATUS_REJECTED,
+        self::STATUS_WITHDRAWN,
+    ];
+
+    /** Every valid workflow status; a target outside this set is rejected. */
+    const ALL_STATUSES = [
+        self::STATUS_SUBMITTED,
+        self::STATUS_REVIEW,
+        self::STATUS_OFFERED,
+        self::STATUS_ACCEPTED,
+        self::STATUS_REJECTED,
+        self::STATUS_WAITLISTED,
+        self::STATUS_WITHDRAWN,
+    ];
+
+    /** Lock type serialising a learner's application creation. */
+    const LOCK_TYPE = 'local_educheckout_core_admissions';
+
+    /** Seconds to wait for the per-learner application lock. */
+    const LOCK_TIMEOUT = 10;
+
+    /**
      * Whether the admissions subsystem is enabled.
      *
      * The kill-switch (CLAUDE.md §8): with it off, no application can be lodged.
@@ -88,11 +116,17 @@ class application_manager {
     /**
      * Lodges a new submitted application for a learner and course.
      *
+     * The admissions kill-switch is enforced here, not only on the apply page,
+     * so a disabled system cannot lodge an application through any caller. The
+     * one-active-application invariant is made race-safe with a per-learner lock:
+     * if a live application already exists for the course, its id is returned
+     * rather than opening a duplicate.
+     *
      * @param  int         $userid   The applicant.
      * @param  int         $courseid The course applied to.
      * @param  string|null $message  The applicant's supporting statement.
      * @param  string|null $pathway  The pathway the application relates to, or null.
-     * @return int                   The created application id.
+     * @return int                   The created (or existing live) application id.
      */
     public static function create(
         int $userid,
@@ -102,20 +136,52 @@ class application_manager {
     ): int {
         global $DB;
 
-        $now = time();
-        $record = (object) [
-            'userid'        => $userid,
-            'courseid'      => $courseid,
-            'pathway'       => $pathway,
-            'status'        => self::STATUS_SUBMITTED,
-            'message'       => ($message !== null && trim($message) !== '') ? $message : null,
-            'timecreated'   => $now,
-            'timemodified'  => $now,
-            'timesubmitted' => $now,
-            'usermodified'  => $userid,
-        ];
+        if (!self::is_enabled()) {
+            throw new \moodle_exception('application_unavailable', 'local_educheckout_core');
+        }
 
-        return (int) $DB->insert_record(self::TABLE, $record);
+        // Serialise per learner and course so two near-simultaneous submissions
+        // cannot both pass the active-application check and each insert a row.
+        $factory = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE);
+        $lock = $factory->get_lock('apply_' . $userid . '_' . $courseid, self::LOCK_TIMEOUT);
+        if (!$lock) {
+            throw new \moodle_exception('application_unavailable', 'local_educheckout_core');
+        }
+
+        try {
+            // Re-check under the lock: an existing live application wins, so a
+            // race resolves to the one already lodged rather than a duplicate.
+            [$insql, $params] = $DB->get_in_or_equal(self::ACTIVE_STATUSES, SQL_PARAMS_NAMED);
+            $params['userid'] = $userid;
+            $params['courseid'] = $courseid;
+            $existingid = $DB->get_field_select(
+                self::TABLE,
+                'id',
+                "userid = :userid AND courseid = :courseid AND status $insql",
+                $params,
+                IGNORE_MULTIPLE
+            );
+            if ($existingid) {
+                return (int) $existingid;
+            }
+
+            $now = time();
+            $record = (object) [
+                'userid'        => $userid,
+                'courseid'      => $courseid,
+                'pathway'       => $pathway,
+                'status'        => self::STATUS_SUBMITTED,
+                'message'       => ($message !== null && trim($message) !== '') ? $message : null,
+                'timecreated'   => $now,
+                'timemodified'  => $now,
+                'timesubmitted' => $now,
+                'usermodified'  => $userid,
+            ];
+
+            return (int) $DB->insert_record(self::TABLE, $record);
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -186,6 +252,11 @@ class application_manager {
     /**
      * Sets an application's workflow status, stamping the acting user.
      *
+     * Guards the state machine: an unknown target status is refused (so a typo
+     * cannot store an unlabelled status that the guards then treat as terminal),
+     * and a decided application (rejected or withdrawn) never regresses back
+     * into the live workflow.
+     *
      * @param  int    $id     The application id.
      * @param  string $status The target status (see STATUS_* constants).
      * @return bool           True if the application was updated.
@@ -193,7 +264,17 @@ class application_manager {
     public static function set_status(int $id, string $status): bool {
         global $DB, $USER;
 
-        if (!self::get($id)) {
+        if (!in_array($status, self::ALL_STATUSES, true)) {
+            return false;
+        }
+
+        $app = self::get($id);
+        if (!$app) {
+            return false;
+        }
+
+        // A terminal application is final; it cannot move to any other status.
+        if (in_array($app->status, self::TERMINAL_STATUSES, true)) {
             return false;
         }
 

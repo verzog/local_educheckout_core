@@ -69,6 +69,10 @@ if ($mform->is_cancelled()) {
 }
 
 if ($data = $mform->get_data()) {
+    // Pathway is left unclaimed (null) at apply time: pathway ownership is
+    // detected from a learner's enrolment, and an applicant is not yet enrolled.
+    // It is resolved when the application converts to an enrolment, matching the
+    // enrolments table's own detect-on-enrolment pattern.
     application_manager::create(
         (int) $USER->id,
         (int) $data->courseid,

@@ -533,16 +533,27 @@ class provider implements
                 );
             }
 
-            // Export any applications this user reviewed on another learner's
-            // behalf (their own are covered above via userid).
+            // Export the reviewer's audit trail for applications they changed on
+            // another learner's behalf (their own are covered above via userid).
+            // Only the reviewer's own audit fields are exported: the applicant's
+            // identity, course choice, and supporting statement are that
+            // learner's personal data, not the reviewer's, so a reviewer's export
+            // must never leak another applicant's admissions statement.
             $reviewedapplications = $DB->get_records(
                 'local_educheckout_core_applications',
                 ['usermodified' => $userid]
             );
             if ($reviewedapplications) {
+                $auditrecords = array_map(static function ($application) {
+                    return (object) [
+                        'applicationid' => $application->id,
+                        'status'        => $application->status,
+                        'timemodified'  => $application->timemodified,
+                    ];
+                }, array_values($reviewedapplications));
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'Applications reviewed'],
-                    (object) ['records' => array_values($reviewedapplications)]
+                    (object) ['records' => $auditrecords]
                 );
             }
         }
