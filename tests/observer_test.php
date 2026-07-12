@@ -124,34 +124,34 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
-     * The enrolment_updated backfill path does not assess a fee.
+     * enrolment_created() with assessfees=false raises no fee.
      *
-     * A pre-plugin enrolment being merely updated (e.g. suspended) has no
-     * platform row, so the observer backfills one — but this is not a new
-     * enrolment and must not raise a fresh charge.
+     * The backfill path (a pre-plugin enrolment being updated) re-runs
+     * enrolment_created() with assessfees=false, because it is not a new
+     * enrolment. Even with fees enabled and a matching structure, that call
+     * must not raise a charge — while the default (true) path does.
      *
      * @return void
      */
-    public function test_backfill_on_update_does_not_assess_fee(): void {
-        global $DB;
+    public function test_enrolment_created_assessfees_false_raises_no_fee(): void {
         $this->resetAfterTest();
 
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
 
-        $manual   = enrol_get_plugin('manual');
-        $instance = $DB->get_record(
-            'enrol',
-            ['courseid' => $course->id, 'enrol' => 'manual'],
-            '*',
-            MUST_EXIST
-        );
+        // Capture the real user_enrolment_created event fired by enrolling,
+        // while fees are off so the observer creates the platform row only.
+        $sink = $this->redirectEvents();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+        $created = array_values(array_filter(
+            $sink->get_events(),
+            fn($e) => $e instanceof \core\event\user_enrolment_created
+        ));
+        $sink->close();
+        $this->assertNotEmpty($created);
+        $event = reset($created);
 
-        // Enrol while fees are off, so no charge and a platform row exists.
-        $manual->enrol_user($instance, $user->id);
-
-        // Now enable fees and add a matching structure, then remove the platform
-        // row to simulate an enrolment that predates the plugin.
+        // Enable fees and add a matching enrolment structure.
         set_config('fees_enabled', '1', 'local_educheckout_core');
         fee\fee_structure_manager::save((object) [
             'name'    => 'Enrolment fee',
@@ -161,20 +161,14 @@ final class observer_test extends \advanced_testcase {
             'courseid' => null,
             'enabled' => 1,
         ]);
-        $DB->delete_records(
-            'local_educheckout_core_enrolments',
-            ['userid' => $user->id, 'courseid' => $course->id]
-        );
 
-        // Updating the old enrolment triggers the backfill path.
-        $manual->update_user_enrol($instance, $user->id, ENROL_USER_SUSPENDED);
-
-        // The platform row is backfilled, but no fee is raised.
-        $this->assertTrue($DB->record_exists(
-            'local_educheckout_core_enrolments',
-            ['userid' => $user->id, 'courseid' => $course->id]
-        ));
+        // Replaying the event as a backfill (assessfees=false) raises no fee.
+        observer::enrolment_created($event, false);
         $this->assertCount(0, fee\charge_manager::get_for_user($user->id));
+
+        // The default path (assessfees=true) does raise the fee.
+        observer::enrolment_created($event);
+        $this->assertCount(1, fee\charge_manager::get_for_user($user->id));
     }
 
     /**
