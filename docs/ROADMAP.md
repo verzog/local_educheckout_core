@@ -421,9 +421,17 @@ certificate, and `messenger` subsystems already built.
     tick. Gated by the fees, guardian-portal, guardian-alerts, and messenger
     switches; full Privacy API coverage for the log table (both parties).
     Absences follow once attendance exists.
-  - **PR 5 (planned)** — **consent controls**: a learner can see and revoke who
-    follows them, and a guardian link can require the learner's consent before
-    it becomes active.
+  - **PR 5 (shipped)** — **learner control: view and revoke.** A learner-facing
+    **My guardians** page (`myguardians.php`) lists who may follow them and lets
+    them revoke any guardian behind a confirmation step;
+    `guardian_manager::revoke_for_learner()` scopes the removal to the learner's
+    own links. A profile-navigation node surfaces it to any followed learner
+    while the portal is enabled. Read/revoke only — no schema change.
+  - **PR 6 (planned)** — **consent-required links.** A `guardian_consent_required`
+    option makes a new link start pending until the learner approves it; the
+    guardian's access (portal + alerts) is withheld until then. Needs a consent
+    state on the links table, an approve/decline flow on the My guardians page,
+    and access-gating across the guardian-side lookups.
 
 ## Cross-cutting reminders
 

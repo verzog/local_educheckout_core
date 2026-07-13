@@ -507,4 +507,19 @@ function local_educheckout_core_myprofile_navigation(
             new moodle_url('/local/educheckout_core/guardian.php')
         ));
     }
+
+    // The My guardians node appears only when the portal is enabled and this
+    // user is followed by a guardian, so a learner can see and revoke them.
+    if (
+        \local_educheckout_core\guardian\guardian_manager::is_enabled()
+        && \local_educheckout_core\guardian\guardian_manager::get_guardians((int) $USER->id)
+    ) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_myguardians',
+            get_string('myguardians_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/myguardians.php')
+        ));
+    }
 }
