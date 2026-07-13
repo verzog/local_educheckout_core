@@ -177,6 +177,29 @@ final class clash_report_test extends \advanced_testcase {
     }
 
     /**
+     * A session whose course was later deleted is skipped, not fatal.
+     *
+     * @return void
+     */
+    public function test_deleted_course_ignored(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+
+        $ca = $this->getDataGenerator()->create_course();
+        $cb = $this->getDataGenerator()->create_course();
+        $this->learner_in([$ca->id, $cb->id]);
+
+        $this->book($this->rooma, $ca->id, 9, 2);
+        $this->book($this->roomb, $cb->id, 10, 1);
+
+        // Deleting one course leaves its stale session pointing at nothing; the
+        // report must ignore it rather than throw on the missing context.
+        delete_course($ca->id, false);
+
+        $this->assertEmpty(clash_report::find());
+    }
+
+    /**
      * Only gradable (learner-role) enrolments count; a teacher does not clash.
      *
      * @return void
