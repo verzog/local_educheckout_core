@@ -121,6 +121,7 @@ $string['attendance_no_learners'] = 'This session\'s course has no enrolled lear
 $string['attendance_no_sessions'] = 'There are no scheduled sessions to mark attendance for yet.';
 $string['attendance_remarks'] = 'Remarks';
 $string['attendance_saved'] = 'Attendance saved.';
+$string['attendance_saved_partial'] = 'Some learners were not saved: the register exceeded this server\'s form-field limit ({$a} skipped). Mark in smaller groups, or ask an administrator to raise the limit.';
 $string['attendance_status_absent'] = 'Absent';
 $string['attendance_status_excused'] = 'Excused';
 $string['attendance_status_late'] = 'Late';

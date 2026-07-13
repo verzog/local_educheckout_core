@@ -493,7 +493,9 @@ built.
   - **PR 1 (shipped)** — foundation. The `attendance` table + `attendance_manager`
     (`mark()` upserts one mark per learner per session, `get_for_session()` keyed
     by learner, `get_mark()`/`get()`/`delete()`, `statuses()`), a
-    `manageattendance` capability (manager + teachers), the `attendance_enabled`
+    `manageattendance` capability (manager-only; the marking surface is a
+    site-admin page, so a per-course teacher-facing surface is a later build),
+    the `attendance_enabled`
     kill-switch + settings page, and Privacy coverage (a mark is the learner's
     data — exported and erased by userid; the marker's authorship is anonymised).
   - **PR 2 (shipped)** — admin **mark-attendance** UI (`attendance.php`). With no

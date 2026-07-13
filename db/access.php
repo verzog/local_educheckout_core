@@ -132,14 +132,16 @@ $capabilities = [
         ],
     ],
 
-    // Attendance: mark and review per-session attendance.
+    // Attendance: mark and review per-session attendance. This is a
+    // system-level admin surface (Site administration → EduCheckout), listing
+    // sessions across every course, so it is manager-only — matching the
+    // timetabling admin pages. A per-course, teacher-facing marking surface
+    // would need a course-context capability and is a separate future build.
     'local/educheckout_core:manageattendance' => [
         'captype'       => 'write',
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
-            'manager'        => CAP_ALLOW,
-            'editingteacher' => CAP_ALLOW,
-            'teacher'        => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
         ],
     ],
 

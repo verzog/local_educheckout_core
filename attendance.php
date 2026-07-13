@@ -131,10 +131,28 @@ if ($mform->is_cancelled()) {
 } else if ($data = $mform->get_data()) {
     // Iterate the server-side roster, not the submitted keys, so a tampered
     // status for someone not on this session's roster is never recorded.
+    $skipped = 0;
     foreach ($learners as $userid => $user) {
-        $status = $data->{"status_{$userid}"} ?? attendance_manager::STATUS_PRESENT;
-        $remarks = $data->{"remarks_{$userid}"} ?? '';
-        attendance_manager::mark($sessionid, (int) $userid, (string) $status, (string) $remarks);
+        $statuskey = "status_{$userid}";
+        // A status select always submits a value, so a missing key means the
+        // POST was truncated (e.g. a large register hitting max_input_vars).
+        // Skip that learner rather than fabricate a "present" mark for a
+        // control that never reached the server, leaving any existing mark.
+        if (!isset($data->$statuskey)) {
+            $skipped++;
+            continue;
+        }
+        $remarks = isset($data->{"remarks_{$userid}"}) ? (string) $data->{"remarks_{$userid}"} : '';
+        attendance_manager::mark($sessionid, (int) $userid, (string) $data->$statuskey, $remarks);
+    }
+
+    if ($skipped > 0) {
+        redirect(
+            $pageurl,
+            get_string('attendance_saved_partial', $component, $skipped),
+            null,
+            notification::NOTIFY_WARNING
+        );
     }
     redirect($pageurl, get_string('attendance_saved', $component), null, notification::NOTIFY_SUCCESS);
 }
