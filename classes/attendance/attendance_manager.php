@@ -204,6 +204,29 @@ class attendance_manager {
     }
 
     /**
+     * Returns a learner's attendance marks with their session details.
+     *
+     * Each row carries the mark (status, remarks) joined to its session (title,
+     * window, type), most recent session first — the shape the learner and
+     * guardian attendance views render.
+     *
+     * @param  int   $userid The learner whose attendance to read.
+     * @return array         Rows keyed by mark id, latest session first.
+     */
+    public static function get_for_learner(int $userid): array {
+        global $DB;
+
+        $sql = "SELECT a.id, a.sessionid, a.status, a.remarks, a.timemodified,
+                       s.title, s.starttime, s.endtime, s.courseid, s.sessiontype
+                  FROM {" . self::TABLE . "} a
+                  JOIN {" . schedule_manager::TABLE . "} s ON s.id = a.sessionid
+                 WHERE a.userid = :userid
+              ORDER BY s.starttime DESC, s.id DESC";
+
+        return $DB->get_records_sql($sql, ['userid' => $userid]);
+    }
+
+    /**
      * Returns the learners who can be marked for a course, keyed by user id.
      *
      * These are the actively-enrolled users holding a gradebook (learner) role —

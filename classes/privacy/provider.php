@@ -326,6 +326,20 @@ class provider implements
             'privacy:metadata:educheckout_core_attendance'
         );
 
+        // An absence alert records that a guardian was notified about a
+        // learner's absence — personal data for both the guardian named in it
+        // and the learner it is about.
+        $collection->add_database_table(
+            'local_educheckout_core_absencealerts',
+            [
+                'guardianid'   => 'privacy:metadata:educheckout_core_absencealerts:guardianid',
+                'learnerid'    => 'privacy:metadata:educheckout_core_absencealerts:learnerid',
+                'attendanceid' => 'privacy:metadata:educheckout_core_absencealerts:attendanceid',
+                'timecreated'  => 'privacy:metadata:educheckout_core_absencealerts:timecreated',
+            ],
+            'privacy:metadata:educheckout_core_absencealerts'
+        );
+
         return $collection;
     }
 
@@ -369,7 +383,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_resources} res WHERE res.usermodified = :userid20)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_sessions} ses WHERE ses.usermodified = :userid21)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} att WHERE att.userid = :userid22)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} attm WHERE attm.usermodified = :userid23))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} attm WHERE attm.usermodified = :userid23)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} aba WHERE aba.guardianid = :userid24)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} abl WHERE abl.learnerid = :userid25))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -396,6 +412,8 @@ class provider implements
             'userid21'     => $userid,
             'userid22'     => $userid,
             'userid23'     => $userid,
+            'userid24'     => $userid,
+            'userid25'     => $userid,
         ]);
 
         return $contextlist;
@@ -499,6 +517,13 @@ class provider implements
 
         $sql = "SELECT usermodified FROM {local_educheckout_core_attendance} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
+
+        // An absence alert names the guardian notified and the absent learner.
+        $sql = "SELECT guardianid FROM {local_educheckout_core_absencealerts}";
+        $userlist->add_from_sql('guardianid', $sql, []);
+
+        $sql = "SELECT learnerid FROM {local_educheckout_core_absencealerts}";
+        $userlist->add_from_sql('learnerid', $sql, []);
     }
 
     // Data export.
@@ -841,6 +866,23 @@ class provider implements
                     (object) ['records' => $markaudit]
                 );
             }
+
+            // Export the absence alerts this user is a party to — either the
+            // guardian who was notified or the learner the alert was about. Both
+            // are principals of the alert, so each sees the full row.
+            $absencealerts = $DB->get_records_sql(
+                'SELECT a.*
+                   FROM {local_educheckout_core_absencealerts} a
+                  WHERE a.guardianid = :guardianid
+                     OR a.learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
+            );
+            if ($absencealerts) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Attendance absence alerts'],
+                    (object) ['records' => array_values($absencealerts)]
+                );
+            }
         }
     }
 
@@ -875,8 +917,9 @@ class provider implements
         );
 
         $DB->delete_records('local_educheckout_core_users');
-        // Attendance marks are per-learner data with no dependants, so every
-        // row goes; nothing references them.
+        // Absence alerts reference attendance marks, so they go before the
+        // marks. Both are per-learner data with no further dependants.
+        $DB->delete_records('local_educheckout_core_absencealerts');
         $DB->delete_records('local_educheckout_core_attendance');
         // Invoice, allocation, adjustment, and webhook-event rows reference
         // payments or charges, so they go before those tables.
@@ -985,6 +1028,15 @@ class provider implements
             );
 
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
+            // Absence alerts naming this user as either party — the notified
+            // guardian or the absent learner — go before the attendance marks
+            // they reference (an alert about this learner points at a mark of
+            // theirs, deleted next).
+            $DB->delete_records_select(
+                'local_educheckout_core_absencealerts',
+                'guardianid = :guardianid OR learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
+            );
             // This learner's own attendance marks go; this user's authorship of
             // another learner's marks is anonymised below, not deleted.
             $DB->delete_records('local_educheckout_core_attendance', ['userid' => $userid]);
@@ -1152,6 +1204,16 @@ class provider implements
         );
 
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
+        // Absence alerts naming any of these users as a party go before the
+        // attendance marks they reference. Distinct parameter sets so the two IN
+        // clauses do not collide.
+        [$abgsql, $abgparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'abgpn');
+        [$ablsql, $ablparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'ablpn');
+        $DB->delete_records_select(
+            'local_educheckout_core_absencealerts',
+            "guardianid $abgsql OR learnerid $ablsql",
+            array_merge($abgparams, $ablparams)
+        );
         // These learners' own attendance marks go; their authorship of another
         // learner's marks is anonymised below, not deleted.
         $DB->delete_records_select('local_educheckout_core_attendance', "userid $insql", $inparams);

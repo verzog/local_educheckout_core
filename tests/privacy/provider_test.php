@@ -80,6 +80,7 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_resources',
                 'local_educheckout_core_sessions',
                 'local_educheckout_core_attendance',
+                'local_educheckout_core_absencealerts',
             ],
             $tables
         );

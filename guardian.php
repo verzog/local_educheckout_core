@@ -42,6 +42,7 @@ use local_educheckout_core\fee\charge_manager;
 use local_educheckout_core\invoice\manager as invoice_manager;
 use local_educheckout_core\admission\application_manager;
 use local_educheckout_core\certificate\manager as certificate_manager;
+use local_educheckout_core\attendance\attendance_manager;
 
 require_login();
 
@@ -233,6 +234,16 @@ if ($certificates) {
     echo html_writer::table($table);
 } else {
     echo html_writer::tag('p', get_string('guardian_certificates_none', $component));
+}
+
+// Attendance: a link to the learner's full attendance record, shown only while
+// attendance is enabled. The record itself lives on the shared view page.
+if (attendance_manager::is_enabled()) {
+    echo $OUTPUT->heading(get_string('guardian_section_attendance', $component), 4);
+    echo html_writer::tag('p', html_writer::link(
+        new moodle_url('/local/educheckout_core/myattendance.php', ['learnerid' => $learnerid]),
+        get_string('myattendance_view', $component)
+    ));
 }
 
 echo $OUTPUT->footer();

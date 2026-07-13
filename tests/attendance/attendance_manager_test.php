@@ -240,6 +240,24 @@ final class attendance_manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_for_learner() returns the learner's marks joined to session details.
+     *
+     * @return void
+     */
+    public function test_get_for_learner(): void {
+        $user = $this->getDataGenerator()->create_user();
+        attendance_manager::mark($this->sessionid, (int) $user->id, attendance_manager::STATUS_ABSENT, 'Sick');
+
+        $rows = attendance_manager::get_for_learner((int) $user->id);
+        $this->assertCount(1, $rows);
+        $row = reset($rows);
+        $this->assertSame(attendance_manager::STATUS_ABSENT, $row->status);
+        $this->assertSame('Sick', $row->remarks);
+        $this->assertSame('Lesson', $row->title);
+        $this->assertSame(self::BASE, (int) $row->starttime);
+    }
+
+    /**
      * statuses() lists exactly the four supported values.
      *
      * @return void

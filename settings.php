@@ -595,6 +595,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // Absence-alert opt-in (CLAUDE.md §8). Separate from the attendance switch
+    // and the guardian-arrears switch, so enabling one notice never silently
+    // opts a site into another. Also needs the guardian portal enabled.
+    $settingsattendance->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/attendance_alerts_enabled',
+            new lang_string('setting_attendance_alerts_enabled', 'local_educheckout_core'),
+            new lang_string('setting_attendance_alerts_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsattendance);
 
     // Licensing settings page — term length, the expiry kill-switch, and the
