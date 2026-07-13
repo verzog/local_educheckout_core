@@ -262,6 +262,61 @@ class attendance_manager {
     }
 
     /**
+     * Summarises a course's attendance, one row per learner.
+     *
+     * For each learner on the course roster, tallies their marks across the
+     * course's sessions by status and derives an attendance rate — present and
+     * late both count as physically attended, over the marks actually recorded.
+     * The rate is null while the learner has no marks yet.
+     *
+     * @param  int   $courseid The course to summarise.
+     * @return array           Summary rows keyed by user id.
+     */
+    public static function course_summary(int $courseid): array {
+        global $DB;
+
+        $learners = self::get_course_learners($courseid);
+        if (!$learners) {
+            return [];
+        }
+
+        // Tally marks by learner and status across the course's sessions.
+        $sql = "SELECT a.userid, a.status, COUNT(*) AS tally
+                  FROM {" . self::TABLE . "} a
+                  JOIN {" . schedule_manager::TABLE . "} s ON s.id = a.sessionid
+                 WHERE s.courseid = :courseid
+              GROUP BY a.userid, a.status";
+        $tallies = [];
+        $rs = $DB->get_recordset_sql($sql, ['courseid' => $courseid]);
+        foreach ($rs as $row) {
+            $tallies[(int) $row->userid][$row->status] = (int) $row->tally;
+        }
+        $rs->close();
+
+        $summary = [];
+        foreach ($learners as $userid => $user) {
+            $counts = $tallies[$userid] ?? [];
+            $present = $counts[self::STATUS_PRESENT] ?? 0;
+            $absent = $counts[self::STATUS_ABSENT] ?? 0;
+            $late = $counts[self::STATUS_LATE] ?? 0;
+            $excused = $counts[self::STATUS_EXCUSED] ?? 0;
+            $marked = $present + $absent + $late + $excused;
+
+            $summary[$userid] = (object) [
+                'user'    => $user,
+                'present' => $present,
+                'absent'  => $absent,
+                'late'    => $late,
+                'excused' => $excused,
+                'marked'  => $marked,
+                'rate'    => $marked > 0 ? (int) round((($present + $late) / $marked) * 100) : null,
+            ];
+        }
+
+        return $summary;
+    }
+
+    /**
      * Deletes a mark and any guardian absence alert about it.
      *
      * @param  int  $id The mark id.

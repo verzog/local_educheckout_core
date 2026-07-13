@@ -191,6 +191,17 @@ $ADMIN->add(
     )
 );
 
+// Attendance report — per-learner attendance summary for a course.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_attendance_report',
+        new lang_string('attendance_report', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/attendance_report.php'),
+        'local/educheckout_core:manageattendance'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

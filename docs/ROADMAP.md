@@ -515,8 +515,12 @@ built.
     consent-granted guardian a ward's (linked from the alert e-mail, the guardian
     portal, and a profile node). Gated by attendance, the guardian portal, and a
     dedicated absence-alert opt-in, plus the communication kill-switch per send.
-  - **PR 4 (planned)** — **registers / summary report** (per-course and
-    per-learner attendance %, exportable).
+  - **PR 4 (shipped)** — **register / summary report.** The admin
+    **Attendance report** page (`attendance_report.php`) picks a course and
+    shows `attendance_manager::course_summary()` — one row per roster learner
+    with present/absent/late/excused tallies and an attendance rate (present and
+    late over recorded marks), downloadable as CSV via `\core\dataformat`.
+    Kill-switch–gated, manager-only. This completes the attendance lane.
 
 ## Cross-cutting reminders
 
