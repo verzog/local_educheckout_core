@@ -472,6 +472,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // Guardian alerts (CLAUDE.md §8 kill-switch). Off by default: with it on, a
+    // linked learner's guardians are emailed when that learner's course
+    // application status changes. Requires the guardian portal and messaging.
+    $settingsguardians->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/guardian_alerts_enabled',
+            new lang_string('setting_guardian_alerts_enabled', 'local_educheckout_core'),
+            new lang_string('setting_guardian_alerts_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsguardians);
 
     // Licensing settings page — term length, the expiry kill-switch, and the

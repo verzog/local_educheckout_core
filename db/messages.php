@@ -84,4 +84,17 @@ $messageproviders = [
         ],
     ],
 
+    // The guardian_alert provider notifies a learner's linked guardians about
+    // that learner — currently a course application status change (see
+    // application_manager::notify_guardians_of_status). No capability is set, so
+    // it reaches any user linked as a guardian; each controls their own delivery
+    // preference. Gated upstream by the guardian portal and guardian-alert
+    // switches, so it never fires unless an admin has opted in.
+    'guardian_alert' => [
+        'defaults' => [
+            'popup' => MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+
 ];

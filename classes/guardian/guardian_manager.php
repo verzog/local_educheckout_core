@@ -170,6 +170,29 @@ class guardian_manager {
     }
 
     /**
+     * Returns the guardian user records that follow a learner, ordered by name.
+     *
+     * Selects full user records (u.*) so each can be passed straight to
+     * fullname() and to message_send() — which needs fields like auth,
+     * suspended, deleted, and emailstop — without triggering a re-hydration
+     * warning. Used to fan out guardian alerts about a learner.
+     *
+     * @param  int   $learnerid The learner user id.
+     * @return array            Guardian user records keyed by id.
+     */
+    public static function get_guardian_users(int $learnerid): array {
+        global $DB;
+
+        $sql = "SELECT u.*
+                  FROM {local_educheckout_core_guardians} g
+                  JOIN {user} u ON u.id = g.guardianid
+                 WHERE g.learnerid = :learnerid
+              ORDER BY u.lastname, u.firstname";
+
+        return $DB->get_records_sql($sql, ['learnerid' => $learnerid]);
+    }
+
+    /**
      * Whether a guardian is linked to a learner.
      *
      * @param  int  $guardianid The guardian user id.

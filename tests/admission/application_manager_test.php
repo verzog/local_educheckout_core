@@ -167,6 +167,61 @@ final class application_manager_test extends \advanced_testcase {
     }
 
     /**
+     * A review decision alerts the applicant's linked guardians when enabled.
+     *
+     * @return void
+     */
+    public function test_review_transition_alerts_guardians(): void {
+        set_config('guardians_enabled', 1, 'local_educheckout_core');
+        set_config('guardian_alerts_enabled', 1, 'local_educheckout_core');
+
+        $guardian = $this->getDataGenerator()->create_user();
+        \local_educheckout_core\guardian\guardian_manager::link(
+            (int) $guardian->id,
+            (int) $this->learner->id
+        );
+
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $sink = $this->redirectMessages();
+        application_manager::review_transition($id, application_manager::STATUS_ACCEPTED);
+
+        $alerts = array_filter(
+            $sink->get_messages(),
+            static fn($m) => $m->eventtype === 'guardian_alert'
+        );
+        $this->assertCount(1, $alerts);
+        $this->assertEquals($guardian->id, (int) reset($alerts)->useridto);
+    }
+
+    /**
+     * With the guardian-alerts switch off, a review decision alerts no guardian.
+     *
+     * @return void
+     */
+    public function test_review_transition_respects_guardian_alert_switch(): void {
+        set_config('guardians_enabled', 1, 'local_educheckout_core');
+        // The guardian_alerts_enabled switch is deliberately left off here.
+
+        $guardian = $this->getDataGenerator()->create_user();
+        \local_educheckout_core\guardian\guardian_manager::link(
+            (int) $guardian->id,
+            (int) $this->learner->id
+        );
+
+        $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
+
+        $sink = $this->redirectMessages();
+        application_manager::review_transition($id, application_manager::STATUS_ACCEPTED);
+
+        $alerts = array_filter(
+            $sink->get_messages(),
+            static fn($m) => $m->eventtype === 'guardian_alert'
+        );
+        $this->assertEmpty($alerts);
+    }
+
+    /**
      * set_status() updates the status and stamps the acting user.
      *
      * @return void

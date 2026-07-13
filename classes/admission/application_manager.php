@@ -482,11 +482,12 @@ class application_manager {
     }
 
     /**
-     * Notifies the applicant that their application status changed.
+     * Notifies the applicant, and any linked guardians, of a status change.
      *
-     * Gated by the admissions notification setting (and, within the messenger,
-     * the communication kill-switch). Never throws: a mail failure must not
-     * break a reviewer's decision.
+     * The applicant is gated by the admissions notification setting; the
+     * guardians by their own switches (see notify_guardians_of_status). Both go
+     * through the messenger's communication kill-switch. Never throws: a mail
+     * failure must not break a reviewer's decision.
      *
      * @param  \stdClass $application The application, at its new status.
      * @return void
@@ -494,16 +495,7 @@ class application_manager {
     private static function notify_status_change(\stdClass $application): void {
         global $DB;
 
-        if ((string) get_config('local_educheckout_core', 'admissions_notify_applicant') === '0') {
-            return;
-        }
-
         try {
-            $user = \core_user::get_user($application->userid);
-            if (!$user) {
-                return;
-            }
-
             $course = $DB->get_record(
                 'course',
                 ['id' => $application->courseid],
@@ -519,23 +511,92 @@ class application_manager {
                 ? get_string($statuskey, 'local_educheckout_core')
                 : $application->status;
 
-            $subject = get_string('application_notify_subject', 'local_educheckout_core', $coursename);
-            $body = get_string('application_notify_body', 'local_educheckout_core', (object) [
-                'course' => $coursename,
-                'status' => $statuslabel,
-                'url'    => (new \moodle_url('/local/educheckout_core/myapplications.php'))->out(false),
-            ]);
+            // The applicant, unless applicant notifications are switched off.
+            if ((string) get_config('local_educheckout_core', 'admissions_notify_applicant') !== '0') {
+                $user = \core_user::get_user($application->userid);
+                if ($user) {
+                    $subject = get_string('application_notify_subject', 'local_educheckout_core', $coursename);
+                    $body = get_string('application_notify_body', 'local_educheckout_core', (object) [
+                        'course' => $coursename,
+                        'status' => $statuslabel,
+                        'url'    => (new \moodle_url('/local/educheckout_core/myapplications.php'))->out(false),
+                    ]);
 
-            \local_educheckout_core\messenger::notify_user(
-                $user,
-                'application_status',
-                $subject,
-                $body
-            );
+                    \local_educheckout_core\messenger::notify_user(
+                        $user,
+                        'application_status',
+                        $subject,
+                        $body
+                    );
+                }
+            }
+
+            // The applicant's linked guardians, when guardian alerts are on.
+            self::notify_guardians_of_status($application, $coursename, $statuslabel);
         } catch (\Throwable $e) {
             debugging(
                 'local_educheckout_core: application status notification failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
+            );
+        }
+    }
+
+    /**
+     * Alerts a learner's linked guardians that their application status changed.
+     *
+     * Independent of the applicant notification: gated by the guardian portal
+     * switch and the guardian-alerts switch (and, within the messenger, the
+     * communication kill-switch). Each linked guardian is messaged with the
+     * learner's name, the course, and the new status, linking to the portal.
+     *
+     * @param  \stdClass $application The application, at its new status.
+     * @param  string    $coursename  The resolved course name.
+     * @param  string    $statuslabel The localised status label.
+     * @return void
+     */
+    private static function notify_guardians_of_status(
+        \stdClass $application,
+        string $coursename,
+        string $statuslabel
+    ): void {
+        if (!\local_educheckout_core\guardian\guardian_manager::is_enabled()) {
+            return;
+        }
+        if ((string) get_config('local_educheckout_core', 'guardian_alerts_enabled') !== '1') {
+            return;
+        }
+
+        $guardians = \local_educheckout_core\guardian\guardian_manager::get_guardian_users(
+            (int) $application->userid
+        );
+        if (!$guardians) {
+            return;
+        }
+
+        $learner = \core_user::get_user((int) $application->userid);
+        $wardname = $learner
+            ? fullname($learner)
+            : get_string('guardian_user_deleted', 'local_educheckout_core');
+
+        $subject = get_string('guardian_notify_application_subject', 'local_educheckout_core', $wardname);
+        $body = get_string('guardian_notify_application_body', 'local_educheckout_core', (object) [
+            'ward'   => $wardname,
+            'course' => $coursename,
+            'status' => $statuslabel,
+            // Deep-link to the affected ward so a multi-ward guardian lands on
+            // the right learner rather than the portal's default first ward.
+            'url'    => (new \moodle_url(
+                '/local/educheckout_core/guardian.php',
+                ['learnerid' => (int) $application->userid]
+            ))->out(false),
+        ]);
+
+        foreach ($guardians as $guardian) {
+            \local_educheckout_core\messenger::notify_user(
+                $guardian,
+                'guardian_alert',
+                $subject,
+                $body
             );
         }
     }

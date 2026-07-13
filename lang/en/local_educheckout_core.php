@@ -278,6 +278,13 @@ $string['guardian_learner'] = 'Learner';
 $string['guardian_link'] = 'Link guardian';
 $string['guardian_link_not_found'] = 'That guardian link could not be found.';
 $string['guardian_linked'] = 'Guardian linked.';
+$string['guardian_notify_application_body'] = 'The course application for {$a->ward} has been updated.
+
+Course: {$a->course}
+Status: {$a->status}
+
+View this in the guardian portal: {$a->url}';
+$string['guardian_notify_application_subject'] = 'Application update for {$a}';
 $string['guardian_portal'] = 'Guardian portal';
 $string['guardian_portal_none'] = 'You are not linked to any learners yet. Contact your administrator to be linked.';
 $string['guardian_portal_unavailable'] = 'The guardian portal is not available.';
@@ -348,6 +355,7 @@ $string['licence_tier_label_help'] = 'The billing tier this site has paid for. R
 $string['licence_tier_updated'] = 'The licensed tier has been updated.';
 $string['managetemplates'] = 'Certificate templates';
 $string['messageprovider:application_status'] = 'Course application updates';
+$string['messageprovider:guardian_alert'] = 'Alerts about a linked learner';
 $string['messageprovider:licence_expiry'] = 'EduCheckout Platform licence expiry warnings';
 $string['messageprovider:tier_overage'] = 'EduCheckout Platform tier overage alerts';
 $string['myapplications_heading'] = 'My applications';
@@ -553,6 +561,8 @@ $string['setting_fees_enabled'] = 'Enable fees';
 $string['setting_fees_enabled_desc'] = 'Master switch for the fees subsystem. When ticked, charges may be auto-assessed and a fee checkout can run. Untick to halt automatic fee assessment immediately without a code change; administrators can still manage existing charges either way. Off by default.';
 $string['setting_gst_rate'] = 'GST rate (%)';
 $string['setting_gst_rate_desc'] = 'Australian GST rate applied to all transactions. Default: 10.';
+$string['setting_guardian_alerts_enabled'] = 'Enable guardian alerts';
+$string['setting_guardian_alerts_enabled_desc'] = 'When ticked, a linked learner\'s guardians are emailed when that learner\'s course application status changes. Requires the guardian portal and messaging to be enabled.';
 $string['setting_guardians_enabled'] = 'Enable guardian portal';
 $string['setting_guardians_enabled_desc'] = 'When ticked, linked guardians can access the guardian portal to follow their learners. Off by default; an administrator can manage the guardian links either way.';
 $string['setting_invoice_business_abn'] = 'Business ABN';

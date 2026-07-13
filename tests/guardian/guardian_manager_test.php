@@ -131,6 +131,26 @@ final class guardian_manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_guardian_users() returns the linked guardians' user records, name-ordered.
+     *
+     * @return void
+     */
+    public function test_get_guardian_users(): void {
+        $zeb = $this->getDataGenerator()->create_user(['firstname' => 'Zeb', 'lastname' => 'Ash']);
+        $amy = $this->getDataGenerator()->create_user(['firstname' => 'Amy', 'lastname' => 'Bee']);
+        guardian_manager::link((int) $zeb->id, (int) $this->learner->id);
+        guardian_manager::link((int) $amy->id, (int) $this->learner->id);
+
+        $guardians = guardian_manager::get_guardian_users((int) $this->learner->id);
+
+        // Keyed by user id, ordered by lastname then firstname (Ash before Bee).
+        // array_keys() yields ints, so compare against int-cast ids.
+        $this->assertSame([(int) $zeb->id, (int) $amy->id], array_keys($guardians));
+        $this->assertSame('Zeb Ash', fullname($guardians[$zeb->id]));
+        $this->assertEmpty(guardian_manager::get_guardian_users((int) $this->guardian->id));
+    }
+
+    /**
      * unlink() removes the link.
      *
      * @return void
