@@ -27,9 +27,11 @@ use local_educheckout_core\timetabling\schedule_manager;
  *
  * One mark exists per learner per session (a repeated mark updates the existing
  * row rather than adding a second), so the store always reflects the latest
- * decision. Gated by the attendance kill-switch. Deciding who is eligible to be
- * marked for a session is the caller's job; this manager only requires that the
- * session exists and the status is a known value.
+ * decision. A per-learner/session lock serialises the check-and-write, so two
+ * concurrent register submissions cannot both insert the first mark. Gated by
+ * the attendance kill-switch. Deciding who is eligible to be marked for a
+ * session is the caller's job; this manager only requires that the session
+ * exists and the status is a known value.
  *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
@@ -38,6 +40,12 @@ use local_educheckout_core\timetabling\schedule_manager;
 class attendance_manager {
     /** The attendance table. */
     const TABLE = 'local_educheckout_core_attendance';
+
+    /** Lock factory type for serialising marks of one learner/session. */
+    const LOCK_TYPE = 'local_educheckout_core_attendance';
+
+    /** Seconds to wait for a mark lock before giving up. */
+    const LOCK_TIMEOUT = 10;
 
     /** The learner attended. */
     const STATUS_PRESENT = 'present';
@@ -84,6 +92,10 @@ class attendance_manager {
     public static function mark(int $sessionid, int $userid, string $status, ?string $remarks = null): int {
         global $DB, $USER;
 
+        // No writes while the subsystem is switched off (CLAUDE.md §8).
+        if (!self::is_enabled()) {
+            return 0;
+        }
         // A mark needs a real session, a learner, and a known status.
         if ($sessionid <= 0 || $userid <= 0 || !in_array($status, self::statuses(), true)) {
             return 0;
@@ -92,36 +104,49 @@ class attendance_manager {
             return 0;
         }
 
-        $now = time();
-        $remark = ($remarks !== null && trim($remarks) !== '') ? trim($remarks) : null;
-
-        $existing = $DB->get_record(
-            self::TABLE,
-            ['sessionid' => $sessionid, 'userid' => $userid],
-            '*',
-            IGNORE_MISSING
-        );
-        if ($existing) {
-            $existing->status = $status;
-            $existing->remarks = $remark;
-            $existing->timemodified = $now;
-            $existing->usermodified = (int) $USER->id;
-            $DB->update_record(self::TABLE, $existing);
-
-            return (int) $existing->id;
+        // Serialise this learner/session so two concurrent register submissions
+        // cannot both pass the existence check and then both insert — which the
+        // unique (sessionid, userid) index would turn into a database error
+        // rather than an update.
+        $lock = self::acquire_mark_lock($sessionid, $userid);
+        if (!$lock) {
+            return 0;
         }
 
-        $record = (object) [
-            'sessionid'    => $sessionid,
-            'userid'       => $userid,
-            'status'       => $status,
-            'remarks'      => $remark,
-            'timecreated'  => $now,
-            'timemodified' => $now,
-            'usermodified' => (int) $USER->id,
-        ];
+        try {
+            $now = time();
+            $remark = ($remarks !== null && trim($remarks) !== '') ? trim($remarks) : null;
 
-        return (int) $DB->insert_record(self::TABLE, $record);
+            $existing = $DB->get_record(
+                self::TABLE,
+                ['sessionid' => $sessionid, 'userid' => $userid],
+                '*',
+                IGNORE_MISSING
+            );
+            if ($existing) {
+                $existing->status = $status;
+                $existing->remarks = $remark;
+                $existing->timemodified = $now;
+                $existing->usermodified = (int) $USER->id;
+                $DB->update_record(self::TABLE, $existing);
+
+                return (int) $existing->id;
+            }
+
+            $record = (object) [
+                'sessionid'    => $sessionid,
+                'userid'       => $userid,
+                'status'       => $status,
+                'remarks'      => $remark,
+                'timecreated'  => $now,
+                'timemodified' => $now,
+                'usermodified' => (int) $USER->id,
+            ];
+
+            return (int) $DB->insert_record(self::TABLE, $record);
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -188,5 +213,33 @@ class attendance_manager {
         global $DB;
 
         return $DB->delete_records(self::TABLE, ['id' => $id]);
+    }
+
+    /**
+     * Removes every attendance mark for a session.
+     *
+     * Called when a session is deleted so its per-learner marks do not linger
+     * as orphaned personal data (there is no database-level cascade).
+     *
+     * @param  int  $sessionid The session whose marks to remove.
+     * @return bool            True if the delete ran.
+     */
+    public static function delete_for_session(int $sessionid): bool {
+        global $DB;
+
+        return $DB->delete_records(self::TABLE, ['sessionid' => $sessionid]);
+    }
+
+    /**
+     * Takes the lock that serialises marks of one learner/session.
+     *
+     * @param  int $sessionid The session id.
+     * @param  int $userid    The learner id.
+     * @return \core\lock\lock|false The held lock, or false if it could not be taken.
+     */
+    private static function acquire_mark_lock(int $sessionid, int $userid) {
+        $factory = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE);
+
+        return $factory->get_lock('mark_' . $sessionid . '_' . $userid, self::LOCK_TIMEOUT);
     }
 }

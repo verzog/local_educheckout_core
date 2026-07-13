@@ -47,6 +47,7 @@ final class attendance_manager_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
+        set_config('attendance_enabled', 1, 'local_educheckout_core');
 
         $room = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
         $this->sessionid = schedule_manager::book((object) [
@@ -154,6 +155,37 @@ final class attendance_manager_test extends \advanced_testcase {
 
         $this->assertTrue(attendance_manager::delete($id));
         $this->assertNull(attendance_manager::get($id));
+        $this->assertEmpty(attendance_manager::get_for_session($this->sessionid));
+    }
+
+    /**
+     * With the kill-switch off, a mark is refused and nothing is written.
+     *
+     * @return void
+     */
+    public function test_mark_blocked_when_disabled(): void {
+        set_config('attendance_enabled', 0, 'local_educheckout_core');
+        $user = $this->getDataGenerator()->create_user();
+
+        $this->assertSame(
+            0,
+            attendance_manager::mark($this->sessionid, (int) $user->id, attendance_manager::STATUS_PRESENT)
+        );
+        $this->assertEmpty(attendance_manager::get_for_session($this->sessionid));
+    }
+
+    /**
+     * Deleting a session removes the attendance marks recorded against it.
+     *
+     * @return void
+     */
+    public function test_deleting_session_removes_marks(): void {
+        $user = $this->getDataGenerator()->create_user();
+        attendance_manager::mark($this->sessionid, (int) $user->id, attendance_manager::STATUS_PRESENT);
+        $this->assertCount(1, attendance_manager::get_for_session($this->sessionid));
+
+        schedule_manager::delete($this->sessionid);
+
         $this->assertEmpty(attendance_manager::get_for_session($this->sessionid));
     }
 
