@@ -43,6 +43,24 @@ class schedule_manager {
     /** Seconds to wait for a resource lock before giving up. */
     const LOCK_TIMEOUT = 10;
 
+    /** A regular teaching session. */
+    const TYPE_CLASS = 'class';
+
+    /** An examination. */
+    const TYPE_EXAM = 'exam';
+
+    /** Anything that is neither a class nor an exam. */
+    const TYPE_OTHER = 'other';
+
+    /**
+     * Returns the valid session kinds.
+     *
+     * @return string[] The session type machine names.
+     */
+    public static function types(): array {
+        return [self::TYPE_CLASS, self::TYPE_EXAM, self::TYPE_OTHER];
+    }
+
     /**
      * Whether the timetabling subsystem is enabled.
      *
@@ -149,10 +167,22 @@ class schedule_manager {
             }
 
             $now = time();
+            // A supplied, valid type wins; otherwise preserve an existing
+            // session's stored type (a partial update must not declassify an
+            // exam), and default a new session to class.
+            if (isset($data->sessiontype) && in_array($data->sessiontype, self::types(), true)) {
+                $type = $data->sessiontype;
+            } else if ($existingid > 0) {
+                $type = (string) ($DB->get_field(self::TABLE, 'sessiontype', ['id' => $existingid])
+                    ?: self::TYPE_CLASS);
+            } else {
+                $type = self::TYPE_CLASS;
+            }
             $record = (object) [
                 'resourceid'   => $resourceid,
                 'courseid'     => !empty($data->courseid) ? (int) $data->courseid : null,
                 'title'        => trim((string) ($data->title ?? '')),
+                'sessiontype'  => $type,
                 'starttime'    => $start,
                 'endtime'      => $end,
                 'notes'        => (isset($data->notes) && trim((string) $data->notes) !== '')

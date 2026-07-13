@@ -607,5 +607,29 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071222, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071224) {
+        // Distinguish exams from classes on a session. A default of 'class'
+        // classifies every existing session, so the exam clash report can filter
+        // to exams without a data backfill.
+        $sessions = new xmldb_table('local_educheckout_core_sessions');
+        $field = new xmldb_field(
+            'sessiontype',
+            XMLDB_TYPE_CHAR,
+            '16',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            'class',
+            'title'
+        );
+
+        if (!$dbman->field_exists($sessions, $field)) {
+            $dbman->add_field($sessions, $field);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071224, 'local', 'educheckout_core');
+    }
+
     return true;
 }

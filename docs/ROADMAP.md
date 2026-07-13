@@ -469,8 +469,13 @@ without double-booking, and timetable views/exports.
     lists their upcoming sessions with a profile-navigation node, and `ical.php`
     serves the same as a downloadable RFC 5545 `.ics` (escaped, folded, UTC) via
     a small `ical` renderer. Read-only, kill-switch–gated, guest-blocked.
-  - **PR 4 (planned)** — **exam scheduling + clash reports**: exam sessions and a
-    clash report surfacing learners or resources double-booked across the term.
+  - **PR 4 (shipped)** — **exam scheduling + clash report.** A `sessiontype`
+    (class / exam / other) distinguishes exams on a session; `clash_report`
+    surfaces the clashes conflict-free booking cannot prevent — a learner
+    enrolled in two courses whose sessions overlap on different resources. The
+    admin **Clash report** page (`clashes.php`) lists them, filterable to exams.
+    The pairwise scan is bounded (sorted-by-start early break, capped batch,
+    per-course enrolment cache). This completes the timetabling lane.
 
 ## Cross-cutting reminders
 

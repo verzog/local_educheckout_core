@@ -77,6 +77,13 @@ class session_form extends \moodleform {
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', null, 'required', null, 'client');
 
+        $types = [];
+        foreach (schedule_manager::types() as $type) {
+            $types[$type] = get_string('session_type_' . $type, $component);
+        }
+        $mform->addElement('select', 'sessiontype', get_string('session_type', $component), $types);
+        $mform->setDefault('sessiontype', schedule_manager::TYPE_CLASS);
+
         $mform->addElement(
             'course',
             'courseid',

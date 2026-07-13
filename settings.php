@@ -169,6 +169,17 @@ $ADMIN->add(
     )
 );
 
+// Clash report — learners double-booked across overlapping sessions.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_clashes',
+        new lang_string('clashes', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/clashes.php'),
+        'local/educheckout_core:managetimetabling'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

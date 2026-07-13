@@ -287,6 +287,33 @@ final class schedule_manager_test extends \advanced_testcase {
     }
 
     /**
+     * book() stores a known session type and coerces an unknown one to class.
+     *
+     * @return void
+     */
+    public function test_book_stores_session_type(): void {
+        $start = self::BASE + (9 * HOURSECS);
+
+        $exam = schedule_manager::book((object) [
+            'resourceid'  => $this->resourceid,
+            'title'       => 'Final',
+            'sessiontype' => schedule_manager::TYPE_EXAM,
+            'starttime'   => $start,
+            'endtime'     => $start + HOURSECS,
+        ]);
+        $this->assertSame(schedule_manager::TYPE_EXAM, schedule_manager::get($exam)->sessiontype);
+
+        $bad = schedule_manager::book((object) [
+            'resourceid'  => $this->resourceid,
+            'title'       => 'X',
+            'sessiontype' => 'party',
+            'starttime'   => $start + (2 * HOURSECS),
+            'endtime'     => $start + (3 * HOURSECS),
+        ]);
+        $this->assertSame(schedule_manager::TYPE_CLASS, schedule_manager::get($bad)->sessiontype);
+    }
+
+    /**
      * delete() removes a session and frees its slot.
      *
      * @return void
