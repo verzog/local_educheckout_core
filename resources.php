@@ -37,6 +37,7 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 require_once($CFG->libdir . '/adminlib.php');
 
 use local_educheckout_core\timetabling\resource_manager;
+use local_educheckout_core\timetabling\schedule_manager;
 use core\output\notification;
 
 admin_externalpage_setup('local_educheckout_core_resources');
@@ -62,6 +63,13 @@ if ($delete) {
     $resource = resource_manager::get($delete);
     if (!$resource) {
         redirect($pageurl);
+    }
+
+    // A resource with scheduled sessions cannot be deleted: the sessions
+    // reference it, so removing it would orphan them. Retire it (untick
+    // Bookable) instead to stop new bookings while keeping the history.
+    if (schedule_manager::get_for_resource($delete)) {
+        redirect($pageurl, get_string('resource_has_sessions', $component), null, notification::NOTIFY_ERROR);
     }
 
     if ($confirm && confirm_sesskey()) {

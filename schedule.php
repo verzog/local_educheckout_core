@@ -82,19 +82,18 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('schedule', $component));
 echo html_writer::tag('p', get_string('schedule_intro', $component));
 
-// Resources must exist before a session can be booked against one.
-$resources = resource_manager::get_all(true);
-if (!$resources) {
+// A session can only be booked when a bookable resource exists; the button is
+// offered only then. Existing sessions stay visible either way, so a session on
+// a since-retired resource can still be edited or deleted.
+if (resource_manager::get_all(true)) {
+    echo $OUTPUT->single_button(
+        new moodle_url('/local/educheckout_core/session_edit.php'),
+        get_string('session_add', $component),
+        'get'
+    );
+} else {
     echo $OUTPUT->notification(get_string('schedule_no_resources', $component), 'warning');
-    echo $OUTPUT->footer();
-    exit;
 }
-
-echo $OUTPUT->single_button(
-    new moodle_url('/local/educheckout_core/session_edit.php'),
-    get_string('session_add', $component),
-    'get'
-);
 
 $sessions = schedule_manager::get_all();
 if (!$sessions) {
@@ -103,6 +102,9 @@ if (!$sessions) {
     exit;
 }
 
+// All resources (active and retired) keyed by id, so a session on a retired
+// resource still shows its name.
+$resources = resource_manager::get_all();
 $dateformat = get_string('strftimedatetime', 'langconfig');
 
 $table = new html_table();
@@ -119,7 +121,7 @@ $table->head = [
 foreach ($sessions as $session) {
     $resourcename = isset($resources[$session->resourceid])
         ? s($resources[$session->resourceid]->name)
-        : ($DB->get_field(resource_manager::TABLE, 'name', ['id' => $session->resourceid]) ?: '—');
+        : '—';
 
     $coursename = '—';
     if (!empty($session->courseid)) {

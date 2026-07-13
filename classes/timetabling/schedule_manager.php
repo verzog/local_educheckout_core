@@ -120,6 +120,23 @@ class schedule_manager {
             return 0;
         }
 
+        // The resource must exist and be bookable. An update may keep a session
+        // on its existing resource even after that resource is retired, but a
+        // new booking — or a move to a different resource — must target an
+        // active one, so a retired resource takes no new work.
+        $resource = resource_manager::get($resourceid);
+        if (!$resource) {
+            return 0;
+        }
+        if (empty($resource->active)) {
+            $current = $existingid > 0
+                ? (int) ($DB->get_field(self::TABLE, 'resourceid', ['id' => $existingid]) ?: 0)
+                : 0;
+            if ($current !== $resourceid) {
+                return 0;
+            }
+        }
+
         $lock = self::acquire_resource_lock($resourceid);
         if (!$lock) {
             return 0;

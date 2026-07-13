@@ -177,6 +177,56 @@ final class schedule_manager_test extends \advanced_testcase {
     }
 
     /**
+     * A new booking against a retired resource is rejected server-side.
+     *
+     * @return void
+     */
+    public function test_inactive_resource_rejected(): void {
+        $retired = resource_manager::save((object) [
+            'type'   => resource_manager::TYPE_ROOM,
+            'name'   => 'Closed',
+            'active' => 0,
+        ]);
+        $start = self::BASE + (9 * HOURSECS);
+
+        $this->assertSame(0, schedule_manager::book((object) [
+            'resourceid' => $retired,
+            'title'      => 'Class',
+            'starttime'  => $start,
+            'endtime'    => $start + HOURSECS,
+        ]));
+    }
+
+    /**
+     * An existing session can be edited while it stays on its now-retired resource.
+     *
+     * @return void
+     */
+    public function test_update_keeps_retired_resource(): void {
+        $id = $this->book(9, 1);
+
+        // Retire the resource after the booking was made.
+        resource_manager::save((object) [
+            'id'     => $this->resourceid,
+            'type'   => resource_manager::TYPE_ROOM,
+            'name'   => 'Room A',
+            'active' => 0,
+        ]);
+
+        // A title change keeping the same (now retired) resource still saves.
+        $saved = schedule_manager::update((object) [
+            'id'         => $id,
+            'resourceid' => $this->resourceid,
+            'title'      => 'Renamed class',
+            'starttime'  => self::BASE + (9 * HOURSECS),
+            'endtime'    => self::BASE + (10 * HOURSECS),
+        ]);
+
+        $this->assertSame($id, $saved);
+        $this->assertSame('Renamed class', schedule_manager::get($id)->title);
+    }
+
+    /**
      * delete() removes a session and frees its slot.
      *
      * @return void

@@ -56,6 +56,20 @@ class session_form extends \moodleform {
         foreach (resource_manager::get_all(true) as $resource) {
             $resources[$resource->id] = format_string($resource->name);
         }
+        // When editing a session whose resource has since been retired, keep the
+        // current resource selectable so a title/notes change does not silently
+        // move the booking onto a different resource.
+        $current = (int) ($this->_customdata['currentresourceid'] ?? 0);
+        if ($current > 0 && !isset($resources[$current])) {
+            $retired = resource_manager::get($current);
+            if ($retired) {
+                $resources[$current] = get_string(
+                    'session_resource_retired',
+                    $component,
+                    format_string($retired->name)
+                );
+            }
+        }
         $mform->addElement('select', 'resourceid', get_string('session_resource', $component), $resources);
         $mform->addRule('resourceid', null, 'required', null, 'client');
 

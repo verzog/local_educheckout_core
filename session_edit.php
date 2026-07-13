@@ -71,7 +71,12 @@ if ($id) {
     ];
 }
 
-$mform = new session_form($editurl->out(false));
+// Pass the session's current resource so the form keeps it selectable even if
+// that resource has been retired since the booking was made.
+$mform = new session_form(
+    $editurl->out(false),
+    ['currentresourceid' => (int) ($session->resourceid ?? 0)]
+);
 $mform->set_data($session);
 
 if ($mform->is_cancelled()) {
