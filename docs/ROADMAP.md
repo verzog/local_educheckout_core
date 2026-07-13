@@ -538,9 +538,12 @@ own.
     signal), `active_enrolments()`, and an `overview()` bundling them. Gated by
     the `analytics_enabled` kill-switch + settings page. Reuses the `viewreports`
     capability; no new schema or personal data.
-  - **PR 2 (planned)** — the **analytics dashboard** page (`viewreports`) that
-    renders the overview with charts, plus the cohort/time-series trends
-    (attendance and issuance over recent months).
+  - **PR 2 (shipped)** — the **analytics dashboard** (`analytics.php`,
+    `viewreports`): headline figures (attendance rate, arrears, certificates,
+    active enrolments) plus Moodle charts — an attendance-breakdown pie and
+    monthly trend charts for attendance rate (`attendance_trend()`) and
+    certificate issuance (`certificates_trend()`). Month buckets use calendar
+    arithmetic in the server timezone (never `DAYSECS`, §5.6). Kill-switch–gated.
   - **PR 3 (planned)** — a scheduled **digest** and exportable reports.
   - **PR 4 (planned)** — privacy note (aggregates only), lang, roadmap, tests.
 

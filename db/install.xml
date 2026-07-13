@@ -186,6 +186,9 @@
                                    COMMENT="Verification codes must be globally unique."/>
         <INDEX NAME="idx_userid"   UNIQUE="false" FIELDS="userid"/>
         <INDEX NAME="idx_pathway"  UNIQUE="false" FIELDS="pathway"/>
+        <!-- Issue-time index for the analytics month trend, which filters and
+             buckets certificates by timecreated. -->
+        <INDEX NAME="idx_timecreated" UNIQUE="false" FIELDS="timecreated"/>
       </INDEXES>
     </TABLE>
 
@@ -701,6 +704,9 @@
       <INDEXES>
         <!-- Conflict checks and per-resource listings query by resource + time. -->
         <INDEX NAME="idx_session_resource_start" UNIQUE="false" FIELDS="resourceid, starttime"/>
+        <!-- Leading starttime index for time-range scans (e.g. the analytics
+             month trend) that filter on starttime without a resource. -->
+        <INDEX NAME="idx_session_start" UNIQUE="false" FIELDS="starttime"/>
       </INDEXES>
     </TABLE>
 
