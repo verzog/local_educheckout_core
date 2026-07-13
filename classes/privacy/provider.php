@@ -211,6 +211,17 @@ class provider implements
             'privacy:metadata:educheckout_core_resources'
         );
 
+        // A scheduled session is timetable configuration (resource + time), not
+        // learner data; only the authoring reference is personal data.
+        $collection->add_database_table(
+            'local_educheckout_core_sessions',
+            [
+                'usermodified' => 'privacy:metadata:educheckout_core_sessions:usermodified',
+                'timemodified' => 'privacy:metadata:educheckout_core_sessions:timemodified',
+            ],
+            'privacy:metadata:educheckout_core_sessions'
+        );
+
         // An applied adjustment records a reduction or fee on a student's
         // charge, so it is that student's financial data (linked by chargeid).
         $collection->add_database_table(
@@ -338,7 +349,8 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gm WHERE gm.usermodified = :userid17)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} ga WHERE ga.guardianid = :userid18)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} gal WHERE gal.learnerid = :userid19)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_resources} res WHERE res.usermodified = :userid20))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_resources} res WHERE res.usermodified = :userid20)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_sessions} ses WHERE ses.usermodified = :userid21))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -362,6 +374,7 @@ class provider implements
             'userid18'     => $userid,
             'userid19'     => $userid,
             'userid20'     => $userid,
+            'userid21'     => $userid,
         ]);
 
         return $contextlist;
@@ -452,6 +465,10 @@ class provider implements
 
         // Admins who created or last changed a bookable resource.
         $sql = "SELECT usermodified FROM {local_educheckout_core_resources} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Admins who created or last changed a scheduled session.
+        $sql = "SELECT usermodified FROM {local_educheckout_core_sessions} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -599,6 +616,19 @@ class provider implements
                 writer::with_context($context)->export_data(
                     [get_string('pluginname', 'local_educheckout_core'), 'Timetabling resources'],
                     (object) ['records' => array_values($resources)]
+                );
+            }
+
+            // Export any scheduled sessions this user authored. The session is
+            // timetable configuration; the user's link is usermodified.
+            $sessions = $DB->get_records(
+                'local_educheckout_core_sessions',
+                ['usermodified' => $userid]
+            );
+            if ($sessions) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Scheduled sessions'],
+                    (object) ['records' => array_values($sessions)]
                 );
             }
 
@@ -832,6 +862,13 @@ class provider implements
             'usermodified <> ?',
             [0]
         );
+        $DB->set_field_select(
+            'local_educheckout_core_sessions',
+            'usermodified',
+            0,
+            'usermodified <> ?',
+            [0]
+        );
     }
 
     /**
@@ -988,6 +1025,13 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // Anonymise this admin's authorship of any scheduled session.
+            $DB->set_field(
+                'local_educheckout_core_sessions',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -1129,6 +1173,13 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_resources',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        $DB->set_field_select(
+            'local_educheckout_core_sessions',
             'usermodified',
             0,
             "usermodified $insql",

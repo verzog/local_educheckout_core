@@ -1,0 +1,222 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Conflict-free scheduling of sessions against resources.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\timetabling;
+
+/**
+ * Books sessions against a resource and guarantees no double-booking.
+ *
+ * A session occupies a resource for a half-open time window [start, end). Two
+ * sessions on the same resource conflict when their windows overlap. book() and
+ * update() take a per-resource lock, re-check for a conflict under that lock,
+ * and only then write — so two concurrent bookings of the same resource cannot
+ * both slip past the check. Gated by the timetabling kill-switch.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+class schedule_manager {
+    /** The sessions table. */
+    const TABLE = 'local_educheckout_core_sessions';
+
+    /** Lock factory type for serialising bookings of one resource. */
+    const LOCK_TYPE = 'local_educheckout_core_schedule';
+
+    /** Seconds to wait for a resource lock before giving up. */
+    const LOCK_TIMEOUT = 10;
+
+    /**
+     * Whether the timetabling subsystem is enabled.
+     *
+     * @return bool True when timetabling is enabled.
+     */
+    public static function is_enabled(): bool {
+        return (string) get_config('local_educheckout_core', 'timetabling_enabled') === '1';
+    }
+
+    /**
+     * Whether a resource is already booked during a window.
+     *
+     * Windows are half-open [start, end): two overlap when each begins before
+     * the other ends. A session that merely abuts another (one ends exactly as
+     * the next begins) does not conflict.
+     *
+     * @param  int  $resourceid The resource being booked.
+     * @param  int  $start      The window start (unix time).
+     * @param  int  $end        The window end (unix time).
+     * @param  int  $excludeid  A session id to ignore (the one being updated).
+     * @return bool             True when the window overlaps an existing session.
+     */
+    public static function has_conflict(int $resourceid, int $start, int $end, int $excludeid = 0): bool {
+        global $DB;
+
+        $select = 'resourceid = :resourceid AND starttime < :endtime AND endtime > :starttime';
+        $params = ['resourceid' => $resourceid, 'starttime' => $start, 'endtime' => $end];
+        if ($excludeid > 0) {
+            $select .= ' AND id <> :excludeid';
+            $params['excludeid'] = $excludeid;
+        }
+
+        return $DB->record_exists_select(self::TABLE, $select, $params);
+    }
+
+    /**
+     * Books a new session, returning its id, or 0 when it cannot be booked.
+     *
+     * @param  \stdClass $data The session fields (resourceid, title, starttime,
+     *                         endtime, and optional courseid and notes).
+     * @return int             The new session id, or 0 on an invalid window or
+     *                         a conflict.
+     */
+    public static function book(\stdClass $data): int {
+        return self::save_locked($data, 0);
+    }
+
+    /**
+     * Updates an existing session, returning its id, or 0 when it cannot move.
+     *
+     * @param  \stdClass $data The session fields including its id.
+     * @return int             The session id, or 0 on an invalid window or a
+     *                         conflict with another session.
+     */
+    public static function update(\stdClass $data): int {
+        return self::save_locked($data, (int) ($data->id ?? 0));
+    }
+
+    /**
+     * Writes a session under the resource lock after a final conflict check.
+     *
+     * @param  \stdClass $data       The session fields.
+     * @param  int       $existingid The id being updated, or 0 to insert.
+     * @return int                   The session id, or 0 if not written.
+     */
+    private static function save_locked(\stdClass $data, int $existingid): int {
+        global $DB, $USER;
+
+        $resourceid = (int) ($data->resourceid ?? 0);
+        $start = (int) ($data->starttime ?? 0);
+        $end = (int) ($data->endtime ?? 0);
+
+        // A session needs a resource and a window that ends after it starts.
+        if ($resourceid <= 0 || $start <= 0 || $end <= $start) {
+            return 0;
+        }
+
+        $lock = self::acquire_resource_lock($resourceid);
+        if (!$lock) {
+            return 0;
+        }
+
+        try {
+            // Re-check under the lock so two concurrent bookings cannot both pass.
+            if (self::has_conflict($resourceid, $start, $end, $existingid)) {
+                return 0;
+            }
+
+            $now = time();
+            $record = (object) [
+                'resourceid'   => $resourceid,
+                'courseid'     => !empty($data->courseid) ? (int) $data->courseid : null,
+                'title'        => trim((string) ($data->title ?? '')),
+                'starttime'    => $start,
+                'endtime'      => $end,
+                'notes'        => (isset($data->notes) && trim((string) $data->notes) !== '')
+                    ? trim((string) $data->notes)
+                    : null,
+                'timemodified' => $now,
+                'usermodified' => (int) $USER->id,
+            ];
+
+            if ($existingid > 0) {
+                $record->id = $existingid;
+                $DB->update_record(self::TABLE, $record);
+                return $existingid;
+            }
+
+            $record->timecreated = $now;
+
+            return (int) $DB->insert_record(self::TABLE, $record);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Returns a session by id, or null if it does not exist.
+     *
+     * @param  int             $id The session id.
+     * @return \stdClass|null       The record, or null.
+     */
+    public static function get(int $id): ?\stdClass {
+        global $DB;
+
+        $record = $DB->get_record(self::TABLE, ['id' => $id], '*', IGNORE_MISSING);
+
+        return $record ?: null;
+    }
+
+    /**
+     * Returns all sessions, earliest first.
+     *
+     * @return array Session records keyed by id.
+     */
+    public static function get_all(): array {
+        global $DB;
+
+        return $DB->get_records(self::TABLE, null, 'starttime ASC, id ASC');
+    }
+
+    /**
+     * Returns the sessions booked against a resource, earliest first.
+     *
+     * @param  int   $resourceid The resource id.
+     * @return array             Session records keyed by id.
+     */
+    public static function get_for_resource(int $resourceid): array {
+        global $DB;
+
+        return $DB->get_records(self::TABLE, ['resourceid' => $resourceid], 'starttime ASC, id ASC');
+    }
+
+    /**
+     * Deletes a session.
+     *
+     * @param  int  $id The session id.
+     * @return bool     True if a session was removed.
+     */
+    public static function delete(int $id): bool {
+        global $DB;
+
+        return $DB->delete_records(self::TABLE, ['id' => $id]);
+    }
+
+    /**
+     * Takes the lock that serialises bookings of one resource.
+     *
+     * @param  int $resourceid The resource id.
+     * @return \core\lock\lock|false The held lock, or false if it could not be taken.
+     */
+    private static function acquire_resource_lock(int $resourceid) {
+        $factory = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE);
+
+        return $factory->get_lock('resource_' . $resourceid, self::LOCK_TIMEOUT);
+    }
+}

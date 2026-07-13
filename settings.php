@@ -158,6 +158,17 @@ $ADMIN->add(
     )
 );
 
+// Schedule — sessions booked against resources, conflict-free.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_schedule',
+        new lang_string('schedule', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/schedule.php'),
+        'local/educheckout_core:managetimetabling'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

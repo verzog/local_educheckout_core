@@ -78,6 +78,7 @@ final class provider_test extends \advanced_testcase {
                 'local_educheckout_core_guardians',
                 'local_educheckout_core_guardianalerts',
                 'local_educheckout_core_resources',
+                'local_educheckout_core_sessions',
             ],
             $tables
         );
