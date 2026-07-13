@@ -227,7 +227,20 @@ class schedule_manager {
     public static function get_for_user(int $userid, int $from = 0): array {
         global $DB;
 
-        $courseids = array_keys(enrol_get_all_users_courses($userid, true));
+        // Only courses the user can actually see: a hidden course the user
+        // lacks viewhiddencourses for must not leak its sessions.
+        $courseids = [];
+        foreach (enrol_get_all_users_courses($userid, true, 'visible') as $course) {
+            $visible = !empty($course->visible)
+                || has_capability(
+                    'moodle/course:viewhiddencourses',
+                    \context_course::instance($course->id),
+                    $userid
+                );
+            if ($visible) {
+                $courseids[] = (int) $course->id;
+            }
+        }
         if (!$courseids) {
             return [];
         }
