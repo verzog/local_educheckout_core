@@ -583,7 +583,12 @@ class application_manager {
             'ward'   => $wardname,
             'course' => $coursename,
             'status' => $statuslabel,
-            'url'    => (new \moodle_url('/local/educheckout_core/guardian.php'))->out(false),
+            // Deep-link to the affected ward so a multi-ward guardian lands on
+            // the right learner rather than the portal's default first ward.
+            'url'    => (new \moodle_url(
+                '/local/educheckout_core/guardian.php',
+                ['learnerid' => (int) $application->userid]
+            ))->out(false),
         ]);
 
         foreach ($guardians as $guardian) {
