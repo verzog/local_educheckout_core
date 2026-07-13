@@ -202,6 +202,17 @@ $ADMIN->add(
     )
 );
 
+// Outcome analytics — cross-domain dashboard of attendance, fees, completion.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_analytics',
+        new lang_string('analytics_dashboard', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/analytics.php'),
+        'local/educheckout_core:viewreports'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

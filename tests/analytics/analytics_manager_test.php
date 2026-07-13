@@ -148,6 +148,56 @@ final class analytics_manager_test extends \advanced_testcase {
     }
 
     /**
+     * attendance_trend() reports this month's rate and leaves empty months null.
+     *
+     * @return void
+     */
+    public function test_attendance_trend(): void {
+        $tz = \core_date::get_server_timezone_object();
+        $thismonth = (new \DateTimeImmutable('now', $tz))->format('Y-m');
+
+        $room = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
+        $start = time();
+        $sessionid = schedule_manager::book((object) [
+            'resourceid' => $room,
+            'title'      => 'Lesson',
+            'starttime'  => $start,
+            'endtime'    => $start + HOURSECS,
+        ]);
+        foreach (
+            [
+                attendance_manager::STATUS_PRESENT,
+                attendance_manager::STATUS_LATE,
+                attendance_manager::STATUS_ABSENT,
+            ] as $status
+        ) {
+            $user = $this->getDataGenerator()->create_user();
+            attendance_manager::mark($sessionid, (int) $user->id, $status);
+        }
+
+        $trend = analytics_manager::attendance_trend();
+        $this->assertCount(6, $trend);
+        // Present and late attended: round((2 / 3) * 100) = 67.
+        $this->assertSame(67, $trend[$thismonth]);
+        // Only the current month has any marks; the rest are null.
+        $nonnull = array_filter($trend, static fn($rate) => $rate !== null);
+        $this->assertSame([$thismonth], array_keys($nonnull));
+    }
+
+    /**
+     * certificates_trend() returns a zero-filled series when none were issued.
+     *
+     * @return void
+     */
+    public function test_certificates_trend_empty(): void {
+        $trend = analytics_manager::certificates_trend();
+        $this->assertCount(6, $trend);
+        foreach ($trend as $count) {
+            $this->assertSame(0, $count);
+        }
+    }
+
+    /**
      * overview() bundles the headline metrics, defaulting cleanly when empty.
      *
      * @return void

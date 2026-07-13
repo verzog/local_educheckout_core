@@ -22,6 +22,7 @@ namespace local_educheckout_core\analytics;
 
 use local_educheckout_core\attendance\attendance_manager;
 use local_educheckout_core\fee\charge_manager;
+use local_educheckout_core\timetabling\schedule_manager;
 
 /**
  * Reads the platform's existing tables to derive outcome metrics.
@@ -155,5 +156,126 @@ class analytics_manager {
             'certificates' => self::certificates_issued(),
             'enrolments'   => self::active_enrolments(),
         ];
+    }
+
+    /**
+     * Monthly attendance rate over the last N calendar months.
+     *
+     * A session's month is taken from its start, and the rate for a month is
+     * present-plus-late over the marks recorded for that month's sessions, or
+     * null when a month has no marks. Keyed 'YYYY-MM', oldest first.
+     *
+     * @param  int   $months How many months back to include (including this one).
+     * @return array         Rate (int) or null per month, keyed 'YYYY-MM'.
+     */
+    public static function attendance_trend(int $months = 6): array {
+        global $DB;
+
+        $tz = \core_date::get_server_timezone_object();
+        $buckets = self::month_buckets($months, $tz);
+        $attended = array_fill_keys(array_keys($buckets), 0);
+        $marked = array_fill_keys(array_keys($buckets), 0);
+        $cutoff = (int) reset($buckets)['start'];
+
+        $sql = "SELECT a.id, a.status, s.starttime
+                  FROM {" . attendance_manager::TABLE . "} a
+                  JOIN {" . schedule_manager::TABLE . "} s ON s.id = a.sessionid
+                 WHERE s.starttime >= :cutoff";
+        foreach ($DB->get_records_sql($sql, ['cutoff' => $cutoff]) as $row) {
+            $key = self::month_key((int) $row->starttime, $tz);
+            if (!array_key_exists($key, $marked)) {
+                continue;
+            }
+            $marked[$key]++;
+            if (
+                $row->status === attendance_manager::STATUS_PRESENT
+                || $row->status === attendance_manager::STATUS_LATE
+            ) {
+                $attended[$key]++;
+            }
+        }
+
+        $trend = [];
+        foreach ($buckets as $key => $unused) {
+            $trend[$key] = $marked[$key] > 0
+                ? (int) round(($attended[$key] / $marked[$key]) * 100)
+                : null;
+        }
+
+        return $trend;
+    }
+
+    /**
+     * Certificates issued per calendar month over the last N months.
+     *
+     * Keyed 'YYYY-MM', oldest first; a month with no issuance reads 0.
+     *
+     * @param  int   $months How many months back to include (including this one).
+     * @return array         Issued count per month, keyed 'YYYY-MM'.
+     */
+    public static function certificates_trend(int $months = 6): array {
+        global $DB;
+
+        $tz = \core_date::get_server_timezone_object();
+        $buckets = self::month_buckets($months, $tz);
+        $trend = array_fill_keys(array_keys($buckets), 0);
+        $cutoff = (int) reset($buckets)['start'];
+
+        $certificates = $DB->get_records_select(
+            'local_educheckout_core_certificates',
+            'timecreated >= :cutoff',
+            ['cutoff' => $cutoff],
+            '',
+            'id, timecreated'
+        );
+        foreach ($certificates as $certificate) {
+            $key = self::month_key((int) $certificate->timecreated, $tz);
+            if (array_key_exists($key, $trend)) {
+                $trend[$key]++;
+            }
+        }
+
+        return $trend;
+    }
+
+    /**
+     * Builds the last N calendar-month buckets in the given timezone.
+     *
+     * Uses calendar arithmetic — never a fixed-seconds jump — so a month
+     * boundary is correct across DST changes (CLAUDE.md §5.6).
+     *
+     * @param  int           $months How many months, including the current one.
+     * @param  \DateTimeZone $tz     The timezone the months are measured in.
+     * @return array                 Each 'YYYY-MM' => ['start' => ts, 'end' => ts].
+     */
+    private static function month_buckets(int $months, \DateTimeZone $tz): array {
+        $firstofmonth = (new \DateTimeImmutable('now', $tz))
+            ->modify('first day of this month')
+            ->setTime(0, 0, 0);
+
+        $buckets = [];
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $start = $firstofmonth->modify("-{$i} month");
+            $end = $start->modify('+1 month');
+            $buckets[$start->format('Y-m')] = [
+                'start' => $start->getTimestamp(),
+                'end'   => $end->getTimestamp(),
+            ];
+        }
+
+        return $buckets;
+    }
+
+    /**
+     * Returns the 'YYYY-MM' month key a timestamp falls in, in the timezone.
+     *
+     * @param  int           $timestamp The unix time to bucket.
+     * @param  \DateTimeZone $tz        The timezone the month is measured in.
+     * @return string                   The 'YYYY-MM' key.
+     */
+    private static function month_key(int $timestamp, \DateTimeZone $tz): string {
+        return (new \DateTimeImmutable('@' . $timestamp))
+            ->setTimezone($tz)
+            ->format('Y-m');
     }
 }
