@@ -642,5 +642,33 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_educheckout_core_resources" COMMENT="EduCheckout Platform bookable timetabling resources (rooms, equipment, faculty).">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="type"         TYPE="char" LENGTH="16"  NOTNULL="true"
+                                   COMMENT="Resource kind: room, equipment, faculty, or other."/>
+        <FIELD NAME="name"         TYPE="char" LENGTH="255" NOTNULL="true"
+                                   COMMENT="Display name of the resource."/>
+        <FIELD NAME="capacity"     TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                   COMMENT="How many people the resource holds. NULL = not applicable."/>
+        <FIELD NAME="location"     TYPE="char" LENGTH="255" NOTNULL="false"
+                                   COMMENT="Building / room number / notes. NULL = unspecified."/>
+        <FIELD NAME="active"       TYPE="int"  LENGTH="2"   NOTNULL="true" DEFAULT="1"
+                                   COMMENT="1 = bookable, 0 = retired."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id who created or last changed the resource."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- Resources are commonly listed and filtered by kind. -->
+        <INDEX NAME="idx_resource_type" UNIQUE="false" FIELDS="type"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

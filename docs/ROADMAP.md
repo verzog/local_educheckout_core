@@ -436,6 +436,34 @@ certificate, and `messenger` subsystems already built.
     page shows pending requests with **Approve**/**Decline** and the admin list
     shows each link's status. Full Privacy coverage for the new field.
 
+## 13. Timetabling & resource allocation
+
+Moodle has a calendar, not a scheduler: no conflict-free class/exam scheduling
+and no room/faculty/equipment booking. This lane adds a scheduling surface on
+top of the enrolment envelope — bookable resources, sessions placed against them
+without double-booking, and timetable views/exports.
+
+- **Data model:** `local_educheckout_core_resources` — the bookable things
+  (rooms, equipment, faculty, other), with a capacity and location. A later
+  `sessions` table places scheduled events against a resource + time window, and
+  a schedule manager enforces conflict-free booking (no resource double-booked in
+  overlapping time). Resources are shared configuration; only the authoring
+  reference is per-user.
+- **Phasing:**
+  - **PR 1 (shipped)** — foundation. The `resources` table + `resource_manager`
+    (CRUD, type coercion, kill-switch), a `managetimetabling` capability, an
+    admin **Resources** page (`resources.php` + `resource_edit.php`) to add,
+    edit, and delete resources, the `timetabling_enabled` kill-switch + settings
+    page, and Privacy coverage (author reference anonymised, resource is config).
+  - **PR 2 (planned)** — **sessions + conflict-free booking**: a sessions table,
+    a schedule manager that rejects a resource double-booking in overlapping
+    time (per-resource lock), and an admin scheduling UI.
+  - **PR 3 (planned)** — **timetable views + iCal export**: per-room / per-course
+    / per-user timetables and an iCal feed; a learner/teacher-facing timetable
+    page and profile-navigation node.
+  - **PR 4 (planned)** — **exam scheduling + clash reports**: exam sessions and a
+    clash report surfacing learners or resources double-booked across the term.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow

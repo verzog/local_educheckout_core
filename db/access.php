@@ -123,4 +123,13 @@ $capabilities = [
         ],
     ],
 
+    // Timetabling: bookable resources and the schedule.
+    'local/educheckout_core:managetimetabling' => [
+        'captype'       => 'write',
+        'contextlevel'  => CONTEXT_SYSTEM,
+        'archetypes'    => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
 ];

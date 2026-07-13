@@ -539,5 +539,34 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071220, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071221) {
+        // Add bookable timetabling resources (rooms, equipment, faculty). A
+        // shared-configuration table, so only the authoring reference is
+        // per-user; an index on type keeps the by-kind listings quick.
+        $resources = new xmldb_table('local_educheckout_core_resources');
+
+        $resources->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $resources->add_field('type', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, null);
+        $resources->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $resources->add_field('capacity', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $resources->add_field('location', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $resources->add_field('active', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1');
+        $resources->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $resources->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $resources->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $resources->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $resources->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $resources->add_index('idx_resource_type', XMLDB_INDEX_NOTUNIQUE, ['type']);
+
+        if (!$dbman->table_exists($resources)) {
+            $dbman->create_table($resources);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071221, 'local', 'educheckout_core');
+    }
+
     return true;
 }

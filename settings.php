@@ -147,6 +147,17 @@ $ADMIN->add(
     )
 );
 
+// Timetabling resources — the rooms, equipment, and faculty a schedule books.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_resources',
+        new lang_string('resources', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/resources.php'),
+        'local/educheckout_core:managetimetabling'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',
@@ -510,6 +521,27 @@ if ($hassiteconfig) {
     );
 
     $ADMIN->add('educheckout_core', $settingsguardians);
+
+    // Timetabling settings page — the master switch for the scheduling surface.
+    // Held behind managetimetabling, matching the resources page.
+    $settingstimetabling = new admin_settingpage(
+        'local_educheckout_core_timetabling_settings',
+        new lang_string('settings_timetabling', 'local_educheckout_core'),
+        'local/educheckout_core:managetimetabling'
+    );
+
+    // Kill-switch for timetabling (CLAUDE.md §8). Off by default: with it
+    // unticked the scheduling pages are unavailable.
+    $settingstimetabling->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/timetabling_enabled',
+            new lang_string('setting_timetabling_enabled', 'local_educheckout_core'),
+            new lang_string('setting_timetabling_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingstimetabling);
 
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
