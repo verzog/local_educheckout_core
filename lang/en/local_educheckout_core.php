@@ -268,6 +268,12 @@ $string['feestructures'] = 'Fee structures';
 $string['feestructures_intro'] = 'Fee structures assess charges automatically. An "on enrolment" structure creates a charge when a student enrols into a matching course or pathway; a "manual" structure is a saved template. Fees must be enabled for on-enrolment assessment to run.';
 $string['feestructures_none'] = 'No fee structures have been created yet.';
 $string['guardian_applications_none'] = 'This learner has no course applications.';
+$string['guardian_arrears_body'] = 'Fees for {$a->ward} are overdue.
+
+Outstanding balance: {$a->balance}
+
+View this in the guardian portal: {$a->url}';
+$string['guardian_arrears_subject'] = 'Overdue fees for {$a}';
 $string['guardian_certificates_none'] = 'This learner has no certificates.';
 $string['guardian_choose_learner'] = 'Choose a learner';
 $string['guardian_col_actions'] = 'Actions';
@@ -474,6 +480,11 @@ $string['privacy:metadata:educheckout_core_enrolments:userid'] = 'The Moodle use
 $string['privacy:metadata:educheckout_core_feestructures'] = 'EduCheckout Platform stores fee structures (charge assessment rules) authored by administrators.';
 $string['privacy:metadata:educheckout_core_feestructures:timemodified'] = 'The date the fee structure was last edited.';
 $string['privacy:metadata:educheckout_core_feestructures:usermodified'] = 'The Moodle user ID of the administrator who last edited the fee structure.';
+$string['privacy:metadata:educheckout_core_guardianalerts'] = 'A record of arrears alerts already sent to a learner\'s guardians.';
+$string['privacy:metadata:educheckout_core_guardianalerts:chargeid'] = 'The overdue charge the alert covered.';
+$string['privacy:metadata:educheckout_core_guardianalerts:guardianid'] = 'The guardian who was alerted.';
+$string['privacy:metadata:educheckout_core_guardianalerts:learnerid'] = 'The learner whose fees were overdue.';
+$string['privacy:metadata:educheckout_core_guardianalerts:timecreated'] = 'When the alert was recorded.';
 $string['privacy:metadata:educheckout_core_guardians'] = 'Links between a guardian and the learners they may follow.';
 $string['privacy:metadata:educheckout_core_guardians:guardianid'] = 'The guardian user.';
 $string['privacy:metadata:educheckout_core_guardians:learnerid'] = 'The learner the guardian may follow.';
@@ -563,6 +574,8 @@ $string['setting_gst_rate'] = 'GST rate (%)';
 $string['setting_gst_rate_desc'] = 'Australian GST rate applied to all transactions. Default: 10.';
 $string['setting_guardian_alerts_enabled'] = 'Enable guardian alerts';
 $string['setting_guardian_alerts_enabled_desc'] = 'When ticked, a linked learner\'s guardians are emailed when that learner\'s course application status changes. Requires the guardian portal and messaging to be enabled.';
+$string['setting_guardian_arrears_enabled'] = 'Enable guardian fee-arrears alerts';
+$string['setting_guardian_arrears_enabled_desc'] = 'When ticked, a linked learner\'s guardians are emailed once for each of the learner\'s overdue fees. Separate from the application-status alerts above, and off by default. Requires the guardian portal, fees, and messaging to be enabled.';
 $string['setting_guardians_enabled'] = 'Enable guardian portal';
 $string['setting_guardians_enabled_desc'] = 'When ticked, linked guardians can access the guardian portal to follow their learners. Off by default; an administrator can manage the guardian links either way.';
 $string['setting_invoice_business_abn'] = 'Business ABN';
@@ -628,6 +641,7 @@ $string['task_apply_late_fees'] = 'Apply late fees to overdue charges';
 $string['task_count_enrolments'] = 'EduCheckout Platform: count active enrolments';
 $string['task_expire_licences'] = 'EduCheckout Platform: expire term pathway licences';
 $string['task_expire_stale_payments'] = 'EduCheckout Platform: expire stale pending payments';
+$string['task_notify_guardian_arrears'] = 'Notify guardians of learner fee arrears';
 $string['template_add'] = 'Add template';
 $string['template_body'] = 'Certificate body';
 $string['template_body_help'] = 'The certificate layout, edited with the visual editor. Insert images such as logos or a background directly — they are embedded in the generated PDF. Use the tokens listed below for issue-time values, and put finer styling in the Additional CSS field.';
