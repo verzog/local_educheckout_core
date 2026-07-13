@@ -522,4 +522,16 @@ function local_educheckout_core_myprofile_navigation(
             new moodle_url('/local/educheckout_core/myguardians.php')
         ));
     }
+
+    // The timetable appears while timetabling is enabled; the page itself shows
+    // the user's sessions (or a "nothing scheduled" note when they have none).
+    if (\local_educheckout_core\timetabling\schedule_manager::is_enabled()) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_mytimetable',
+            get_string('mytimetable_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/mytimetable.php')
+        ));
+    }
 }

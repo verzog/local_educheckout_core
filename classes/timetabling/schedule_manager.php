@@ -214,6 +214,35 @@ class schedule_manager {
     }
 
     /**
+     * Returns a user's sessions — those for courses they are enrolled in.
+     *
+     * A session with no course is site-wide scheduling, not personal, so it is
+     * not part of any one user's timetable. Only active enrolments count.
+     *
+     * @param  int   $userid The user whose timetable to build.
+     * @param  int   $from   Only return sessions ending at or after this time
+     *                       (0 for all). Defaults to all.
+     * @return array         Session records keyed by id, earliest first.
+     */
+    public static function get_for_user(int $userid, int $from = 0): array {
+        global $DB;
+
+        $courseids = array_keys(enrol_get_all_users_courses($userid, true));
+        if (!$courseids) {
+            return [];
+        }
+
+        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'c');
+        $select = "courseid $insql";
+        if ($from > 0) {
+            $select .= ' AND endtime >= :from';
+            $params['from'] = $from;
+        }
+
+        return $DB->get_records_select(self::TABLE, $select, $params, 'starttime ASC, id ASC');
+    }
+
+    /**
      * Deletes a session.
      *
      * @param  int  $id The session id.

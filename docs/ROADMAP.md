@@ -463,9 +463,12 @@ without double-booking, and timetable views/exports.
     admin **Schedule** page (`schedule.php` + `session_edit.php`) lists and books
     sessions, with the clash surfaced inline by form validation. Privacy: a
     session is timetable config, so only the author reference is per-user.
-  - **PR 3 (planned)** — **timetable views + iCal export**: per-room / per-course
-    / per-user timetables and an iCal feed; a learner/teacher-facing timetable
-    page and profile-navigation node.
+  - **PR 3 (shipped)** — **personal timetable + iCal export.** A
+    `schedule_manager::get_for_user()` returns the sessions for the courses a
+    user is actively enrolled in; the **My timetable** page (`mytimetable.php`)
+    lists their upcoming sessions with a profile-navigation node, and `ical.php`
+    serves the same as a downloadable RFC 5545 `.ics` (escaped, folded, UTC) via
+    a small `ical` renderer. Read-only, kill-switch–gated, guest-blocked.
   - **PR 4 (planned)** — **exam scheduling + clash reports**: exam sessions and a
     clash report surfacing learners or resources double-booked across the term.
 

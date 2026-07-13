@@ -391,6 +391,10 @@ $string['myinvoices_fees_link'] = 'View your fee account and pay outstanding fee
 $string['myinvoices_heading'] = 'My invoices';
 $string['myinvoices_intro'] = 'Your tax invoices for payments made on this platform. Each is available as a PDF.';
 $string['myinvoices_none'] = 'You have no invoices yet.';
+$string['mytimetable_download'] = 'Download (.ics)';
+$string['mytimetable_heading'] = 'My timetable';
+$string['mytimetable_intro'] = 'Your upcoming sessions for the courses you are enrolled in. Add them to your own calendar with the download button.';
+$string['mytimetable_none'] = 'You have no upcoming sessions.';
 $string['notification_licence_expiry_body'] = 'The licence for the {$a->pathway} pathway expires on {$a->date} ({$a->days} day(s) away).
 
 Renew it from Site administration → EduCheckout Platform → Licensing to extend the term before it lapses. When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier.';
