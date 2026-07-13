@@ -700,5 +700,26 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071303, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071307) {
+        // Leading single-field indexes for the analytics month trends, which
+        // range-scan sessions by starttime and certificates by timecreated
+        // without a leading-column predicate to ride the existing composite
+        // index.
+        $sessions = new xmldb_table('local_educheckout_core_sessions');
+        $sessionstart = new xmldb_index('idx_session_start', XMLDB_INDEX_NOTUNIQUE, ['starttime']);
+        if (!$dbman->index_exists($sessions, $sessionstart)) {
+            $dbman->add_index($sessions, $sessionstart);
+        }
+
+        $certificates = new xmldb_table('local_educheckout_core_certificates');
+        $certtime = new xmldb_index('idx_timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+        if (!$dbman->index_exists($certificates, $certtime)) {
+            $dbman->add_index($certificates, $certtime);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071307, 'local', 'educheckout_core');
+    }
+
     return true;
 }

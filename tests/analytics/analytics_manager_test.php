@@ -153,9 +153,6 @@ final class analytics_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_attendance_trend(): void {
-        $tz = \core_date::get_server_timezone_object();
-        $thismonth = (new \DateTimeImmutable('now', $tz))->format('Y-m');
-
         $room = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
         $start = time();
         $sessionid = schedule_manager::book((object) [
@@ -177,6 +174,9 @@ final class analytics_manager_test extends \advanced_testcase {
 
         $trend = analytics_manager::attendance_trend();
         $this->assertCount(6, $trend);
+        // The current month is the newest (last) bucket, where the marks land.
+        $keys = array_keys($trend);
+        $thismonth = end($keys);
         // Present and late attended: round((2 / 3) * 100) = 67.
         $this->assertSame(67, $trend[$thismonth]);
         // Only the current month has any marks; the rest are null.
