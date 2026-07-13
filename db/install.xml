@@ -598,6 +598,8 @@
                                    COMMENT="FK → mdl_user.id of the learner followed."/>
         <FIELD NAME="relationship" TYPE="char" LENGTH="32" NOTNULL="false"
                                    COMMENT="Relationship label (parent, guardian, other). NULL = unspecified."/>
+        <FIELD NAME="consentstatus" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="granted"
+                                   COMMENT="granted = the learner consents and the guardian has access; pending = awaiting the learner's approval."/>
         <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timemodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="usermodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"

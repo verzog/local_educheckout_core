@@ -102,6 +102,7 @@ $table->head = [
     get_string('guardian_guardian', $component),
     get_string('guardian_learner', $component),
     get_string('guardian_relationship', $component),
+    get_string('myguardians_col_status', $component),
     get_string('guardian_col_actions', $component),
 ];
 
@@ -114,6 +115,10 @@ foreach ($links as $link) {
         ? get_string($relationshipkey, $component)
         : '—';
 
+    $status = $link->consentstatus === \local_educheckout_core\guardian\guardian_manager::CONSENT_PENDING
+        ? get_string('myguardians_status_pending', $component)
+        : get_string('myguardians_status_active', $component);
+
     $remove = html_writer::link(
         new moodle_url($pageurl, ['action' => 'unlink', 'id' => $link->id]),
         get_string('guardian_unlink', $component)
@@ -123,6 +128,7 @@ foreach ($links as $link) {
         $guardian ? s(fullname($guardian)) : get_string('guardian_user_deleted', $component),
         $learner ? s(fullname($learner)) : get_string('guardian_user_deleted', $component),
         $relationship,
+        s($status),
         $remove,
     ];
 }

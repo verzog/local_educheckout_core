@@ -70,6 +70,18 @@ if (!guardian_manager::is_enabled()) {
 // sesskey shows a confirmation page.
 $action = optional_param('action', '', PARAM_ALPHA);
 $id     = optional_param('id', 0, PARAM_INT);
+
+// Approve a pending guardian request. Not destructive, so a sesskey guards it
+// without a separate confirmation page.
+if ($action === 'approve' && $id && confirm_sesskey()) {
+    $link = guardian_manager::get($id);
+    if ($link && (int) $link->learnerid === $userid) {
+        guardian_manager::grant_consent($id, $userid);
+        redirect($pageurl, get_string('myguardians_approved', $component), null, notification::NOTIFY_SUCCESS);
+    }
+    redirect($pageurl, get_string('guardian_link_not_found', $component), null, notification::NOTIFY_ERROR);
+}
+
 if ($action === 'revoke' && $id) {
     $link = guardian_manager::get($id);
     if (!$link || (int) $link->learnerid !== $userid) {
@@ -111,6 +123,7 @@ $table->attributes['class'] = 'generaltable';
 $table->head = [
     get_string('guardian_guardian', $component),
     get_string('guardian_relationship', $component),
+    get_string('myguardians_col_status', $component),
     get_string('guardian_col_actions', $component),
 ];
 
@@ -126,15 +139,34 @@ foreach ($links as $link) {
         ? get_string($relkey, $component)
         : get_string('guardian_relationship_unspecified', $component);
 
-    $remove = html_writer::link(
-        new moodle_url($pageurl, ['action' => 'revoke', 'id' => $link->id]),
-        get_string('myguardians_revoke', $component)
-    );
+    $pending = $link->consentstatus === guardian_manager::CONSENT_PENDING;
+    $status = $pending
+        ? get_string('myguardians_status_pending', $component)
+        : get_string('myguardians_status_active', $component);
+
+    // A pending request can be approved or declined; an active guardian removed.
+    $actions = [];
+    if ($pending) {
+        $actions[] = html_writer::link(
+            new moodle_url($pageurl, ['action' => 'approve', 'id' => $link->id, 'sesskey' => sesskey()]),
+            get_string('myguardians_approve', $component)
+        );
+        $actions[] = html_writer::link(
+            new moodle_url($pageurl, ['action' => 'revoke', 'id' => $link->id]),
+            get_string('myguardians_decline', $component)
+        );
+    } else {
+        $actions[] = html_writer::link(
+            new moodle_url($pageurl, ['action' => 'revoke', 'id' => $link->id]),
+            get_string('myguardians_revoke', $component)
+        );
+    }
 
     $table->data[] = [
         s($name),
         s($relationship),
-        $remove,
+        s($status),
+        implode(' | ', $actions),
     ];
 }
 
