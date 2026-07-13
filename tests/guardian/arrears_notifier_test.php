@@ -128,6 +128,31 @@ final class arrears_notifier_test extends \advanced_testcase {
     }
 
     /**
+     * A learner whose only guardian link is pending is never alerted, and does
+     * not occupy the batch window, until the learner grants consent.
+     *
+     * @return void
+     */
+    public function test_pending_guardian_not_alerted(): void {
+        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        $learner  = $this->getDataGenerator()->create_user();
+        $guardian = $this->getDataGenerator()->create_user();
+        $linkid = guardian_manager::link((int) $guardian->id, (int) $learner->id);
+        charge_manager::assess($learner->id, 40.0, 'Course fee', ['duedate' => time() - DAYSECS]);
+
+        // The pending guardian is not a candidate, so nothing is sent.
+        $sink = $this->redirectMessages();
+        $this->assertSame(0, arrears_notifier::run());
+        $this->assertSame(0, $this->count_alerts($sink->get_messages()));
+
+        // Once the learner grants consent, the guardian is alerted.
+        guardian_manager::grant_consent($linkid, (int) $learner->id);
+        $sink2 = $this->redirectMessages();
+        $this->assertSame(1, arrears_notifier::run());
+        $this->assertSame(1, $this->count_alerts($sink2->get_messages()));
+    }
+
+    /**
      * With the guardian fee-arrears switch off, no arrears alert is sent.
      *
      * @return void

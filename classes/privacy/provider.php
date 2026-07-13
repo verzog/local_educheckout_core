@@ -262,12 +262,13 @@ class provider implements
         $collection->add_database_table(
             'local_educheckout_core_guardians',
             [
-                'guardianid'   => 'privacy:metadata:educheckout_core_guardians:guardianid',
-                'learnerid'    => 'privacy:metadata:educheckout_core_guardians:learnerid',
-                'relationship' => 'privacy:metadata:educheckout_core_guardians:relationship',
-                'timecreated'  => 'privacy:metadata:educheckout_core_guardians:timecreated',
-                'timemodified' => 'privacy:metadata:educheckout_core_guardians:timemodified',
-                'usermodified' => 'privacy:metadata:educheckout_core_guardians:usermodified',
+                'guardianid'    => 'privacy:metadata:educheckout_core_guardians:guardianid',
+                'learnerid'     => 'privacy:metadata:educheckout_core_guardians:learnerid',
+                'relationship'  => 'privacy:metadata:educheckout_core_guardians:relationship',
+                'consentstatus' => 'privacy:metadata:educheckout_core_guardians:consentstatus',
+                'timecreated'   => 'privacy:metadata:educheckout_core_guardians:timecreated',
+                'timemodified'  => 'privacy:metadata:educheckout_core_guardians:timemodified',
+                'usermodified'  => 'privacy:metadata:educheckout_core_guardians:usermodified',
             ],
             'privacy:metadata:educheckout_core_guardians'
         );

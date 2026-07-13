@@ -332,6 +332,11 @@ Any action that touches many records (bulk delete, bulk copy, bulk enrol) must b
 - **Kill-switch** — a config flag that disables the action entirely without a code change, for when a rule misfires in production.
 - Hide the action's controls while its tasks are queued so it can't be double-fired.
 
+### 8.1 Capped Candidate Queries Must Filter Eligibility *Before* the Cap
+A cron batch that selects the first N rows and then skips the ineligible ones **in PHP** stalls: if the earliest N rows are all ineligible, every run re-selects that same prefix, does nothing, and never advances to eligible work beyond the cap. Push the eligibility filter into the SQL, *before* `LIMIT`, so the capped window only ever holds actionable rows. This bit the guardian arrears notifier **twice** — once for already-alerted / guardian-less charges (Codex *"Filter the arrears batch before applying the cap"*), then again for consent-**pending** guardians (*"Filter arrears candidates by granted consent"*).
+
+The second recurrence has a general cause worth guarding against: **a candidate query's eligibility filter must stay in lock-step with the filter the send/act path applies.** `arrears_notifier::get_alertable_charges()` decides a charge is alertable, but `get_guardian_users()` decides who actually receives it — when the latter gained a `consentstatus = 'granted'` filter, the former had to gain the identical filter or the window stalled on pending-only learners. When you tighten *who* an action targets, re-check every capped candidate query that feeds it and apply the same predicate.
+
 ---
 
 ## 9. Plugin Structure & Boilerplate

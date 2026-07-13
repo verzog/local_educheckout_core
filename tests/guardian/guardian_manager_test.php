@@ -172,6 +172,71 @@ final class guardian_manager_test extends \advanced_testcase {
     }
 
     /**
+     * A new link is granted by default, but pending when consent is required.
+     *
+     * @return void
+     */
+    public function test_link_consent_status(): void {
+        $granted = guardian_manager::link((int) $this->guardian->id, (int) $this->learner->id);
+        $this->assertSame(
+            guardian_manager::CONSENT_GRANTED,
+            guardian_manager::get($granted)->consentstatus
+        );
+
+        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        $other = $this->getDataGenerator()->create_user();
+        $pending = guardian_manager::link((int) $this->guardian->id, (int) $other->id);
+        $this->assertSame(
+            guardian_manager::CONSENT_PENDING,
+            guardian_manager::get($pending)->consentstatus
+        );
+    }
+
+    /**
+     * A pending link withholds guardian access until the learner grants it.
+     *
+     * @return void
+     */
+    public function test_pending_link_withholds_access(): void {
+        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        $id = guardian_manager::link((int) $this->guardian->id, (int) $this->learner->id);
+
+        // While pending, the guardian sees nothing...
+        $this->assertFalse(
+            guardian_manager::is_guardian_of((int) $this->guardian->id, (int) $this->learner->id)
+        );
+        $this->assertEmpty(guardian_manager::get_wards((int) $this->guardian->id));
+        $this->assertEmpty(guardian_manager::get_ward_users((int) $this->guardian->id));
+        $this->assertEmpty(guardian_manager::get_guardian_users((int) $this->learner->id));
+        // ...but the learner still sees the request to act on it.
+        $this->assertCount(1, guardian_manager::get_guardians((int) $this->learner->id));
+
+        // Once granted, access is opened.
+        $this->assertTrue(guardian_manager::grant_consent($id, (int) $this->learner->id));
+        $this->assertTrue(
+            guardian_manager::is_guardian_of((int) $this->guardian->id, (int) $this->learner->id)
+        );
+        $this->assertCount(1, guardian_manager::get_ward_users((int) $this->guardian->id));
+    }
+
+    /**
+     * grant_consent() only lets the learner the link concerns approve it.
+     *
+     * @return void
+     */
+    public function test_grant_consent_is_scoped(): void {
+        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        $id = guardian_manager::link((int) $this->guardian->id, (int) $this->learner->id);
+
+        $other = $this->getDataGenerator()->create_user();
+        $this->assertFalse(guardian_manager::grant_consent($id, (int) $other->id));
+        $this->assertSame(guardian_manager::CONSENT_PENDING, guardian_manager::get($id)->consentstatus);
+
+        $this->assertTrue(guardian_manager::grant_consent($id, (int) $this->learner->id));
+        $this->assertSame(guardian_manager::CONSENT_GRANTED, guardian_manager::get($id)->consentstatus);
+    }
+
+    /**
      * unlink() removes the link.
      *
      * @return void

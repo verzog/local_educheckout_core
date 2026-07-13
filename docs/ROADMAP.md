@@ -427,11 +427,14 @@ certificate, and `messenger` subsystems already built.
     `guardian_manager::revoke_for_learner()` scopes the removal to the learner's
     own links. A profile-navigation node surfaces it to any followed learner
     while the portal is enabled. Read/revoke only — no schema change.
-  - **PR 6 (planned)** — **consent-required links.** A `guardian_consent_required`
-    option makes a new link start pending until the learner approves it; the
-    guardian's access (portal + alerts) is withheld until then. Needs a consent
-    state on the links table, an approve/decline flow on the My guardians page,
-    and access-gating across the guardian-side lookups.
+  - **PR 6 (shipped)** — **consent-required links.** A `guardian_consent_required`
+    option (off by default) makes a new link start **pending** until the learner
+    approves it; the guardian's access — portal, alerts, `is_guardian_of` — is
+    withheld until then. A `consentstatus` column on the links table (default
+    `granted`, so existing links are grandfathered active) carries the state; the
+    guardian-side lookups filter to granted, while the learner's **My guardians**
+    page shows pending requests with **Approve**/**Decline** and the admin list
+    shows each link's status. Full Privacy coverage for the new field.
 
 ## Cross-cutting reminders
 

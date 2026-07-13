@@ -497,6 +497,18 @@ if ($hassiteconfig) {
         )
     );
 
+    // Require the learner's consent before a new guardian link is active. Off
+    // by default and forward-only: existing links stay active, and only links
+    // created while this is on start pending until the learner approves them.
+    $settingsguardians->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/guardian_consent_required',
+            new lang_string('setting_guardian_consent_required', 'local_educheckout_core'),
+            new lang_string('setting_guardian_consent_required_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsguardians);
 
     // Licensing settings page — term length, the expiry kill-switch, and the

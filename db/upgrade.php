@@ -515,5 +515,29 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071218, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071220) {
+        // Add a consent state to guardian links. A default of 'granted' means
+        // every existing link stays active (grandfathered) — only new links
+        // created while consent is required start 'pending'.
+        $guardians = new xmldb_table('local_educheckout_core_guardians');
+        $field = new xmldb_field(
+            'consentstatus',
+            XMLDB_TYPE_CHAR,
+            '16',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            'granted',
+            'relationship'
+        );
+
+        if (!$dbman->field_exists($guardians, $field)) {
+            $dbman->add_field($guardians, $field);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071220, 'local', 'educheckout_core');
+    }
+
     return true;
 }
