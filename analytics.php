@@ -40,32 +40,26 @@ use local_educheckout_core\analytics\analytics_manager;
 admin_externalpage_setup('local_educheckout_core_analytics');
 
 $component = 'local_educheckout_core';
+$download  = optional_param('download', '', PARAM_ALPHA);
 $pageurl   = new moodle_url('/local/educheckout_core/analytics.php');
 $PAGE->set_url($pageurl);
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('analytics_dashboard', $component));
-
-// The analytics kill-switch (CLAUDE.md §8) gates the whole surface.
+// The analytics kill-switch (CLAUDE.md §8) gates the whole surface, including
+// the export, so a disabled dashboard exposes no data through the CSV route.
 if (!analytics_manager::is_enabled()) {
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string('analytics_dashboard', $component));
     echo $OUTPUT->notification(get_string('analytics_disabled', $component), 'info');
     echo $OUTPUT->footer();
     exit;
 }
 
-echo html_writer::tag('p', get_string('analytics_intro', $component));
-
 $overview = analytics_manager::overview();
 $attendance = $overview->attendance;
 
-// Headline figures.
-$table = new html_table();
-$table->attributes['class'] = 'generaltable';
-$table->head = [
-    get_string('analytics_col_metric', $component),
-    get_string('analytics_col_value', $component),
-];
-$table->data = [
+// The headline metric/value pairs, shared by the CSV export and the on-screen
+// table so the two never drift apart.
+$metrics = [
     [
         get_string('analytics_metric_attendance', $component),
         $attendance->rate === null ? '—' : $attendance->rate . '%',
@@ -87,7 +81,41 @@ $table->data = [
         $overview->enrolments,
     ],
 ];
+
+// CSV export of the headline figures: stream before any page output, then stop.
+if ($download === 'csv') {
+    $columns = [
+        'metric' => get_string('analytics_col_metric', $component),
+        'value'  => get_string('analytics_col_value', $component),
+    ];
+    $rows = [];
+    foreach ($metrics as $metric) {
+        $rows[] = ['metric' => $metric[0], 'value' => $metric[1]];
+    }
+    \core\dataformat::download_data('analytics-overview', 'csv', $columns, $rows);
+    exit;
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('analytics_dashboard', $component));
+echo html_writer::tag('p', get_string('analytics_intro', $component));
+
+// Headline figures.
+$table = new html_table();
+$table->attributes['class'] = 'generaltable';
+$table->head = [
+    get_string('analytics_col_metric', $component),
+    get_string('analytics_col_value', $component),
+];
+$table->data = $metrics;
 echo html_writer::table($table);
+
+// Offer the same headline figures as a CSV download.
+echo $OUTPUT->single_button(
+    new moodle_url($pageurl, ['download' => 'csv']),
+    get_string('analytics_download', $component),
+    'get'
+);
 
 // Attendance breakdown — only meaningful once something has been marked.
 if ($attendance->marked > 0) {

@@ -86,7 +86,19 @@ $string['analytics_certificates_trend'] = 'Certificates issued by month';
 $string['analytics_col_metric'] = 'Metric';
 $string['analytics_col_value'] = 'Value';
 $string['analytics_dashboard'] = 'Outcome analytics';
+$string['analytics_digest_body'] = 'Outcome snapshot for {$a->site} as at {$a->date}.
+
+Attendance rate: {$a->attendancerate}
+Learners in arrears: {$a->arrearslearners}
+Total outstanding (AUD): {$a->arrearsamount}
+Certificates issued: {$a->certificates}
+Active enrolments: {$a->enrolments}
+
+View the full dashboard: {$a->url}';
+$string['analytics_digest_rate_none'] = 'no attendance marked yet';
+$string['analytics_digest_subject'] = 'EduCheckout Platform: outcome analytics digest';
 $string['analytics_disabled'] = 'Outcome analytics is switched off. An administrator can enable it in the analytics settings.';
+$string['analytics_download'] = 'Download overview (CSV)';
 $string['analytics_intro'] = 'A cross-domain view of attendance, fees, and completion across the platform.';
 $string['analytics_metric_arrears_amount'] = 'Total outstanding (AUD)';
 $string['analytics_metric_arrears_learners'] = 'Learners in arrears';
@@ -408,6 +420,7 @@ $string['licence_tier_label'] = 'Licensed tier';
 $string['licence_tier_label_help'] = 'The billing tier this site has paid for. Raising the tier immediately clears any active grace period. Reporting continues regardless of tier.';
 $string['licence_tier_updated'] = 'The licensed tier has been updated.';
 $string['managetemplates'] = 'Certificate templates';
+$string['messageprovider:analytics_digest'] = 'Outcome analytics digest';
 $string['messageprovider:application_status'] = 'Course application updates';
 $string['messageprovider:guardian_alert'] = 'Alerts about a linked learner';
 $string['messageprovider:licence_expiry'] = 'EduCheckout Platform licence expiry warnings';
@@ -702,6 +715,8 @@ $string['setting_admissions_enrol_on_accept'] = 'Enrol on acceptance';
 $string['setting_admissions_enrol_on_accept_desc'] = 'When ticked, accepting an application enrols the applicant into the course using manual enrolment (honouring the course\'s manual-enrolment role and duration). Reversing the decision later — moving the application off accepted, or the applicant withdrawing — suspends that enrolment again, so access follows the admissions decision. Off by default; a learner already actively enrolled is left unchanged.';
 $string['setting_admissions_notify_applicant'] = 'Notify applicants of status changes';
 $string['setting_admissions_notify_applicant_desc'] = 'When ticked, an applicant is notified each time a reviewer changes their application status. The communication kill-switch and each user\'s own notification preferences still apply.';
+$string['setting_analytics_digest_enabled'] = 'Email a weekly analytics digest';
+$string['setting_analytics_digest_enabled_desc'] = 'When ticked, administrators are emailed a weekly snapshot of the outcome metrics (attendance rate, arrears, certificates, active enrolments). Off by default; requires outcome analytics to be enabled, and the communication kill-switch still applies.';
 $string['setting_analytics_enabled'] = 'Enable outcome analytics';
 $string['setting_analytics_enabled_desc'] = 'When ticked, the outcome analytics dashboard is available to reviewers. Off by default.';
 $string['setting_attendance_alerts_enabled'] = 'Enable guardian absence alerts';
@@ -802,6 +817,7 @@ $string['task_expire_licences'] = 'EduCheckout Platform: expire term pathway lic
 $string['task_expire_stale_payments'] = 'EduCheckout Platform: expire stale pending payments';
 $string['task_notify_attendance_absences'] = 'Notify guardians of learner absences';
 $string['task_notify_guardian_arrears'] = 'Notify guardians of learner fee arrears';
+$string['task_send_analytics_digest'] = 'EduCheckout Platform: send outcome analytics digest';
 $string['template_add'] = 'Add template';
 $string['template_body'] = 'Certificate body';
 $string['template_body_help'] = 'The certificate layout, edited with the visual editor. Insert images such as logos or a background directly — they are embedded in the generated PDF. Use the tokens listed below for issue-time values, and put finer styling in the Additional CSS field.';

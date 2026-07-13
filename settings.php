@@ -649,6 +649,19 @@ if ($hassiteconfig) {
         )
     );
 
+    // Opt-in for the weekly outcome-analytics digest email to administrators.
+    // Off by default and separate from the analytics kill-switch, so enabling
+    // the dashboard never silently starts sending scheduled email. Also subject
+    // to the communication kill-switch on the Communication settings page.
+    $settingsanalytics->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/analytics_digest_enabled',
+            new lang_string('setting_analytics_digest_enabled', 'local_educheckout_core'),
+            new lang_string('setting_analytics_digest_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsanalytics);
 
     // Licensing settings page — term length, the expiry kill-switch, and the

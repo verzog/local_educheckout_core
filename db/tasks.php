@@ -131,4 +131,19 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Emails administrators the outcome-analytics digest once a week, at 06:30
+    // on Monday — clear of the overnight sweeps (02:00-04:20) and timed for the
+    // start of the working week. A no-op unless analytics and the digest opt-in
+    // are both on, so a site never receives it until deliberately enabled.
+    [
+        'classname'  => 'local_educheckout_core\task\send_analytics_digest',
+        'blocking'   => 0,
+        'minute'     => '30',
+        'hour'       => '6',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '1',
+        'disabled'   => 0,
+    ],
 ];
