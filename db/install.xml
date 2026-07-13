@@ -704,5 +704,34 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_educheckout_core_attendance" COMMENT="EduCheckout Platform per-learner attendance marks against a scheduled session.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="sessionid"    TYPE="int"  LENGTH="10" NOTNULL="true"
+                                   COMMENT="FK → sessions.id this mark is for."/>
+        <FIELD NAME="userid"       TYPE="int"  LENGTH="10" NOTNULL="true"
+                                   COMMENT="FK → mdl_user.id the learner marked."/>
+        <FIELD NAME="status"       TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="present"
+                                   COMMENT="Attendance status: present, absent, late, or excused."/>
+        <FIELD NAME="remarks"      TYPE="text"             NOTNULL="false"
+                                   COMMENT="Optional free-text remark (e.g. reason for absence). NULL = none."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"  LENGTH="10" NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id who took or last changed the mark."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_sessionid"    TYPE="foreign" FIELDS="sessionid" REFTABLE="local_educheckout_core_sessions" REFFIELDS="id"/>
+        <KEY NAME="fk_userid"       TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- One mark per learner per session. Composite, so it does not collide
+             with the single-field foreign keys above. -->
+        <INDEX NAME="idx_attendance_session_user" UNIQUE="true" FIELDS="sessionid, userid"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

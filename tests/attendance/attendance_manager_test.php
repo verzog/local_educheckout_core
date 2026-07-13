@@ -1,0 +1,176 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EduCheckout Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Unit tests for the EduCheckout Platform attendance manager.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckout_core\attendance;
+
+use local_educheckout_core\timetabling\resource_manager;
+use local_educheckout_core\timetabling\schedule_manager;
+
+/**
+ * Tests recording and reading per-learner session attendance.
+ *
+ * @package    local_educheckout_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ * @covers     \local_educheckout_core\attendance\attendance_manager
+ */
+final class attendance_manager_test extends \advanced_testcase {
+    /** A fixed base timestamp the session window is built from. */
+    const BASE = 1600000000;
+
+    /** @var int A session id to mark against. */
+    private $sessionid;
+
+    /**
+     * Resets the database, acts as admin, and books a session to mark.
+     *
+     * @return void
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $room = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
+        $this->sessionid = schedule_manager::book((object) [
+            'resourceid' => $room,
+            'title'      => 'Lesson',
+            'starttime'  => self::BASE,
+            'endtime'    => self::BASE + HOURSECS,
+        ]);
+    }
+
+    /**
+     * A mark is created and can be read back for the learner.
+     *
+     * @return void
+     */
+    public function test_mark_creates_and_reads(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $id = attendance_manager::mark($this->sessionid, (int) $user->id, attendance_manager::STATUS_PRESENT);
+
+        $this->assertGreaterThan(0, $id);
+        $mark = attendance_manager::get_mark($this->sessionid, (int) $user->id);
+        $this->assertNotNull($mark);
+        $this->assertSame(attendance_manager::STATUS_PRESENT, $mark->status);
+    }
+
+    /**
+     * Re-marking a learner updates the existing row instead of duplicating it.
+     *
+     * @return void
+     */
+    public function test_mark_updates_existing(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $first = attendance_manager::mark($this->sessionid, (int) $user->id, attendance_manager::STATUS_PRESENT);
+        $second = attendance_manager::mark(
+            $this->sessionid,
+            (int) $user->id,
+            attendance_manager::STATUS_ABSENT,
+            'Called in sick'
+        );
+
+        $this->assertSame($first, $second);
+        $this->assertCount(1, attendance_manager::get_for_session($this->sessionid));
+        $mark = attendance_manager::get_mark($this->sessionid, (int) $user->id);
+        $this->assertSame(attendance_manager::STATUS_ABSENT, $mark->status);
+        $this->assertSame('Called in sick', $mark->remarks);
+    }
+
+    /**
+     * An unknown status value is rejected.
+     *
+     * @return void
+     */
+    public function test_mark_rejects_unknown_status(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $this->assertSame(0, attendance_manager::mark($this->sessionid, (int) $user->id, 'truant'));
+        $this->assertEmpty(attendance_manager::get_for_session($this->sessionid));
+    }
+
+    /**
+     * A mark against a session that does not exist is rejected.
+     *
+     * @return void
+     */
+    public function test_mark_rejects_missing_session(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $this->assertSame(0, attendance_manager::mark(0, (int) $user->id, attendance_manager::STATUS_PRESENT));
+        $this->assertSame(
+            0,
+            attendance_manager::mark($this->sessionid + 999, (int) $user->id, attendance_manager::STATUS_PRESENT)
+        );
+    }
+
+    /**
+     * get_for_session() returns one row per learner, keyed by user id.
+     *
+     * @return void
+     */
+    public function test_get_for_session_keyed_by_user(): void {
+        $alice = $this->getDataGenerator()->create_user();
+        $bob = $this->getDataGenerator()->create_user();
+
+        attendance_manager::mark($this->sessionid, (int) $alice->id, attendance_manager::STATUS_PRESENT);
+        attendance_manager::mark($this->sessionid, (int) $bob->id, attendance_manager::STATUS_LATE);
+
+        $marks = attendance_manager::get_for_session($this->sessionid);
+        $this->assertCount(2, $marks);
+        $this->assertArrayHasKey((int) $alice->id, $marks);
+        $this->assertArrayHasKey((int) $bob->id, $marks);
+        $this->assertSame(attendance_manager::STATUS_PRESENT, $marks[(int) $alice->id]->status);
+        $this->assertSame(attendance_manager::STATUS_LATE, $marks[(int) $bob->id]->status);
+    }
+
+    /**
+     * delete() removes a mark.
+     *
+     * @return void
+     */
+    public function test_delete_removes_mark(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $id = attendance_manager::mark($this->sessionid, (int) $user->id, attendance_manager::STATUS_EXCUSED);
+
+        $this->assertTrue(attendance_manager::delete($id));
+        $this->assertNull(attendance_manager::get($id));
+        $this->assertEmpty(attendance_manager::get_for_session($this->sessionid));
+    }
+
+    /**
+     * statuses() lists exactly the four supported values.
+     *
+     * @return void
+     */
+    public function test_statuses(): void {
+        $this->assertSame(
+            [
+                attendance_manager::STATUS_PRESENT,
+                attendance_manager::STATUS_ABSENT,
+                attendance_manager::STATUS_LATE,
+                attendance_manager::STATUS_EXCUSED,
+            ],
+            attendance_manager::statuses()
+        );
+    }
+}

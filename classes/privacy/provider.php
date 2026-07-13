@@ -309,6 +309,23 @@ class provider implements
             'privacy:metadata:educheckout_core_guardianalerts'
         );
 
+        // An attendance mark records whether a learner attended a session, so it
+        // is that learner's personal data (userid). The usermodified is whoever
+        // took or last changed the mark.
+        $collection->add_database_table(
+            'local_educheckout_core_attendance',
+            [
+                'sessionid'    => 'privacy:metadata:educheckout_core_attendance:sessionid',
+                'userid'       => 'privacy:metadata:educheckout_core_attendance:userid',
+                'status'       => 'privacy:metadata:educheckout_core_attendance:status',
+                'remarks'      => 'privacy:metadata:educheckout_core_attendance:remarks',
+                'timecreated'  => 'privacy:metadata:educheckout_core_attendance:timecreated',
+                'timemodified' => 'privacy:metadata:educheckout_core_attendance:timemodified',
+                'usermodified' => 'privacy:metadata:educheckout_core_attendance:usermodified',
+            ],
+            'privacy:metadata:educheckout_core_attendance'
+        );
+
         return $collection;
     }
 
@@ -350,7 +367,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} ga WHERE ga.guardianid = :userid18)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} gal WHERE gal.learnerid = :userid19)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_resources} res WHERE res.usermodified = :userid20)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_sessions} ses WHERE ses.usermodified = :userid21))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_sessions} ses WHERE ses.usermodified = :userid21)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} att WHERE att.userid = :userid22)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} attm WHERE attm.usermodified = :userid23))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -375,6 +394,8 @@ class provider implements
             'userid19'     => $userid,
             'userid20'     => $userid,
             'userid21'     => $userid,
+            'userid22'     => $userid,
+            'userid23'     => $userid,
         ]);
 
         return $contextlist;
@@ -469,6 +490,14 @@ class provider implements
 
         // Admins who created or last changed a scheduled session.
         $sql = "SELECT usermodified FROM {local_educheckout_core_sessions} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Learners appear by userid on their attendance marks; whoever took a
+        // mark appears via usermodified (the 0 placeholder is skipped).
+        $sql = "SELECT userid FROM {local_educheckout_core_attendance}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT usermodified FROM {local_educheckout_core_attendance} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -776,6 +805,42 @@ class provider implements
                     (object) ['records' => array_values($arrearsalerts)]
                 );
             }
+
+            // Export this learner's own attendance marks.
+            $attendance = $DB->get_records(
+                'local_educheckout_core_attendance',
+                ['userid' => $userid]
+            );
+            if ($attendance) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Attendance'],
+                    (object) ['records' => array_values($attendance)]
+                );
+            }
+
+            // Export the audit trail for marks this user took on other learners
+            // (their own attendance is covered above via userid). Only the
+            // marker's own audit fields are exported: another learner's identity
+            // and attendance status are that learner's personal data, so a
+            // marker's export must not disclose who else was present or absent.
+            $markstaken = $DB->get_records_select(
+                'local_educheckout_core_attendance',
+                'usermodified = :usermodified AND userid <> :userid',
+                ['usermodified' => $userid, 'userid' => $userid]
+            );
+            if ($markstaken) {
+                $markaudit = array_map(static function ($mark) {
+                    return (object) [
+                        'markid'       => $mark->id,
+                        'sessionid'    => $mark->sessionid,
+                        'timemodified' => $mark->timemodified,
+                    ];
+                }, array_values($markstaken));
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Attendance marks taken'],
+                    (object) ['records' => $markaudit]
+                );
+            }
         }
     }
 
@@ -810,6 +875,9 @@ class provider implements
         );
 
         $DB->delete_records('local_educheckout_core_users');
+        // Attendance marks are per-learner data with no dependants, so every
+        // row goes; nothing references them.
+        $DB->delete_records('local_educheckout_core_attendance');
         // Invoice, allocation, adjustment, and webhook-event rows reference
         // payments or charges, so they go before those tables.
         $DB->delete_records('local_educheckout_core_invoices');
@@ -917,6 +985,9 @@ class provider implements
             );
 
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
+            // This learner's own attendance marks go; this user's authorship of
+            // another learner's marks is anonymised below, not deleted.
+            $DB->delete_records('local_educheckout_core_attendance', ['userid' => $userid]);
             // Invoice, allocation, and webhook-event rows reference payments (and
             // allocations reference charges), so they go before those tables.
             $DB->delete_records('local_educheckout_core_invoices', ['userid' => $userid]);
@@ -1032,6 +1103,14 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // Anonymise this user's authorship of another learner's attendance
+            // mark (their own marks are already deleted above).
+            $DB->set_field(
+                'local_educheckout_core_attendance',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -1073,6 +1152,9 @@ class provider implements
         );
 
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
+        // These learners' own attendance marks go; their authorship of another
+        // learner's marks is anonymised below, not deleted.
+        $DB->delete_records_select('local_educheckout_core_attendance', "userid $insql", $inparams);
         // Invoice, allocation, and webhook-event rows reference payments (and
         // allocations reference charges), so they go before those tables.
         $DB->delete_records_select('local_educheckout_core_invoices', "userid $insql", $inparams);
@@ -1187,6 +1269,15 @@ class provider implements
         );
         $DB->set_field_select(
             'local_educheckout_core_guardians',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        // Anonymise these users' authorship of another learner's attendance
+        // marks (their own marks are already deleted above).
+        $DB->set_field_select(
+            'local_educheckout_core_attendance',
             'usermodified',
             0,
             "usermodified $insql",
