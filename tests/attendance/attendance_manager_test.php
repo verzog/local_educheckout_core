@@ -38,6 +38,9 @@ final class attendance_manager_test extends \advanced_testcase {
     /** @var int A session id to mark against. */
     private $sessionid;
 
+    /** @var int A bookable room resource id. */
+    private $roomid;
+
     /**
      * Resets the database, acts as admin, and books a session to mark.
      *
@@ -49,12 +52,31 @@ final class attendance_manager_test extends \advanced_testcase {
         $this->setAdminUser();
         set_config('attendance_enabled', 1, 'local_educheckout_core');
 
-        $room = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
+        $this->roomid = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
         $this->sessionid = schedule_manager::book((object) [
-            'resourceid' => $room,
+            'resourceid' => $this->roomid,
             'title'      => 'Lesson',
             'starttime'  => self::BASE,
             'endtime'    => self::BASE + HOURSECS,
+        ]);
+    }
+
+    /**
+     * Books a one-hour session for a course at an hour offset on the shared room.
+     *
+     * @param  int $courseid   The course the session is for.
+     * @param  int $starthours Hours from the base timestamp for the start.
+     * @return int             The booked session id.
+     */
+    private function course_session(int $courseid, int $starthours): int {
+        $start = self::BASE + ($starthours * HOURSECS);
+
+        return schedule_manager::book((object) [
+            'resourceid' => $this->roomid,
+            'courseid'   => $courseid,
+            'title'      => 'Lesson',
+            'starttime'  => $start,
+            'endtime'    => $start + HOURSECS,
         ]);
     }
 
@@ -255,6 +277,56 @@ final class attendance_manager_test extends \advanced_testcase {
         $this->assertSame('Sick', $row->remarks);
         $this->assertSame('Lesson', $row->title);
         $this->assertSame(self::BASE, (int) $row->starttime);
+    }
+
+    /**
+     * course_summary() tallies each roster learner's marks and rate.
+     *
+     * @return void
+     */
+    public function test_course_summary(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $alice = $this->getDataGenerator()->create_user();
+        $bob = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($alice->id, $course->id);
+        $this->getDataGenerator()->enrol_user($bob->id, $course->id);
+
+        // Two sessions for the course.
+        $one = $this->course_session($course->id, 9);
+        $two = $this->course_session($course->id, 11);
+
+        // Alice: present then late (both attended → 100%). Bob: absent then
+        // excused (attended none of the marked → 0%).
+        attendance_manager::mark($one, (int) $alice->id, attendance_manager::STATUS_PRESENT);
+        attendance_manager::mark($two, (int) $alice->id, attendance_manager::STATUS_LATE);
+        attendance_manager::mark($one, (int) $bob->id, attendance_manager::STATUS_ABSENT);
+        attendance_manager::mark($two, (int) $bob->id, attendance_manager::STATUS_EXCUSED);
+
+        $summary = attendance_manager::course_summary((int) $course->id);
+
+        $this->assertEqualsCanonicalizing([(int) $alice->id, (int) $bob->id], array_keys($summary));
+        $this->assertSame(1, $summary[(int) $alice->id]->present);
+        $this->assertSame(1, $summary[(int) $alice->id]->late);
+        $this->assertSame(100, $summary[(int) $alice->id]->rate);
+        $this->assertSame(1, $summary[(int) $bob->id]->absent);
+        $this->assertSame(1, $summary[(int) $bob->id]->excused);
+        $this->assertSame(0, $summary[(int) $bob->id]->rate);
+    }
+
+    /**
+     * A learner with no marks yet has a null rate, not a divide-by-zero.
+     *
+     * @return void
+     */
+    public function test_course_summary_unmarked_learner(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+        $this->course_session($course->id, 9);
+
+        $summary = attendance_manager::course_summary((int) $course->id);
+        $this->assertNull($summary[(int) $user->id]->rate);
+        $this->assertSame(0, $summary[(int) $user->id]->marked);
     }
 
     /**
