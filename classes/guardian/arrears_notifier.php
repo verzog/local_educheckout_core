@@ -158,6 +158,9 @@ class arrears_notifier {
     private static function get_alertable_charges(int $limit): array {
         global $DB;
 
+        // The guardian must be consent-granted, matching get_guardian_users():
+        // a charge whose learner has only pending guardians is not alertable, so
+        // it must not occupy the capped window and starve later learners.
         $sql = "SELECT c.*
                   FROM {" . charge_manager::TABLE . "} c
                  WHERE c.status = :status
@@ -167,6 +170,7 @@ class arrears_notifier {
                            SELECT 1
                              FROM {local_educheckout_core_guardians} g
                             WHERE g.learnerid = c.userid
+                              AND g.consentstatus = :granted
                               AND NOT EXISTS (
                                       SELECT 1
                                         FROM {" . self::TABLE . "} a
@@ -175,8 +179,9 @@ class arrears_notifier {
               ORDER BY c.userid ASC, c.duedate ASC, c.id ASC";
 
         return $DB->get_records_sql($sql, [
-            'status' => charge_manager::STATUS_OUTSTANDING,
-            'now'    => time(),
+            'status'  => charge_manager::STATUS_OUTSTANDING,
+            'now'     => time(),
+            'granted' => guardian_manager::CONSENT_GRANTED,
         ], 0, $limit);
     }
 
