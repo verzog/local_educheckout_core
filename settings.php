@@ -620,6 +620,26 @@ if ($hassiteconfig) {
 
     $ADMIN->add('educheckout_core', $settingsattendance);
 
+    // Analytics settings page — the master switch for the outcome dashboard.
+    $settingsanalytics = new admin_settingpage(
+        'local_educheckout_core_analytics_settings',
+        new lang_string('settings_analytics', 'local_educheckout_core'),
+        'local/educheckout_core:managesettings'
+    );
+
+    // Kill-switch for analytics (CLAUDE.md §8). Off by default: with it unticked
+    // the outcome analytics surface is unavailable.
+    $settingsanalytics->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/analytics_enabled',
+            new lang_string('setting_analytics_enabled', 'local_educheckout_core'),
+            new lang_string('setting_analytics_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingsanalytics);
+
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
     // dashboard; only the price id is referenced here, so this plugin never owns

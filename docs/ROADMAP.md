@@ -522,6 +522,28 @@ built.
     late over recorded marks), downloadable as CSV via `\core\dataformat`.
     Kill-switch–gated, manager-only. This completes the attendance lane.
 
+## 15. Performance & attendance analytics
+
+The dashboard (§1) is billing/enrolment-focused; student-outcome and attendance
+analytics are the §9 gap this lane closes. It reads the data the earlier lanes
+already produce — attendance marks, fee charges, certificates, the enrolment
+envelope — and surfaces it as cross-domain metrics. Read-only; no storage of its
+own.
+
+- **Phasing:**
+  - **PR 1 (shipped)** — aggregation foundation. `analytics_manager` derives the
+    headline metrics from existing tables: `attendance_breakdown()` (counts per
+    status + an overall attendance rate), `arrears()` (learners owing + total
+    outstanding, in one grouped query), `certificates_issued()` (a completion
+    signal), `active_enrolments()`, and an `overview()` bundling them. Gated by
+    the `analytics_enabled` kill-switch + settings page. Reuses the `viewreports`
+    capability; no new schema or personal data.
+  - **PR 2 (planned)** — the **analytics dashboard** page (`viewreports`) that
+    renders the overview with charts, plus the cohort/time-series trends
+    (attendance and issuance over recent months).
+  - **PR 3 (planned)** — a scheduled **digest** and exportable reports.
+  - **PR 4 (planned)** — privacy note (aggregates only), lang, roadmap, tests.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow
