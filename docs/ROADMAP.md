@@ -544,7 +544,16 @@ own.
     monthly trend charts for attendance rate (`attendance_trend()`) and
     certificate issuance (`certificates_trend()`). Month buckets use calendar
     arithmetic in the server timezone (never `DAYSECS`, §5.6). Kill-switch–gated.
-  - **PR 3 (planned)** — a scheduled **digest** and exportable reports.
+  - **PR 3 (shipped)** — a scheduled **digest** and exportable reports. A
+    `digest` class composes a plain-text snapshot of the headline metrics
+    (attendance rate, arrears, certificates, active enrolments) with a deep-link
+    to the dashboard, sent to administrators by the `send_analytics_digest`
+    scheduled task (weekly, Mondays 06:30). Gated by the analytics kill-switch
+    plus a dedicated `analytics_digest_enabled` opt-in (off by default) and the
+    communication kill-switch inside the messenger; reports aggregates only, so
+    no learner-level personal data leaves the site. The dashboard (`analytics.php`)
+    also gains a **CSV export** of the headline figures via `\core\dataformat`,
+    itself kill-switch–gated so a disabled dashboard exposes nothing.
   - **PR 4 (planned)** — privacy note (aggregates only), lang, roadmap, tests.
 
 ## Cross-cutting reminders

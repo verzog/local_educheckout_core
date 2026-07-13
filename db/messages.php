@@ -36,6 +36,22 @@ defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
 
+    // The analytics_digest provider carries the periodic outcome-analytics
+    // snapshot (attendance rate, arrears, certificates, enrolments) to whoever
+    // runs the site.
+    //
+    // Fired by classes/task/send_analytics_digest.php on its schedule, but only
+    // when analytics and the digest opt-in are both on. Site administrators
+    // receive it, since the figures are platform-wide operational metrics, and
+    // it reports aggregates only — no learner-level personal data.
+    'analytics_digest' => [
+        'capability' => 'moodle/site:config',
+        'defaults'   => [
+            'popup' => MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+
     // The tier_overage provider is sent when active enrolments exceed the licensed tier.
     //
     // Fired by classes/task/count_enrolments.php in two situations:
