@@ -48,19 +48,20 @@ class clash_report {
      *                           and ->learners (the count of clashing learners).
      */
     public static function find(int $from = 0, ?string $type = null): array {
-        global $DB;
+        global $CFG, $DB;
+
+        // Grade roles decide who counts as a learner (see the closure below).
+        require_once($CFG->libdir . '/gradelib.php');
 
         // Only sessions tied to a course can clash a learner; order by start so
-        // the pairwise scan can stop early once windows no longer overlap.
+        // the pairwise scan can stop early once windows no longer overlap. The
+        // type filter is applied per pair, not here, so a mixed pair (e.g. an
+        // exam overlapping a class) still surfaces under the exam filter.
         $select = 'courseid IS NOT NULL';
         $params = [];
         if ($from > 0) {
             $select .= ' AND endtime >= :from';
             $params['from'] = $from;
-        }
-        if ($type !== null) {
-            $select .= ' AND sessiontype = :type';
-            $params['type'] = $type;
         }
         $sessions = array_values(
             $DB->get_records_select(
@@ -74,21 +75,15 @@ class clash_report {
             )
         );
 
-        // Active-enrolled learner ids per course, resolved once and reused.
+        // Gradable (learner-role) user ids per course, resolved once and reused.
+        // A deleted course has no learners, so skip it rather than error.
         $enrolcache = [];
-        $enrolled = function (int $courseid) use (&$enrolcache): array {
+        $learners = function (int $courseid) use (&$enrolcache): array {
+            global $DB;
             if (!array_key_exists($courseid, $enrolcache)) {
-                $users = get_enrolled_users(
-                    \context_course::instance($courseid),
-                    '',
-                    0,
-                    'u.id',
-                    null,
-                    0,
-                    0,
-                    true
-                );
-                $enrolcache[$courseid] = array_keys($users);
+                $enrolcache[$courseid] = $DB->record_exists('course', ['id' => $courseid])
+                    ? array_keys(get_gradable_users($courseid))
+                    : [];
             }
             return $enrolcache[$courseid];
         };
@@ -109,8 +104,13 @@ class clash_report {
                 if ((int) $a->courseid === (int) $b->courseid) {
                     continue;
                 }
+                // With a type filter, keep a pair when either session is of that
+                // type, so an exam clashing a class still counts for exams.
+                if ($type !== null && $a->sessiontype !== $type && $b->sessiontype !== $type) {
+                    continue;
+                }
 
-                $shared = array_intersect($enrolled((int) $a->courseid), $enrolled((int) $b->courseid));
+                $shared = array_intersect($learners((int) $a->courseid), $learners((int) $b->courseid));
                 if ($shared) {
                     $clashes[] = (object) [
                         'sessiona' => $a,

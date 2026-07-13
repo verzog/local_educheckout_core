@@ -167,9 +167,17 @@ class schedule_manager {
             }
 
             $now = time();
-            $type = in_array($data->sessiontype ?? '', self::types(), true)
-                ? $data->sessiontype
-                : self::TYPE_CLASS;
+            // A supplied, valid type wins; otherwise preserve an existing
+            // session's stored type (a partial update must not declassify an
+            // exam), and default a new session to class.
+            if (isset($data->sessiontype) && in_array($data->sessiontype, self::types(), true)) {
+                $type = $data->sessiontype;
+            } else if ($existingid > 0) {
+                $type = (string) ($DB->get_field(self::TABLE, 'sessiontype', ['id' => $existingid])
+                    ?: self::TYPE_CLASS);
+            } else {
+                $type = self::TYPE_CLASS;
+            }
             $record = (object) [
                 'resourceid'   => $resourceid,
                 'courseid'     => !empty($data->courseid) ? (int) $data->courseid : null,

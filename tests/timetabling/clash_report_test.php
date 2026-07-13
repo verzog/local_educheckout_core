@@ -158,4 +158,41 @@ final class clash_report_test extends \advanced_testcase {
         $this->assertCount(1, clash_report::find(0, schedule_manager::TYPE_EXAM));
         $this->assertCount(2, clash_report::find());
     }
+
+    /**
+     * A mixed exam/class overlap still surfaces under the exam filter.
+     *
+     * @return void
+     */
+    public function test_type_filter_includes_mixed(): void {
+        $ca = $this->getDataGenerator()->create_course();
+        $cb = $this->getDataGenerator()->create_course();
+        $this->learner_in([$ca->id, $cb->id]);
+
+        // An exam on one course overlapping a class on the other.
+        $this->book($this->rooma, $ca->id, 9, 2, schedule_manager::TYPE_EXAM);
+        $this->book($this->roomb, $cb->id, 10, 1, schedule_manager::TYPE_CLASS);
+
+        $this->assertCount(1, clash_report::find(0, schedule_manager::TYPE_EXAM));
+    }
+
+    /**
+     * Only gradable (learner-role) enrolments count; a teacher does not clash.
+     *
+     * @return void
+     */
+    public function test_only_learner_roles_counted(): void {
+        $ca = $this->getDataGenerator()->create_course();
+        $cb = $this->getDataGenerator()->create_course();
+
+        // A teacher in both courses is not a learner, so no clash is reported.
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $ca->id, 'editingteacher');
+        $this->getDataGenerator()->enrol_user($teacher->id, $cb->id, 'editingteacher');
+
+        $this->book($this->rooma, $ca->id, 9, 2);
+        $this->book($this->roomb, $cb->id, 10, 1);
+
+        $this->assertEmpty(clash_report::find());
+    }
 }
