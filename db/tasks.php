@@ -115,4 +115,20 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Alerts guardians when a linked learner is marked absent. Runs at 04:20,
+    // after the day's attendance is expected to have been marked and clear of
+    // the other overnight sweeps. Idempotent — a guardian is alerted once per
+    // absence mark — and a no-op when attendance, the guardian portal, or
+    // absence alerts are disabled.
+    [
+        'classname'  => 'local_educheckout_core\task\notify_attendance_absences',
+        'blocking'   => 0,
+        'minute'     => '20',
+        'hour'       => '4',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];

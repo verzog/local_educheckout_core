@@ -505,8 +505,16 @@ built.
     `get_gradable_users()`) — and saves each present/absent/late/excused choice
     through the manager. The save loop iterates the server-side roster, so a
     tampered status for a non-roster user is ignored. Kill-switch–gated.
-  - **PR 3 (planned)** — **absence alerts** to guardians (reusing the guardian
-    messenger + granted-consent filter) plus a learner/guardian attendance view.
+  - **PR 3 (shipped)** — **absence alerts + attendance view.** A daily
+    `notify_attendance_absences` task runs `absence_notifier`, which alerts a
+    learner's consent-granted guardians (via the guardian messenger) once per
+    absence mark — idempotent through an `absencealerts` dedup table, filtered
+    in SQL before the cap (§8.1), and re-checking each mark is still an absence
+    before sending. Only genuine absences alert (excused/late do not). A shared
+    `myattendance.php` view shows a learner their own record, or a
+    consent-granted guardian a ward's (linked from the alert e-mail, the guardian
+    portal, and a profile node). Gated by attendance, the guardian portal, and a
+    dedicated absence-alert opt-in, plus the communication kill-switch per send.
   - **PR 4 (planned)** — **registers / summary report** (per-course and
     per-learner attendance %, exportable).
 

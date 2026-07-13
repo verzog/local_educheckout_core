@@ -534,4 +534,16 @@ function local_educheckout_core_myprofile_navigation(
             new moodle_url('/local/educheckout_core/mytimetable.php')
         ));
     }
+
+    // The attendance view appears while attendance is enabled; the page itself
+    // shows the user's marks (or a "nothing recorded" note when they have none).
+    if (\local_educheckout_core\attendance\attendance_manager::is_enabled()) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_myattendance',
+            get_string('myattendance_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/myattendance.php')
+        ));
+    }
 }

@@ -667,5 +667,38 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071300, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071303) {
+        // Add the guardian absence-alert log. The composite unique index on
+        // (guardianid, attendanceid) keeps alerts idempotent — one per guardian
+        // per absence mark — and is distinct from the single-field foreign keys.
+        $alerts = new xmldb_table('local_educheckout_core_absencealerts');
+
+        $alerts->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $alerts->add_field('guardianid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $alerts->add_field('learnerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $alerts->add_field('attendanceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $alerts->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $alerts->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $alerts->add_key('fk_guardianid', XMLDB_KEY_FOREIGN, ['guardianid'], 'user', ['id']);
+        $alerts->add_key('fk_learnerid', XMLDB_KEY_FOREIGN, ['learnerid'], 'user', ['id']);
+        $alerts->add_key(
+            'fk_attendanceid',
+            XMLDB_KEY_FOREIGN,
+            ['attendanceid'],
+            'local_educheckout_core_attendance',
+            ['id']
+        );
+
+        $alerts->add_index('idx_absencealert_mark', XMLDB_INDEX_UNIQUE, ['guardianid', 'attendanceid']);
+
+        if (!$dbman->table_exists($alerts)) {
+            $dbman->create_table($alerts);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071303, 'local', 'educheckout_core');
+    }
+
     return true;
 }

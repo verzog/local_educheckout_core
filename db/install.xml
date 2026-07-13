@@ -733,5 +733,29 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_educheckout_core_absencealerts" COMMENT="EduCheckout Platform log of guardian absence alerts already sent.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="guardianid"   TYPE="int" LENGTH="10" NOTNULL="true"
+                                   COMMENT="FK → mdl_user.id of the guardian alerted."/>
+        <FIELD NAME="learnerid"    TYPE="int" LENGTH="10" NOTNULL="true"
+                                   COMMENT="FK → mdl_user.id of the absent learner."/>
+        <FIELD NAME="attendanceid" TYPE="int" LENGTH="10" NOTNULL="true"
+                                   COMMENT="FK → attendance.id the alert covered; keeps absence alerts idempotent per mark."/>
+        <FIELD NAME="timecreated"  TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_guardianid"   TYPE="foreign" FIELDS="guardianid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_learnerid"    TYPE="foreign" FIELDS="learnerid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_attendanceid" TYPE="foreign" FIELDS="attendanceid" REFTABLE="local_educheckout_core_attendance" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- One absence alert per guardian per attendance mark. Composite, so it
+             does not collide with the single-field foreign keys above. -->
+        <INDEX NAME="idx_absencealert_mark" UNIQUE="true" FIELDS="guardianid, attendanceid"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>
