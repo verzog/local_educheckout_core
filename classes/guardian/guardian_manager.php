@@ -110,6 +110,29 @@ class guardian_manager {
     }
 
     /**
+     * Removes a guardian link on behalf of the learner it concerns.
+     *
+     * Scoped to the learner: a learner may revoke only a guardian that follows
+     * them, never a link between other users. Returns false when the link does
+     * not belong to this learner (or does not exist).
+     *
+     * @param  int  $id        The link id.
+     * @param  int  $learnerid The learner revoking the link.
+     * @return bool            True if the link was removed.
+     */
+    public static function revoke_for_learner(int $id, int $learnerid): bool {
+        global $DB;
+
+        if (!$DB->record_exists(self::TABLE, ['id' => $id, 'learnerid' => $learnerid])) {
+            return false;
+        }
+
+        $DB->delete_records(self::TABLE, ['id' => $id, 'learnerid' => $learnerid]);
+
+        return true;
+    }
+
+    /**
      * Returns a link by id, or null if it does not exist.
      *
      * @param  int             $id The link id.

@@ -151,6 +151,27 @@ final class guardian_manager_test extends \advanced_testcase {
     }
 
     /**
+     * revoke_for_learner() removes the learner's own link, but not another's.
+     *
+     * @return void
+     */
+    public function test_revoke_for_learner_is_scoped(): void {
+        $id = guardian_manager::link((int) $this->guardian->id, (int) $this->learner->id);
+
+        // A different learner cannot revoke a link that is not about them.
+        $other = $this->getDataGenerator()->create_user();
+        $this->assertFalse(guardian_manager::revoke_for_learner($id, (int) $other->id));
+        $this->assertNotNull(guardian_manager::get($id));
+
+        // The learner the link concerns can revoke it.
+        $this->assertTrue(guardian_manager::revoke_for_learner($id, (int) $this->learner->id));
+        $this->assertNull(guardian_manager::get($id));
+
+        // A second revoke of the now-gone link reports nothing removed.
+        $this->assertFalse(guardian_manager::revoke_for_learner($id, (int) $this->learner->id));
+    }
+
+    /**
      * unlink() removes the link.
      *
      * @return void
