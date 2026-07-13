@@ -44,6 +44,16 @@ $listurl   = new moodle_url('/local/educheckout_core/resources.php');
 $editurl   = new moodle_url('/local/educheckout_core/resource_edit.php', ['id' => $id]);
 $PAGE->set_url($editurl);
 
+// The timetabling kill-switch (CLAUDE.md §8) gates the whole surface: with it
+// off, resources cannot be created or edited.
+if (!resource_manager::is_enabled()) {
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string('resources', $component));
+    echo $OUTPUT->notification(get_string('timetabling_disabled', $component), 'info');
+    echo $OUTPUT->footer();
+    exit;
+}
+
 if ($id) {
     $resource = resource_manager::get($id);
     if (!$resource) {

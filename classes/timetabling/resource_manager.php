@@ -84,7 +84,9 @@ class resource_manager {
 
         $now = time();
         $type = in_array($data->type ?? '', self::types(), true) ? $data->type : self::TYPE_OTHER;
-        $capacity = (isset($data->capacity) && $data->capacity !== '' && (int) $data->capacity > 0)
+        // Blank stays null (unspecified); an explicit number — including 0 — is
+        // kept, so a stored 0 stays distinct from "not specified".
+        $capacity = (isset($data->capacity) && trim((string) $data->capacity) !== '')
             ? (int) $data->capacity
             : null;
         $location = (isset($data->location) && trim((string) $data->location) !== '')
@@ -96,7 +98,9 @@ class resource_manager {
             'name'         => trim((string) ($data->name ?? '')),
             'capacity'     => $capacity,
             'location'     => $location,
-            'active'       => empty($data->active) ? 0 : 1,
+            // Default to bookable when active is not supplied (e.g. an API
+            // caller giving only type/name), matching the table/form default.
+            'active'       => !isset($data->active) ? 1 : (empty($data->active) ? 0 : 1),
             'timemodified' => $now,
             'usermodified' => (int) $USER->id,
         ];

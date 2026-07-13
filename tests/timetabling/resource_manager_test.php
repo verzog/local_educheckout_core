@@ -82,6 +82,35 @@ final class resource_manager_test extends \advanced_testcase {
     }
 
     /**
+     * An explicitly entered zero capacity is preserved, not nulled.
+     *
+     * @return void
+     */
+    public function test_save_preserves_zero_capacity(): void {
+        $id = resource_manager::save((object) [
+            'type'     => resource_manager::TYPE_OTHER,
+            'name'     => 'Zero',
+            'capacity' => '0',
+        ]);
+
+        $this->assertSame(0, (int) resource_manager::get($id)->capacity);
+    }
+
+    /**
+     * A resource saved without an active flag defaults to bookable.
+     *
+     * @return void
+     */
+    public function test_save_defaults_active_when_omitted(): void {
+        $id = resource_manager::save((object) [
+            'type' => resource_manager::TYPE_ROOM,
+            'name' => 'Imported room',
+        ]);
+
+        $this->assertSame(1, (int) resource_manager::get($id)->active);
+    }
+
+    /**
      * An unknown type is coerced to "other" so a bad value never lands.
      *
      * @return void

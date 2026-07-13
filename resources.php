@@ -45,6 +45,16 @@ $component = 'local_educheckout_core';
 $pageurl   = new moodle_url('/local/educheckout_core/resources.php');
 $PAGE->set_url($pageurl);
 
+// The timetabling kill-switch (CLAUDE.md §8) gates the whole surface, admin
+// included: with it off the resource pages are unavailable.
+if (!resource_manager::is_enabled()) {
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string('resources', $component));
+    echo $OUTPUT->notification(get_string('timetabling_disabled', $component), 'info');
+    echo $OUTPUT->footer();
+    exit;
+}
+
 // Delete action: confirmation first, then a sesskey-checked delete.
 $delete  = optional_param('delete', 0, PARAM_INT);
 $confirm = optional_param('confirm', 0, PARAM_BOOL);

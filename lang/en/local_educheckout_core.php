@@ -724,6 +724,7 @@ $string['template_token_expirydate'] = 'the expiry date (empty when the certific
 $string['template_token_holdername'] = 'the recipient\'s full name';
 $string['template_tokens'] = 'Available tokens';
 $string['template_tokens_intro'] = 'These placeholders are replaced with the certificate details when it is issued:';
+$string['timetabling_disabled'] = 'Timetabling is currently disabled. Enable it in the timetabling settings to manage resources and schedules.';
 $string['transcript_col_code'] = 'Verification code';
 $string['transcript_col_course'] = 'Course';
 $string['transcript_col_issued'] = 'Date issued';
