@@ -102,6 +102,38 @@ final class digest_test extends \advanced_testcase {
     }
 
     /**
+     * The digest carries aggregates only — no learner-level personal data.
+     *
+     * Guards the privacy stance recorded in the provider: the digest names no
+     * individual learner, so a learner with a distinctive name who has an
+     * attendance mark and an outstanding charge must not appear in the body.
+     *
+     * @return void
+     */
+    public function test_body_contains_no_learner_pii(): void {
+        $learner = $this->getDataGenerator()->create_user([
+            'firstname' => 'Distinctivefirst',
+            'lastname'  => 'Distinctivelast',
+        ]);
+
+        $room = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
+        $base = 1600000000;
+        $sessionid = schedule_manager::book((object) [
+            'resourceid' => $room,
+            'title'      => 'Lesson',
+            'starttime'  => $base,
+            'endtime'    => $base + HOURSECS,
+        ]);
+        attendance_manager::mark($sessionid, (int) $learner->id, attendance_manager::STATUS_ABSENT);
+        charge_manager::assess((int) $learner->id, 25.0, 'Course fee');
+
+        $body = digest::body();
+
+        $this->assertStringNotContainsString('Distinctivefirst', $body);
+        $this->assertStringNotContainsString('Distinctivelast', $body);
+    }
+
+    /**
      * With nothing marked, the body notes the absence rather than a bare dash.
      *
      * @return void

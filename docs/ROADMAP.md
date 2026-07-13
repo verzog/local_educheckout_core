@@ -554,7 +554,15 @@ own.
     no learner-level personal data leaves the site. The dashboard (`analytics.php`)
     also gains a **CSV export** of the headline figures via `\core\dataformat`,
     itself kill-switch–gated so a disabled dashboard exposes nothing.
-  - **PR 4 (planned)** — privacy note (aggregates only), lang, roadmap, tests.
+  - **PR 4 (shipped)** — lane close-out. Records the subsystem's privacy stance
+    in `classes/privacy/provider.php`: the analytics dashboard, digest, and CSV
+    export store nothing of their own and transmit only site-wide aggregates, so
+    the provider adds no metadata item and there is nothing to export or delete
+    for a user (the underlying marks, charges, and enrolments are already
+    covered by the existing tables). A regression test asserts the digest body
+    names no individual learner, guarding the aggregates-only guarantee. No new
+    schema, capabilities, or lang strings, so no `version.php` bump. **This
+    completes the §15 lane.**
 
 ## Cross-cutting reminders
 
