@@ -204,6 +204,41 @@ class attendance_manager {
     }
 
     /**
+     * Returns the learners who can be marked for a course, keyed by user id.
+     *
+     * These are the actively-enrolled users holding a gradebook (learner) role —
+     * the population the grade book treats as students — carrying the name
+     * fields fullname() needs. Teachers and other non-learner roles are
+     * excluded, and a course with no id (or one since deleted) yields none. This
+     * deliberately avoids get_gradable_users(), which routes through the grade
+     * export/regrade path and can throw when a course needs regrading.
+     *
+     * @param  int   $courseid The course to roster.
+     * @return array           User records keyed by user id.
+     */
+    public static function get_course_learners(int $courseid): array {
+        global $CFG, $DB;
+
+        if ($courseid <= 0 || !$DB->record_exists('course', ['id' => $courseid])) {
+            return [];
+        }
+
+        $context = \context_course::instance($courseid);
+        $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
+        $active = get_enrolled_users($context, '', 0, 'u.id' . $namefields, null, 0, 0, true);
+        $graders = get_role_users(explode(',', $CFG->gradebookroles), $context, false, 'u.id');
+
+        $learners = [];
+        foreach ($active as $userid => $user) {
+            if (isset($graders[(int) $userid])) {
+                $learners[(int) $userid] = $user;
+            }
+        }
+
+        return $learners;
+    }
+
+    /**
      * Deletes a mark.
      *
      * @param  int  $id The mark id.
