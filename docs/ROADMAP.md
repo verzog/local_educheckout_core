@@ -496,8 +496,13 @@ built.
     `manageattendance` capability (manager + teachers), the `attendance_enabled`
     kill-switch + settings page, and Privacy coverage (a mark is the learner's
     data — exported and erased by userid; the marker's authorship is anonymised).
-  - **PR 2 (planned)** — admin **mark-attendance** UI against a session's enrolled
-    learners (present/absent/late/excused per learner, saved through the manager).
+  - **PR 2 (shipped)** — admin **mark-attendance** UI (`attendance.php`). With no
+    session it lists the schedule to pick from; with one it shows a register of
+    the session's enrolled learners — `attendance_manager::get_course_learners()`
+    rosters the active gradebook-role students (avoiding the regrade-prone
+    `get_gradable_users()`) — and saves each present/absent/late/excused choice
+    through the manager. The save loop iterates the server-side roster, so a
+    tampered status for a non-roster user is ignored. Kill-switch–gated.
   - **PR 3 (planned)** — **absence alerts** to guardians (reusing the guardian
     messenger + granted-consent filter) plus a learner/guardian attendance view.
   - **PR 4 (planned)** — **registers / summary report** (per-course and

@@ -180,6 +180,17 @@ $ADMIN->add(
     )
 );
 
+// Attendance — mark a session's enrolled learners present/absent/late/excused.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_attendance',
+        new lang_string('attendance_mark', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/attendance.php'),
+        'local/educheckout_core:manageattendance'
+    )
+);
+
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
     'educheckout_core',

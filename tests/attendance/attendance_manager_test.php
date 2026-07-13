@@ -190,6 +190,56 @@ final class attendance_manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_course_learners() returns active gradebook-role learners, keyed by id.
+     *
+     * @return void
+     */
+    public function test_get_course_learners_returns_students(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $alice = $this->getDataGenerator()->create_user();
+        $bob = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($alice->id, $course->id);
+        $this->getDataGenerator()->enrol_user($bob->id, $course->id);
+
+        $learners = attendance_manager::get_course_learners((int) $course->id);
+
+        $this->assertEqualsCanonicalizing(
+            [(int) $alice->id, (int) $bob->id],
+            array_keys($learners)
+        );
+        // The name fields fullname() needs are present on each record.
+        $this->assertObjectHasProperty('firstname', $learners[(int) $alice->id]);
+    }
+
+    /**
+     * get_course_learners() excludes teachers and other non-learner roles.
+     *
+     * @return void
+     */
+    public function test_get_course_learners_excludes_teachers(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_user();
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id);
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+
+        $this->assertSame(
+            [(int) $student->id],
+            array_keys(attendance_manager::get_course_learners((int) $course->id))
+        );
+    }
+
+    /**
+     * get_course_learners() yields none for a missing course.
+     *
+     * @return void
+     */
+    public function test_get_course_learners_missing_course(): void {
+        $this->assertSame([], attendance_manager::get_course_learners(0));
+        $this->assertSame([], attendance_manager::get_course_learners(999999));
+    }
+
+    /**
      * statuses() lists exactly the four supported values.
      *
      * @return void
