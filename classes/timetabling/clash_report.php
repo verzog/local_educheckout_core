@@ -48,10 +48,7 @@ class clash_report {
      *                           and ->learners (the count of clashing learners).
      */
     public static function find(int $from = 0, ?string $type = null): array {
-        global $CFG, $DB;
-
-        // Grade roles decide who counts as a learner (see the closure below).
-        require_once($CFG->libdir . '/gradelib.php');
+        global $DB;
 
         // Only sessions tied to a course can clash a learner; order by start so
         // the pairwise scan can stop early once windows no longer overlap. The
@@ -75,15 +72,29 @@ class clash_report {
             )
         );
 
-        // Gradable (learner-role) user ids per course, resolved once and reused.
-        // A deleted course has no learners, so skip it rather than error.
+        // Learner-role user ids per course, resolved once and reused. Active
+        // enrolments are intersected with the gradebook (learner) roles, so a
+        // co-enrolled teacher or manager never counts as a clashing learner. A
+        // deleted course has no learners, so skip it rather than error.
         $enrolcache = [];
         $learners = function (int $courseid) use (&$enrolcache): array {
-            global $DB;
+            global $CFG, $DB;
             if (!array_key_exists($courseid, $enrolcache)) {
-                $enrolcache[$courseid] = $DB->record_exists('course', ['id' => $courseid])
-                    ? array_keys(get_gradable_users($courseid))
-                    : [];
+                if ($DB->record_exists('course', ['id' => $courseid])) {
+                    $context = \context_course::instance($courseid);
+                    $active = get_enrolled_users($context, '', 0, 'u.id', null, 0, 0, true);
+                    $graders = get_role_users(
+                        explode(',', $CFG->gradebookroles),
+                        $context,
+                        false,
+                        'u.id'
+                    );
+                    $enrolcache[$courseid] = array_values(
+                        array_intersect(array_keys($active), array_keys($graders))
+                    );
+                } else {
+                    $enrolcache[$courseid] = [];
+                }
             }
             return $enrolcache[$courseid];
         };
