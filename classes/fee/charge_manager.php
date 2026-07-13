@@ -304,6 +304,32 @@ class charge_manager {
     }
 
     /**
+     * Returns outstanding charges whose due date has passed, oldest first.
+     *
+     * Grouped by learner (userid) so a caller can fan out one alert per learner,
+     * then by due date and id. A charge without a due date is never overdue and
+     * is excluded. Capped by $limit so a large backlog cannot starve cron.
+     *
+     * @param  int   $limit The maximum number of charges to return (0 = no cap).
+     * @return array         Overdue charge records keyed by id.
+     */
+    public static function get_overdue(int $limit = 0): array {
+        global $DB;
+
+        $sql = "SELECT *
+                  FROM {" . self::TABLE . "}
+                 WHERE status = :status
+                   AND duedate IS NOT NULL
+                   AND duedate < :now
+              ORDER BY userid ASC, duedate ASC, id ASC";
+
+        return $DB->get_records_sql($sql, [
+            'status' => self::STATUS_OUTSTANDING,
+            'now'    => time(),
+        ], 0, $limit);
+    }
+
+    /**
      * Returns the total amount allocated to a charge.
      *
      * @param  int   $chargeid The charge id.

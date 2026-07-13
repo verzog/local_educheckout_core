@@ -272,6 +272,20 @@ class provider implements
             'privacy:metadata:educheckout_core_guardians'
         );
 
+        // A guardian arrears alert records that a guardian was notified about a
+        // learner's overdue charge — personal data for both the guardian named
+        // in it and the learner it is about.
+        $collection->add_database_table(
+            'local_educheckout_core_guardianalerts',
+            [
+                'guardianid'  => 'privacy:metadata:educheckout_core_guardianalerts:guardianid',
+                'learnerid'   => 'privacy:metadata:educheckout_core_guardianalerts:learnerid',
+                'chargeid'    => 'privacy:metadata:educheckout_core_guardianalerts:chargeid',
+                'timecreated' => 'privacy:metadata:educheckout_core_guardianalerts:timecreated',
+            ],
+            'privacy:metadata:educheckout_core_guardianalerts'
+        );
+
         return $collection;
     }
 
@@ -309,7 +323,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_admissioncaps} cap WHERE cap.usermodified = :userid14)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gg WHERE gg.guardianid = :userid15)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gl WHERE gl.learnerid = :userid16)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gm WHERE gm.usermodified = :userid17))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gm WHERE gm.usermodified = :userid17)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} ga WHERE ga.guardianid = :userid18)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} gal WHERE gal.learnerid = :userid19))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -330,6 +346,8 @@ class provider implements
             'userid15'     => $userid,
             'userid16'     => $userid,
             'userid17'     => $userid,
+            'userid18'     => $userid,
+            'userid19'     => $userid,
         ]);
 
         return $contextlist;
@@ -409,6 +427,14 @@ class provider implements
 
         $sql = "SELECT usermodified FROM {local_educheckout_core_guardians} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
+
+        // A guardian arrears alert names the guardian notified and the learner
+        // in arrears.
+        $sql = "SELECT guardianid FROM {local_educheckout_core_guardianalerts}";
+        $userlist->add_from_sql('guardianid', $sql, []);
+
+        $sql = "SELECT learnerid FROM {local_educheckout_core_guardianalerts}";
+        $userlist->add_from_sql('learnerid', $sql, []);
     }
 
     // Data export.
@@ -672,6 +698,23 @@ class provider implements
                     (object) ['records' => $auditlinks]
                 );
             }
+
+            // Export the arrears alerts this user is a party to — either the
+            // guardian who was notified or the learner the alert was about. Both
+            // are principals of the alert, so each sees the full row.
+            $arrearsalerts = $DB->get_records_sql(
+                'SELECT a.*
+                   FROM {local_educheckout_core_guardianalerts} a
+                  WHERE a.guardianid = :guardianid
+                     OR a.learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
+            );
+            if ($arrearsalerts) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Guardian arrears alerts'],
+                    (object) ['records' => array_values($arrearsalerts)]
+                );
+            }
         }
     }
 
@@ -717,6 +760,7 @@ class provider implements
         $DB->delete_records('local_educheckout_core_certificates');
         $DB->delete_records('local_educheckout_core_enrolments');
         $DB->delete_records('local_educheckout_core_applications');
+        $DB->delete_records('local_educheckout_core_guardianalerts');
         $DB->delete_records('local_educheckout_core_guardians');
 
         // Templates and fee structures are shared configuration, not per-user
@@ -835,6 +879,13 @@ class provider implements
             // below.
             $DB->delete_records_select(
                 'local_educheckout_core_guardians',
+                'guardianid = :guardianid OR learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
+            );
+            // Arrears alerts naming this user as either party — the notified
+            // guardian or the learner in arrears — are removed.
+            $DB->delete_records_select(
+                'local_educheckout_core_guardianalerts',
                 'guardianid = :guardianid OR learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
@@ -973,6 +1024,15 @@ class provider implements
             'local_educheckout_core_guardians',
             "guardianid $gsql OR learnerid $lsql",
             array_merge($gparams, $lparams)
+        );
+        // Arrears alerts naming any of these users as a party are removed.
+        // Distinct parameter sets so the two IN clauses do not collide.
+        [$gasql, $gaparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'gapn');
+        [$lasql, $laparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'lapn');
+        $DB->delete_records_select(
+            'local_educheckout_core_guardianalerts',
+            "guardianid $gasql OR learnerid $lasql",
+            array_merge($gaparams, $laparams)
         );
 
         // Anonymise these admins' authorship of any shared template or

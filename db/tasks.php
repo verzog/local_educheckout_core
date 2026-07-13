@@ -99,4 +99,20 @@ $tasks = [
         'dayofweek'  => '*',
         'disabled'   => 0,
     ],
+
+    // Alerts guardians when a linked learner has overdue fees. Runs at 04:05,
+    // after the 03:xx fee sweeps (so a same-day late fee is already reflected in
+    // the balance) and clear of the 02:00 enrolment count. Idempotent — a
+    // guardian is alerted once per overdue charge — and a no-op when fees, the
+    // guardian portal, or guardian alerts are disabled.
+    [
+        'classname'  => 'local_educheckout_core\task\notify_guardian_arrears',
+        'blocking'   => 0,
+        'minute'     => '5',
+        'hour'       => '4',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];

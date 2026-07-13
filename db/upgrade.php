@@ -481,5 +481,39 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071215, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071218) {
+        // Log of guardian arrears alerts already sent. A unique composite index
+        // (guardianid, chargeid) keeps alerts idempotent — one per guardian per
+        // overdue charge — and does not collide with the single-field foreign
+        // keys.
+        $alerts = new xmldb_table('local_educheckout_core_guardianalerts');
+
+        $alerts->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $alerts->add_field('guardianid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $alerts->add_field('learnerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $alerts->add_field('chargeid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $alerts->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $alerts->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $alerts->add_key('fk_guardianid', XMLDB_KEY_FOREIGN, ['guardianid'], 'user', ['id']);
+        $alerts->add_key('fk_learnerid', XMLDB_KEY_FOREIGN, ['learnerid'], 'user', ['id']);
+        $alerts->add_key(
+            'fk_chargeid',
+            XMLDB_KEY_FOREIGN,
+            ['chargeid'],
+            'local_educheckout_core_charges',
+            ['id']
+        );
+
+        $alerts->add_index('idx_guardianalert_charge', XMLDB_INDEX_UNIQUE, ['guardianid', 'chargeid']);
+
+        if (!$dbman->table_exists($alerts)) {
+            $dbman->create_table($alerts);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071218, 'local', 'educheckout_core');
+    }
+
     return true;
 }

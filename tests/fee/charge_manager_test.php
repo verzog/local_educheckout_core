@@ -59,6 +59,26 @@ final class charge_manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_overdue() returns only outstanding charges past their due date.
+     *
+     * @return void
+     */
+    public function test_get_overdue(): void {
+        $user = $this->getDataGenerator()->create_user();
+
+        $overdue = charge_manager::assess($user->id, 50.00, 'Late', ['duedate' => time() - DAYSECS]);
+        // Not due yet, no due date, and paid/waived charges must be excluded.
+        charge_manager::assess($user->id, 10.00, 'Future', ['duedate' => time() + DAYSECS]);
+        charge_manager::assess($user->id, 10.00, 'Undated');
+        $paid = charge_manager::assess($user->id, 20.00, 'Paid', ['duedate' => time() - DAYSECS]);
+        charge_manager::waive($paid->id);
+
+        $result = charge_manager::get_overdue();
+
+        $this->assertSame([$overdue->id], array_keys($result));
+    }
+
+    /**
      * assess() creates an outstanding charge for the student.
      *
      * @return void

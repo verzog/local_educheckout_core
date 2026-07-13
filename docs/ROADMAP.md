@@ -411,10 +411,15 @@ certificate, and `messenger` subsystems already built.
     notification, so no schema or cron. Gated by the guardian portal switch, a
     new `guardian_alerts_enabled` switch (off by default), and the messenger
     communication kill-switch; independent of the applicant-notify toggle.
-  - **PR 4 (planned)** — **guardian alerts: arrears.** A scheduled task alerts
-    guardians when a linked learner has overdue fees, reusing the
-    `guardian_alert` provider. Needs a small alerts-log table for idempotency
-    (alert once per overdue charge, not every cron tick) with Privacy coverage.
+  - **PR 4 (shipped)** — **guardian alerts: arrears.** The
+    `notify_guardian_arrears` scheduled task (04:05 daily) alerts guardians when
+    a linked learner has overdue fees, reusing the `guardian_alert` provider.
+    `charge_manager::get_overdue()` finds outstanding past-due charges;
+    `arrears_notifier` sends each guardian one digest per learner (outstanding
+    balance + portal deep-link) and logs it in the new
+    `guardianalerts` table so a charge alerts a guardian at most once, not every
+    tick. Gated by the fees, guardian-portal, guardian-alerts, and messenger
+    switches; full Privacy API coverage for the log table (both parties).
     Absences follow once attendance exists.
   - **PR 5 (planned)** — **consent controls**: a learner can see and revoke who
     follows them, and a guardian link can require the learner's consent before
