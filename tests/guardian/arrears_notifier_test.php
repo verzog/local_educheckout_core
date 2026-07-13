@@ -47,7 +47,7 @@ final class arrears_notifier_test extends \advanced_testcase {
         $this->resetAfterTest();
         set_config('fees_enabled', 1, 'local_educheckout_core');
         set_config('guardians_enabled', 1, 'local_educheckout_core');
-        set_config('guardian_alerts_enabled', 1, 'local_educheckout_core');
+        set_config('guardian_arrears_enabled', 1, 'local_educheckout_core');
 
         $this->learner  = $this->getDataGenerator()->create_user();
         $this->guardian = $this->getDataGenerator()->create_user();
@@ -128,12 +128,12 @@ final class arrears_notifier_test extends \advanced_testcase {
     }
 
     /**
-     * With the guardian-alerts switch off, no arrears alert is sent.
+     * With the guardian fee-arrears switch off, no arrears alert is sent.
      *
      * @return void
      */
     public function test_disabled_sends_nothing(): void {
-        set_config('guardian_alerts_enabled', 0, 'local_educheckout_core');
+        set_config('guardian_arrears_enabled', 0, 'local_educheckout_core');
         $this->overdue_charge();
 
         $sink = $this->redirectMessages();

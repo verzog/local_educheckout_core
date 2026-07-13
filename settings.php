@@ -484,6 +484,19 @@ if ($hassiteconfig) {
         )
     );
 
+    // A separate opt-in for guardian fee-arrears alerts (CLAUDE.md §8), kept
+    // distinct from the application-status switch above so enabling course
+    // messages never silently starts sending financial notices. Off by default:
+    // when on, a linked learner's guardians are emailed once per overdue charge.
+    $settingsguardians->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/guardian_arrears_enabled',
+            new lang_string('setting_guardian_arrears_enabled', 'local_educheckout_core'),
+            new lang_string('setting_guardian_arrears_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingsguardians);
 
     // Licensing settings page — term length, the expiry kill-switch, and the

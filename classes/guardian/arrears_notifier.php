@@ -33,8 +33,9 @@ use local_educheckout_core\messenger;
  * charge has gone overdue — not every tick. Each guardian receives a single
  * digest per learner naming the outstanding balance and a portal deep-link,
  * rather than one message per charge. Gated by the fees kill-switch, the
- * guardian portal switch, the guardian-alerts switch, and — inside the
- * messenger — the communication kill-switch.
+ * guardian portal switch, a dedicated guardian-arrears opt-in (separate from
+ * the application-status alert switch, since these are financial notices), and
+ * — inside the messenger — the communication kill-switch.
  *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
@@ -50,15 +51,18 @@ class arrears_notifier {
     /**
      * Whether guardian arrears alerts should run.
      *
-     * Requires fees, the guardian portal, and guardian alerts all to be on. The
-     * messenger's own communication kill-switch is enforced per send.
+     * Requires fees, the guardian portal, and the dedicated guardian-arrears
+     * opt-in all to be on. This opt-in is deliberately separate from the
+     * application-status alert switch so enabling course-status messages never
+     * silently opts a site into financial notices. The messenger's own
+     * communication kill-switch is enforced per send.
      *
      * @return bool True when arrears alerts are enabled.
      */
     public static function is_enabled(): bool {
         return charge_manager::is_enabled()
             && guardian_manager::is_enabled()
-            && (string) get_config('local_educheckout_core', 'guardian_alerts_enabled') === '1';
+            && (string) get_config('local_educheckout_core', 'guardian_arrears_enabled') === '1';
     }
 
     /**
@@ -78,29 +82,44 @@ class arrears_notifier {
             return 0;
         }
 
-        $overdue = charge_manager::get_overdue($limit);
-        if (!$overdue) {
+        // Select overdue charges that still have a guardian to alert, filtered
+        // in SQL before the cap so the window advances past charges that are
+        // already fully alerted or whose learner has no guardian — otherwise a
+        // capped batch could stick on the same non-alertable prefix forever.
+        $charges = self::get_alertable_charges($limit);
+        if (!$charges) {
             return 0;
         }
 
-        // Group the overdue charges by learner so each learner's guardians get
-        // one digest rather than a message per charge.
+        // Group by learner so each learner's guardians get one digest rather
+        // than a message per charge.
         $bylearner = [];
-        foreach ($overdue as $charge) {
+        foreach ($charges as $charge) {
             $bylearner[(int) $charge->userid][] = $charge;
         }
 
         $sent = 0;
-        foreach ($bylearner as $learnerid => $charges) {
+        foreach ($bylearner as $learnerid => $learnercharges) {
             $guardians = guardian_manager::get_guardian_users($learnerid);
             if (!$guardians) {
                 continue;
             }
 
+            // Re-read each charge's current state: a payment may have landed
+            // since the batch was selected, so a now-settled charge must not
+            // trigger a stale alert or be recorded as alerted.
+            $owing = array_filter(
+                $learnercharges,
+                static fn($charge) => self::still_overdue((int) $charge->id)
+            );
+            if (!$owing) {
+                continue;
+            }
+
             foreach ($guardians as $guardian) {
-                // The charges this guardian has not yet been alerted about.
+                // The still-owing charges this guardian has not been alerted about.
                 $fresh = [];
-                foreach ($charges as $charge) {
+                foreach ($owing as $charge) {
                     $alerted = $DB->record_exists(self::TABLE, [
                         'guardianid' => $guardian->id,
                         'chargeid'   => $charge->id,
@@ -123,6 +142,61 @@ class arrears_notifier {
         }
 
         return $sent;
+    }
+
+    /**
+     * Returns overdue charges that still have a guardian left to alert.
+     *
+     * Filters in SQL — outstanding, past due, and with at least one linked
+     * guardian who has no alert row for the charge yet — before the cap, so the
+     * batch is always fresh alertable work and never stalls behind already-sent
+     * or guardian-less charges beyond the limit.
+     *
+     * @param  int   $limit The maximum number of charges to return.
+     * @return array         Charge records keyed by id.
+     */
+    private static function get_alertable_charges(int $limit): array {
+        global $DB;
+
+        $sql = "SELECT c.*
+                  FROM {" . charge_manager::TABLE . "} c
+                 WHERE c.status = :status
+                   AND c.duedate IS NOT NULL
+                   AND c.duedate < :now
+                   AND EXISTS (
+                           SELECT 1
+                             FROM {local_educheckout_core_guardians} g
+                            WHERE g.learnerid = c.userid
+                              AND NOT EXISTS (
+                                      SELECT 1
+                                        FROM {" . self::TABLE . "} a
+                                       WHERE a.chargeid = c.id
+                                         AND a.guardianid = g.guardianid))
+              ORDER BY c.userid ASC, c.duedate ASC, c.id ASC";
+
+        return $DB->get_records_sql($sql, [
+            'status' => charge_manager::STATUS_OUTSTANDING,
+            'now'    => time(),
+        ], 0, $limit);
+    }
+
+    /**
+     * Whether a charge is, right now, still outstanding and past its due date.
+     *
+     * Re-read at send time to guard against a payment that settled after the
+     * batch was selected.
+     *
+     * @param  int  $chargeid The charge id.
+     * @return bool           True if the charge is still genuinely overdue.
+     */
+    private static function still_overdue(int $chargeid): bool {
+        $charge = charge_manager::get($chargeid);
+
+        return $charge
+            && $charge->status === charge_manager::STATUS_OUTSTANDING
+            && !empty($charge->duedate)
+            && (int) $charge->duedate < time()
+            && charge_manager::outstanding_amount($charge) > 0;
     }
 
     /**

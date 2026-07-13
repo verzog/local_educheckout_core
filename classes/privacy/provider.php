@@ -754,13 +754,14 @@ class provider implements
         $DB->delete_records('local_educheckout_core_invoices');
         $DB->delete_records('local_educheckout_core_allocations');
         $DB->delete_records('local_educheckout_core_adjustments');
+        // Arrears alerts reference charges, so they go before the charge rows.
+        $DB->delete_records('local_educheckout_core_guardianalerts');
         $DB->delete_records('local_educheckout_core_charges');
         $DB->delete_records('local_educheckout_core_stripe_events');
         $DB->delete_records('local_educheckout_core_payments');
         $DB->delete_records('local_educheckout_core_certificates');
         $DB->delete_records('local_educheckout_core_enrolments');
         $DB->delete_records('local_educheckout_core_applications');
-        $DB->delete_records('local_educheckout_core_guardianalerts');
         $DB->delete_records('local_educheckout_core_guardians');
 
         // Templates and fee structures are shared configuration, not per-user
@@ -854,6 +855,14 @@ class provider implements
                 'chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
                 ['userid' => $userid]
             );
+            // Arrears alerts naming this user as either party — the notified
+            // guardian or the learner in arrears — go before the charge rows,
+            // since an alert references a charge.
+            $DB->delete_records_select(
+                'local_educheckout_core_guardianalerts',
+                'guardianid = :guardianid OR learnerid = :learnerid',
+                ['guardianid' => $userid, 'learnerid' => $userid]
+            );
             $DB->delete_records('local_educheckout_core_charges', ['userid' => $userid]);
             // Anonymise this admin's authorship of any other student's charge.
             $DB->set_field(
@@ -879,13 +888,6 @@ class provider implements
             // below.
             $DB->delete_records_select(
                 'local_educheckout_core_guardians',
-                'guardianid = :guardianid OR learnerid = :learnerid',
-                ['guardianid' => $userid, 'learnerid' => $userid]
-            );
-            // Arrears alerts naming this user as either party — the notified
-            // guardian or the learner in arrears — are removed.
-            $DB->delete_records_select(
-                'local_educheckout_core_guardianalerts',
                 'guardianid = :guardianid OR learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
@@ -995,6 +997,16 @@ class provider implements
             "chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid $insql)",
             $inparams
         );
+        // Arrears alerts naming any of these users as a party go before the
+        // charge rows, since an alert references a charge. Distinct parameter
+        // sets so the two IN clauses do not collide.
+        [$gasql, $gaparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'gapn');
+        [$lasql, $laparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'lapn');
+        $DB->delete_records_select(
+            'local_educheckout_core_guardianalerts',
+            "guardianid $gasql OR learnerid $lasql",
+            array_merge($gaparams, $laparams)
+        );
         $DB->delete_records_select('local_educheckout_core_charges', "userid $insql", $inparams);
         // Anonymise these admins' authorship of any other student's charge.
         $DB->set_field_select(
@@ -1024,15 +1036,6 @@ class provider implements
             'local_educheckout_core_guardians',
             "guardianid $gsql OR learnerid $lsql",
             array_merge($gparams, $lparams)
-        );
-        // Arrears alerts naming any of these users as a party are removed.
-        // Distinct parameter sets so the two IN clauses do not collide.
-        [$gasql, $gaparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'gapn');
-        [$lasql, $laparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'lapn');
-        $DB->delete_records_select(
-            'local_educheckout_core_guardianalerts',
-            "guardianid $gasql OR learnerid $lasql",
-            array_merge($gaparams, $laparams)
         );
 
         // Anonymise these admins' authorship of any shared template or
