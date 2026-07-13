@@ -631,5 +631,41 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071224, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071300) {
+        // Add per-learner attendance marks against a scheduled session. The
+        // composite unique index on (sessionid, userid) enforces one mark per
+        // learner per session and is distinct from the single-field foreign keys.
+        $attendance = new xmldb_table('local_educheckout_core_attendance');
+
+        $attendance->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $attendance->add_field('sessionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $attendance->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $attendance->add_field('status', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'present');
+        $attendance->add_field('remarks', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $attendance->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $attendance->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $attendance->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $attendance->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $attendance->add_key(
+            'fk_sessionid',
+            XMLDB_KEY_FOREIGN,
+            ['sessionid'],
+            'local_educheckout_core_sessions',
+            ['id']
+        );
+        $attendance->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $attendance->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $attendance->add_index('idx_attendance_session_user', XMLDB_INDEX_UNIQUE, ['sessionid', 'userid']);
+
+        if (!$dbman->table_exists($attendance)) {
+            $dbman->create_table($attendance);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071300, 'local', 'educheckout_core');
+    }
+
     return true;
 }

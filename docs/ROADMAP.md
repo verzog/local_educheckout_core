@@ -477,6 +477,32 @@ without double-booking, and timetable views/exports.
     The pairwise scan is bounded (sorted-by-start early break, capped batch,
     per-course enrolment cache). This completes the timetabling lane.
 
+## 14. Attendance & absence alerts
+
+Moodle's `mod_attendance` is a separate community plugin; RFID/biometric capture
+and guardian absence alerts are unowned (see §9). This lane marks attendance
+against the timetabling sessions from §13 and routes absence alerts through the
+parent/guardian portal from §12 — maximum reuse of what those lanes already
+built.
+
+- **Data model:** `local_educheckout_core_attendance` — one mark per learner per
+  session (`sessionid` + `userid`, unique), a `status` (present / absent / late /
+  excused), and an optional `remarks`. A mark is that learner's personal data;
+  the `usermodified` records who took it.
+- **Phasing:**
+  - **PR 1 (shipped)** — foundation. The `attendance` table + `attendance_manager`
+    (`mark()` upserts one mark per learner per session, `get_for_session()` keyed
+    by learner, `get_mark()`/`get()`/`delete()`, `statuses()`), a
+    `manageattendance` capability (manager + teachers), the `attendance_enabled`
+    kill-switch + settings page, and Privacy coverage (a mark is the learner's
+    data — exported and erased by userid; the marker's authorship is anonymised).
+  - **PR 2 (planned)** — admin **mark-attendance** UI against a session's enrolled
+    learners (present/absent/late/excused per learner, saved through the manager).
+  - **PR 3 (planned)** — **absence alerts** to guardians (reusing the guardian
+    messenger + granted-consent filter) plus a learner/guardian attendance view.
+  - **PR 4 (planned)** — **registers / summary report** (per-course and
+    per-learner attendance %, exportable).
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow

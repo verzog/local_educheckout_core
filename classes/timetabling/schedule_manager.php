@@ -286,13 +286,19 @@ class schedule_manager {
     }
 
     /**
-     * Deletes a session.
+     * Deletes a session and any attendance recorded against it.
+     *
+     * The attendance marks are per-learner personal data keyed to the session,
+     * so they are removed first — there is no database-level cascade, and
+     * leaving them behind would orphan that data.
      *
      * @param  int  $id The session id.
      * @return bool     True if a session was removed.
      */
     public static function delete(int $id): bool {
         global $DB;
+
+        \local_educheckout_core\attendance\attendance_manager::delete_for_session($id);
 
         return $DB->delete_records(self::TABLE, ['id' => $id]);
     }

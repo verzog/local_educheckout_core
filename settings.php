@@ -565,6 +565,27 @@ if ($hassiteconfig) {
 
     $ADMIN->add('educheckout_core', $settingstimetabling);
 
+    // Attendance settings page — the master switch for session attendance.
+    // Held behind manageattendance, matching the marking pages.
+    $settingsattendance = new admin_settingpage(
+        'local_educheckout_core_attendance_settings',
+        new lang_string('settings_attendance', 'local_educheckout_core'),
+        'local/educheckout_core:manageattendance'
+    );
+
+    // Kill-switch for attendance (CLAUDE.md §8). Off by default: with it
+    // unticked the attendance-marking and register pages are unavailable.
+    $settingsattendance->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/attendance_enabled',
+            new lang_string('setting_attendance_enabled', 'local_educheckout_core'),
+            new lang_string('setting_attendance_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingsattendance);
+
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
     // dashboard; only the price id is referenced here, so this plugin never owns
