@@ -679,6 +679,8 @@
                                    COMMENT="FK → mdl_course.id the session is for. NULL = none."/>
         <FIELD NAME="title"        TYPE="char" LENGTH="255" NOTNULL="true"
                                    COMMENT="What the session is."/>
+        <FIELD NAME="sessiontype"  TYPE="char" LENGTH="16"  NOTNULL="true" DEFAULT="class"
+                                   COMMENT="Session kind: class, exam, or other."/>
         <FIELD NAME="starttime"    TYPE="int"  LENGTH="10"  NOTNULL="true"
                                    COMMENT="Session start (unix time)."/>
         <FIELD NAME="endtime"      TYPE="int"  LENGTH="10"  NOTNULL="true"

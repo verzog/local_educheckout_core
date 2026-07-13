@@ -111,6 +111,7 @@ $table = new html_table();
 $table->attributes['class'] = 'generaltable';
 $table->head = [
     get_string('session_col_title', $component),
+    get_string('session_col_type', $component),
     get_string('session_col_resource', $component),
     get_string('session_col_course', $component),
     get_string('session_col_start', $component),
@@ -122,6 +123,11 @@ foreach ($sessions as $session) {
     $resourcename = isset($resources[$session->resourceid])
         ? s($resources[$session->resourceid]->name)
         : '—';
+
+    $typekey = 'session_type_' . $session->sessiontype;
+    $type = get_string_manager()->string_exists($typekey, $component)
+        ? get_string($typekey, $component)
+        : s($session->sessiontype);
 
     $coursename = '—';
     if (!empty($session->courseid)) {
@@ -136,6 +142,7 @@ foreach ($sessions as $session) {
 
     $table->data[] = [
         s($session->title),
+        $type,
         $resourcename,
         $coursename,
         userdate($session->starttime, $dateformat),
