@@ -227,6 +227,66 @@ final class schedule_manager_test extends \advanced_testcase {
     }
 
     /**
+     * get_for_user() returns only sessions for the user's enrolled courses.
+     *
+     * @return void
+     */
+    public function test_get_for_user_scoped_to_enrolment(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+        $othercourse = $this->getDataGenerator()->create_course();
+
+        $start = self::BASE + (9 * HOURSECS);
+        $mine = schedule_manager::book((object) [
+            'resourceid' => $this->resourceid,
+            'courseid'   => $course->id,
+            'title'      => 'My class',
+            'starttime'  => $start,
+            'endtime'    => $start + HOURSECS,
+        ]);
+        // A course the user is not enrolled in, and a session with no course.
+        schedule_manager::book((object) [
+            'resourceid' => $this->resourceid,
+            'courseid'   => $othercourse->id,
+            'title'      => 'Other class',
+            'starttime'  => $start + (2 * HOURSECS),
+            'endtime'    => $start + (3 * HOURSECS),
+        ]);
+        schedule_manager::book((object) [
+            'resourceid' => $this->resourceid,
+            'title'      => 'No course',
+            'starttime'  => $start + (4 * HOURSECS),
+            'endtime'    => $start + (5 * HOURSECS),
+        ]);
+
+        $this->assertSame([$mine], array_keys(schedule_manager::get_for_user((int) $user->id)));
+    }
+
+    /**
+     * Sessions of a hidden course are withheld from a user who cannot see it.
+     *
+     * @return void
+     */
+    public function test_get_for_user_excludes_hidden_courses(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $hidden = $this->getDataGenerator()->create_course(['visible' => 0]);
+        $this->getDataGenerator()->enrol_user($user->id, $hidden->id);
+
+        $start = self::BASE + (9 * HOURSECS);
+        schedule_manager::book((object) [
+            'resourceid' => $this->resourceid,
+            'courseid'   => $hidden->id,
+            'title'      => 'Hidden class',
+            'starttime'  => $start,
+            'endtime'    => $start + HOURSECS,
+        ]);
+
+        // A student without viewhiddencourses sees no sessions from it.
+        $this->assertEmpty(schedule_manager::get_for_user((int) $user->id));
+    }
+
+    /**
      * delete() removes a session and frees its slot.
      *
      * @return void
