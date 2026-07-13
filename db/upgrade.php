@@ -568,5 +568,44 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071221, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071222) {
+        // Add scheduled sessions booked against a resource. The composite index
+        // on (resourceid, starttime) serves both the conflict check and the
+        // per-resource timetable listing; it is distinct from the single-field
+        // foreign keys.
+        $sessions = new xmldb_table('local_educheckout_core_sessions');
+
+        $sessions->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $sessions->add_field('resourceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $sessions->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $sessions->add_field('title', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $sessions->add_field('starttime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $sessions->add_field('endtime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $sessions->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $sessions->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $sessions->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $sessions->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $sessions->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $sessions->add_key(
+            'fk_resourceid',
+            XMLDB_KEY_FOREIGN,
+            ['resourceid'],
+            'local_educheckout_core_resources',
+            ['id']
+        );
+        $sessions->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+        $sessions->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $sessions->add_index('idx_session_resource_start', XMLDB_INDEX_NOTUNIQUE, ['resourceid', 'starttime']);
+
+        if (!$dbman->table_exists($sessions)) {
+            $dbman->create_table($sessions);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071222, 'local', 'educheckout_core');
+    }
+
     return true;
 }

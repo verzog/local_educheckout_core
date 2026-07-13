@@ -670,5 +670,37 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_educheckout_core_sessions" COMMENT="EduCheckout Platform scheduled sessions booked against a resource.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="resourceid"   TYPE="int"  LENGTH="10"  NOTNULL="true"
+                                   COMMENT="FK → resources.id booked for this session."/>
+        <FIELD NAME="courseid"     TYPE="int"  LENGTH="10"  NOTNULL="false"
+                                   COMMENT="FK → mdl_course.id the session is for. NULL = none."/>
+        <FIELD NAME="title"        TYPE="char" LENGTH="255" NOTNULL="true"
+                                   COMMENT="What the session is."/>
+        <FIELD NAME="starttime"    TYPE="int"  LENGTH="10"  NOTNULL="true"
+                                   COMMENT="Session start (unix time)."/>
+        <FIELD NAME="endtime"      TYPE="int"  LENGTH="10"  NOTNULL="true"
+                                   COMMENT="Session end (unix time), always after starttime."/>
+        <FIELD NAME="notes"        TYPE="text"                NOTNULL="false"
+                                   COMMENT="Optional free-text notes. NULL = none."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id who created or last changed the session."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_resourceid"   TYPE="foreign" FIELDS="resourceid" REFTABLE="local_educheckout_core_resources" REFFIELDS="id"/>
+        <KEY NAME="fk_courseid"     TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <!-- Conflict checks and per-resource listings query by resource + time. -->
+        <INDEX NAME="idx_session_resource_start" UNIQUE="false" FIELDS="resourceid, starttime"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

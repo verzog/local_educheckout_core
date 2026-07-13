@@ -455,9 +455,14 @@ without double-booking, and timetable views/exports.
     admin **Resources** page (`resources.php` + `resource_edit.php`) to add,
     edit, and delete resources, the `timetabling_enabled` kill-switch + settings
     page, and Privacy coverage (author reference anonymised, resource is config).
-  - **PR 2 (planned)** — **sessions + conflict-free booking**: a sessions table,
-    a schedule manager that rejects a resource double-booking in overlapping
-    time (per-resource lock), and an admin scheduling UI.
+  - **PR 2 (shipped)** — **sessions + conflict-free booking.** The `sessions`
+    table places an event against a resource + `[start, end)` window;
+    `schedule_manager::book()`/`update()` take a per-resource lock, re-check for
+    an overlap under it, and only then write — so no resource is ever
+    double-booked, even under concurrency (abutting sessions are allowed). An
+    admin **Schedule** page (`schedule.php` + `session_edit.php`) lists and books
+    sessions, with the clash surfaced inline by form validation. Privacy: a
+    session is timetable config, so only the author reference is per-user.
   - **PR 3 (planned)** — **timetable views + iCal export**: per-room / per-course
     / per-user timetables and an iCal feed; a learner/teacher-facing timetable
     page and profile-navigation node.
