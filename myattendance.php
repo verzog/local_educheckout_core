@@ -49,7 +49,13 @@ $pageurl   = new moodle_url('/local/educheckout_core/myattendance.php');
 if (!$learnerid || $learnerid === (int) $USER->id) {
     $learnerid = (int) $USER->id;
 } else {
-    if (!guardian_manager::is_guardian_of((int) $USER->id, $learnerid)) {
+    // A ward view is only available while the guardian portal is enabled, and
+    // only through a consent-granted link — matching the guardian page and the
+    // notifier, so disabling the portal closes this route too.
+    if (
+        !guardian_manager::is_enabled()
+        || !guardian_manager::is_guardian_of((int) $USER->id, $learnerid)
+    ) {
         throw new moodle_exception('myattendance_denied', $component);
     }
     $pageurl->param('learnerid', $learnerid);

@@ -182,6 +182,23 @@ final class absence_notifier_test extends \advanced_testcase {
     }
 
     /**
+     * Deleting a session removes the absence alerts about its marks.
+     *
+     * @return void
+     */
+    public function test_deleting_session_removes_alerts(): void {
+        global $DB;
+
+        $this->mark(attendance_manager::STATUS_ABSENT);
+        $this->redirectMessages();
+        absence_notifier::run();
+        $this->assertEquals(1, $DB->count_records('local_educheckout_core_absencealerts'));
+
+        schedule_manager::delete($this->sessionid);
+        $this->assertEquals(0, $DB->count_records('local_educheckout_core_absencealerts'));
+    }
+
+    /**
      * With the absence-alert opt-in off, nothing is sent.
      *
      * @return void

@@ -223,6 +223,27 @@ class absence_notifier {
     }
 
     /**
+     * Removes the absence-alert rows for the given attendance marks.
+     *
+     * Called when marks are deleted so their alert log rows do not linger as
+     * stale personal data pointing at a removed mark (there is no database-level
+     * cascade).
+     *
+     * @param  int[] $attendanceids The mark ids whose alerts to remove.
+     * @return void
+     */
+    public static function delete_for_marks(array $attendanceids): void {
+        global $DB;
+
+        if (!$attendanceids) {
+            return;
+        }
+
+        [$insql, $params] = $DB->get_in_or_equal($attendanceids);
+        $DB->delete_records_select(self::TABLE, "attendanceid $insql", $params);
+    }
+
+    /**
      * Records that a guardian has been alerted about an absence mark.
      *
      * The unique (guardianid, attendanceid) index guards against a concurrent
