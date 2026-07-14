@@ -168,6 +168,11 @@ distinction should gate any expansion:
     what we already do* (payments) — the most natural next expansion.
   - **Compliance / statutory reporting:** notably **AVETMISS** for the AU `vet`
     pathway; also accreditation/board returns. High-value given the AU focus.
+    **Assigned to the `local_educheckout_vet` pathway plugin, not core.**
+    AVETMISS is VET-specific statutory reporting (NAT files, AVETMISS enrolment
+    fields, validation/export), so it belongs with the `vet` pathway rather than
+    in this pathway-agnostic core layer — core stays free of any single
+    pathway's reporting obligations.
   - **Admissions & enrolment ops:** an application portal (apply/upload/track
     status) and waitlists — an admissions/CRM surface the storefront does not
     cover.
@@ -184,9 +189,13 @@ distinction should gate any expansion:
   - **Performance & attendance analytics:** the current dashboard is
     billing/enrolment-focused; student-outcome and attendance analytics are absent.
 
-Recommended entry point if this lane opens: **fees & invoicing** (reuses the
-payment rails and ledger) or **AVETMISS compliance** (reuses the `vet` pathway),
-each scoped as its own multi-PR build like the template builder.
+**Status:** every genuine gap above has since been built into core as its own
+lane — fees & invoicing (§10), admissions (§11), guardian portal (§12),
+timetabling (§13), attendance (§14), analytics (§15), and welfare & documents
+(§16). The one exception is **compliance / AVETMISS**, which is **out of scope
+for core** and assigned to the `local_educheckout_vet` pathway plugin (it is
+VET-specific and belongs with the `vet` pathway). No SIS gap remains open in
+core.
 
 ## 10. Fees & invoicing
 
