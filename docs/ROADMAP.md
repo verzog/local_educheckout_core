@@ -582,10 +582,18 @@ kill-switched off by default, and fully covered by the Privacy API.
     settings page, and full Privacy API coverage — the table is declared as
     sensitive, exported and deleted by `userid`, with the editor's authorship of
     another learner's profile anonymised (not deleted). No file handling yet.
-  - **PR 2 (planned)** — the **document vault**: a metadata table plus a
-    system-context file area for inbound documents, a `document_manager`, a
-    strict `*_pluginfile()` callback, and admin upload/list UI; kill-switched and
-    Privacy-covered.
+  - **PR 2 (shipped)** — the **document vault**: a
+    `local_educheckout_core_documents` metadata table plus a system-context
+    `welfaredocument` file area (one file per row, itemid = document id) for a
+    learner's inbound documents (IDs, prior transcripts) — distinct from the
+    certificates/transcripts the platform generates. `document_manager` stores
+    (upload → save file → record its name, rolling back an empty upload), lists,
+    serves, and deletes; an admin `documents.php` uploads, lists, and deletes;
+    `lib.php` serves the area behind a strict `managewelfare` capability check.
+    A separate `document_vault_enabled` kill-switch (off by default), and full
+    Privacy API coverage of the table **and** its stored files (export area
+    files; delete files before rows; anonymise the uploader on another learner's
+    document).
   - **PR 3 (planned)** — learner self-service: a learner maintains their own
     emergency contacts and uploads their own documents; profile-nav nodes.
   - **PR 4 (planned)** — retention sweep (scheduled, throttled, kill-switched),
