@@ -145,4 +145,17 @@ $capabilities = [
         ],
     ],
 
+    // Welfare profiles: view and edit a learner's emergency contacts and
+    // medical/dietary needs. This is sensitive (special-category) health data
+    // held at system level, so it is manager-only by default — no
+    // editingteacher/teacher archetype — and any wider access must be an
+    // explicit, deliberate grant.
+    'local/educheckout_core:managewelfare' => [
+        'captype'       => 'write',
+        'contextlevel'  => CONTEXT_SYSTEM,
+        'archetypes'    => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
 ];

@@ -721,5 +721,43 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026071307, 'local', 'educheckout_core');
     }
 
+    if ($oldversion < 2026071309) {
+        // Per-learner welfare profile: emergency contacts and medical/dietary
+        // needs. Sensitive personal data; one row per learner.
+        $table = new xmldb_table('local_educheckout_core_welfare');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        // Optional CHAR columns are nullable with no default (CLAUDE.md §5.8).
+        $table->add_field('emergencyname', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('emergencyphone', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('emergencyrelation', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('altname', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('altphone', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('altrelation', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('medical', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('allergies', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('dietary', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('doctorname', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('doctorphone', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+        $table->add_index('idx_welfare_userid', XMLDB_INDEX_UNIQUE, ['userid']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // EduCheckout Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071309, 'local', 'educheckout_core');
+    }
+
     return true;
 }

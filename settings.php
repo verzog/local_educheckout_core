@@ -202,6 +202,17 @@ $ADMIN->add(
     )
 );
 
+// Welfare profiles — a learner's emergency contacts and medical/dietary needs.
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_welfare',
+        new lang_string('welfare_manage', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/welfare.php'),
+        'local/educheckout_core:managewelfare'
+    )
+);
+
 // Outcome analytics — cross-domain dashboard of attendance, fees, completion.
 $ADMIN->add(
     'educheckout_core',
@@ -630,6 +641,28 @@ if ($hassiteconfig) {
     );
 
     $ADMIN->add('educheckout_core', $settingsattendance);
+
+    // Welfare settings page — the master switch for welfare profiles. Held
+    // behind managewelfare, matching the welfare page.
+    $settingswelfare = new admin_settingpage(
+        'local_educheckout_core_welfare_settings',
+        new lang_string('settings_welfare', 'local_educheckout_core'),
+        'local/educheckout_core:managewelfare'
+    );
+
+    // Kill-switch for welfare profiles (CLAUDE.md §8). Off by default: with it
+    // unticked the welfare pages are unavailable. This is sensitive health data,
+    // so a site opts in deliberately.
+    $settingswelfare->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/welfare_enabled',
+            new lang_string('setting_welfare_enabled', 'local_educheckout_core'),
+            new lang_string('setting_welfare_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    $ADMIN->add('educheckout_core', $settingswelfare);
 
     // Analytics settings page — the master switch for the outcome dashboard.
     $settingsanalytics = new admin_settingpage(

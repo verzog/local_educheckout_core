@@ -45,6 +45,9 @@ use core_privacy\local\request\writer;
  *     usermodified reference; the template content itself is site configuration)
  *   - mdl_local_educheckout_core_applications (course applications; the
  *     applicant's data by userid, plus the reviewing actor's usermodified)
+ *   - mdl_local_educheckout_core_welfare (a learner's welfare profile —
+ *     emergency contacts and medical/dietary needs; sensitive
+ *     special-category data by userid, plus the editing actor's usermodified)
  *
  * Explicitly out of scope — the outcome-analytics subsystem (the analytics
  * dashboard, the scheduled digest, and the CSV export) stores no data of its
@@ -348,6 +351,33 @@ class provider implements
             'privacy:metadata:educheckout_core_absencealerts'
         );
 
+        // A welfare profile holds a learner's emergency contacts and medical,
+        // allergy, and dietary needs — sensitive (special-category) personal
+        // data about that learner (userid). The usermodified is whoever created
+        // or last changed the profile (an admin, or the learner themselves).
+        $collection->add_database_table(
+            'local_educheckout_core_welfare',
+            [
+                'userid'            => 'privacy:metadata:educheckout_core_welfare:userid',
+                'emergencyname'     => 'privacy:metadata:educheckout_core_welfare:emergencyname',
+                'emergencyphone'    => 'privacy:metadata:educheckout_core_welfare:emergencyphone',
+                'emergencyrelation' => 'privacy:metadata:educheckout_core_welfare:emergencyrelation',
+                'altname'           => 'privacy:metadata:educheckout_core_welfare:altname',
+                'altphone'          => 'privacy:metadata:educheckout_core_welfare:altphone',
+                'altrelation'       => 'privacy:metadata:educheckout_core_welfare:altrelation',
+                'medical'           => 'privacy:metadata:educheckout_core_welfare:medical',
+                'allergies'         => 'privacy:metadata:educheckout_core_welfare:allergies',
+                'dietary'           => 'privacy:metadata:educheckout_core_welfare:dietary',
+                'doctorname'        => 'privacy:metadata:educheckout_core_welfare:doctorname',
+                'doctorphone'       => 'privacy:metadata:educheckout_core_welfare:doctorphone',
+                'notes'             => 'privacy:metadata:educheckout_core_welfare:notes',
+                'timecreated'       => 'privacy:metadata:educheckout_core_welfare:timecreated',
+                'timemodified'      => 'privacy:metadata:educheckout_core_welfare:timemodified',
+                'usermodified'      => 'privacy:metadata:educheckout_core_welfare:usermodified',
+            ],
+            'privacy:metadata:educheckout_core_welfare'
+        );
+
         // The outcome-analytics subsystem (dashboard, scheduled digest, CSV
         // export) adds no metadata item on purpose: it computes site-wide
         // aggregates from the tables above at read time and stores nothing, so
@@ -398,7 +428,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} att WHERE att.userid = :userid22)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} attm WHERE attm.usermodified = :userid23)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} aba WHERE aba.guardianid = :userid24)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} abl WHERE abl.learnerid = :userid25))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} abl WHERE abl.learnerid = :userid25)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wf WHERE wf.userid = :userid26)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wfm WHERE wfm.usermodified = :userid27))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -427,6 +459,8 @@ class provider implements
             'userid23'     => $userid,
             'userid24'     => $userid,
             'userid25'     => $userid,
+            'userid26'     => $userid,
+            'userid27'     => $userid,
         ]);
 
         return $contextlist;
@@ -537,6 +571,14 @@ class provider implements
 
         $sql = "SELECT learnerid FROM {local_educheckout_core_absencealerts}";
         $userlist->add_from_sql('learnerid', $sql, []);
+
+        // Learners appear by userid on their welfare profile; whoever created or
+        // last edited a profile appears via usermodified (0 placeholder skipped).
+        $sql = "SELECT userid FROM {local_educheckout_core_welfare}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT usermodified FROM {local_educheckout_core_welfare} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
     }
 
     // Data export.
@@ -896,6 +938,38 @@ class provider implements
                     (object) ['records' => array_values($absencealerts)]
                 );
             }
+
+            // Export this learner's own welfare profile.
+            $welfare = $DB->get_records('local_educheckout_core_welfare', ['userid' => $userid]);
+            if ($welfare) {
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Welfare'],
+                    (object) ['records' => array_values($welfare)]
+                );
+            }
+
+            // Export the audit trail for welfare profiles this user edited for
+            // other learners (their own profile is covered above via userid).
+            // Only the editor's own audit fields are exported: another learner's
+            // medical and contact details are that learner's personal data, so an
+            // editor's export must not disclose them.
+            $welfareedited = $DB->get_records_select(
+                'local_educheckout_core_welfare',
+                'usermodified = :usermodified AND userid <> :userid',
+                ['usermodified' => $userid, 'userid' => $userid]
+            );
+            if ($welfareedited) {
+                $welfareaudit = array_map(static function ($profile) {
+                    return (object) [
+                        'welfareid'    => $profile->id,
+                        'timemodified' => $profile->timemodified,
+                    ];
+                }, array_values($welfareedited));
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Welfare profiles edited'],
+                    (object) ['records' => $welfareaudit]
+                );
+            }
         }
     }
 
@@ -948,6 +1022,8 @@ class provider implements
         $DB->delete_records('local_educheckout_core_enrolments');
         $DB->delete_records('local_educheckout_core_applications');
         $DB->delete_records('local_educheckout_core_guardians');
+        // Welfare profiles are per-learner rows with no dependants.
+        $DB->delete_records('local_educheckout_core_welfare');
 
         // Templates and fee structures are shared configuration, not per-user
         // rows; anonymise the authoring reference rather than deleting them.
@@ -1053,6 +1129,9 @@ class provider implements
             // This learner's own attendance marks go; this user's authorship of
             // another learner's marks is anonymised below, not deleted.
             $DB->delete_records('local_educheckout_core_attendance', ['userid' => $userid]);
+            // This learner's own welfare profile goes; this user's authorship of
+            // another learner's profile is anonymised below, not deleted.
+            $DB->delete_records('local_educheckout_core_welfare', ['userid' => $userid]);
             // Invoice, allocation, and webhook-event rows reference payments (and
             // allocations reference charges), so they go before those tables.
             $DB->delete_records('local_educheckout_core_invoices', ['userid' => $userid]);
@@ -1176,6 +1255,14 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // Anonymise this user's authorship of another learner's welfare
+            // profile (their own profile is already deleted above).
+            $DB->set_field(
+                'local_educheckout_core_welfare',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -1230,6 +1317,9 @@ class provider implements
         // These learners' own attendance marks go; their authorship of another
         // learner's marks is anonymised below, not deleted.
         $DB->delete_records_select('local_educheckout_core_attendance', "userid $insql", $inparams);
+        // These learners' own welfare profiles go; their authorship of another
+        // learner's profile is anonymised below, not deleted.
+        $DB->delete_records_select('local_educheckout_core_welfare', "userid $insql", $inparams);
         // Invoice, allocation, and webhook-event rows reference payments (and
         // allocations reference charges), so they go before those tables.
         $DB->delete_records_select('local_educheckout_core_invoices', "userid $insql", $inparams);
@@ -1353,6 +1443,15 @@ class provider implements
         // marks (their own marks are already deleted above).
         $DB->set_field_select(
             'local_educheckout_core_attendance',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
+        // Anonymise these users' authorship of another learner's welfare profile
+        // (their own profiles are already deleted above).
+        $DB->set_field_select(
+            'local_educheckout_core_welfare',
             'usermodified',
             0,
             "usermodified $insql",
