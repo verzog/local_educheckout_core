@@ -763,5 +763,50 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_educheckout_core_welfare" COMMENT="EduCheckout Platform per-learner welfare profile: emergency contacts and medical/dietary needs. Sensitive (special-category) personal data.">
+      <FIELDS>
+        <FIELD NAME="id"                TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid"            TYPE="int"  LENGTH="10"  NOTNULL="true"
+                                        COMMENT="FK → mdl_user.id the welfare profile is about."/>
+        <FIELD NAME="emergencyname"     TYPE="char" LENGTH="255" NOTNULL="false"
+                                        COMMENT="Primary emergency contact name. NULL = none recorded."/>
+        <FIELD NAME="emergencyphone"    TYPE="char" LENGTH="64"  NOTNULL="false"
+                                        COMMENT="Primary emergency contact phone. NULL = none recorded."/>
+        <FIELD NAME="emergencyrelation" TYPE="char" LENGTH="64"  NOTNULL="false"
+                                        COMMENT="Primary emergency contact relationship to the learner."/>
+        <FIELD NAME="altname"           TYPE="char" LENGTH="255" NOTNULL="false"
+                                        COMMENT="Secondary emergency contact name. NULL = none recorded."/>
+        <FIELD NAME="altphone"          TYPE="char" LENGTH="64"  NOTNULL="false"
+                                        COMMENT="Secondary emergency contact phone. NULL = none recorded."/>
+        <FIELD NAME="altrelation"       TYPE="char" LENGTH="64"  NOTNULL="false"
+                                        COMMENT="Secondary emergency contact relationship to the learner."/>
+        <FIELD NAME="medical"           TYPE="text"              NOTNULL="false"
+                                        COMMENT="Medical conditions or ongoing care needs. NULL = none recorded."/>
+        <FIELD NAME="allergies"         TYPE="text"              NOTNULL="false"
+                                        COMMENT="Known allergies. NULL = none recorded."/>
+        <FIELD NAME="dietary"           TYPE="text"              NOTNULL="false"
+                                        COMMENT="Dietary requirements. NULL = none recorded."/>
+        <FIELD NAME="doctorname"        TYPE="char" LENGTH="255" NOTNULL="false"
+                                        COMMENT="Regular doctor or practice name. NULL = none recorded."/>
+        <FIELD NAME="doctorphone"       TYPE="char" LENGTH="64"  NOTNULL="false"
+                                        COMMENT="Regular doctor or practice phone. NULL = none recorded."/>
+        <FIELD NAME="notes"             TYPE="text"              NOTNULL="false"
+                                        COMMENT="Any other welfare notes. NULL = none recorded."/>
+        <FIELD NAME="timecreated"       TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified"      TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified"      TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                        COMMENT="FK → mdl_user.id who created or last changed the profile."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"       TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_welfare_userid" UNIQUE="true" FIELDS="userid"
+                                         COMMENT="One welfare profile per learner."/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

@@ -564,6 +564,33 @@ own.
     schema, capabilities, or lang strings, so no `version.php` bump. **This
     completes the §15 lane.**
 
+## 16. Welfare data & document vault
+
+The last genuine §9 gap: a place for a learner's welfare information and their
+*inbound* documents (IDs, prior transcripts) — distinct from the
+certificates/transcripts the platform *generates*. This is the platform's most
+sensitive-data subsystem (health information is special-category under the
+Australian Privacy Principles and GDPR), so every surface is capability-gated,
+kill-switched off by default, and fully covered by the Privacy API.
+
+- **Phasing:**
+  - **PR 1 (shipped)** — welfare profile. A `local_educheckout_core_welfare`
+    table (one row per learner) holds emergency contacts and medical, allergy,
+    and dietary needs; `welfare_manager` upserts it (nulling emptied fields).
+    A manager-only `managewelfare` capability, an admin `welfare.php` edit page
+    (pick a learner, edit, re-edit from a list), a `welfare_enabled` kill-switch
+    settings page, and full Privacy API coverage — the table is declared as
+    sensitive, exported and deleted by `userid`, with the editor's authorship of
+    another learner's profile anonymised (not deleted). No file handling yet.
+  - **PR 2 (planned)** — the **document vault**: a metadata table plus a
+    system-context file area for inbound documents, a `document_manager`, a
+    strict `*_pluginfile()` callback, and admin upload/list UI; kill-switched and
+    Privacy-covered.
+  - **PR 3 (planned)** — learner self-service: a learner maintains their own
+    emergency contacts and uploads their own documents; profile-nav nodes.
+  - **PR 4 (planned)** — retention sweep (scheduled, throttled, kill-switched),
+    a welfare privacy note, and the lang/roadmap/tests wrap that closes §16.
+
 ## Cross-cutting reminders
 
 - **Bulk/destructive actions** (e.g. bulk enrol or certificate re-issue) must follow
