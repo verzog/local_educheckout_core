@@ -43,20 +43,26 @@ class document_form extends \moodleform {
         $mform = $this->_form;
         $component = 'local_educheckout_core';
 
-        // Standard Moodle AJAX user picker, showing the chosen learner's name
-        // when the form is redisplayed after a validation error.
-        $mform->addElement('autocomplete', 'userid', get_string('welfare_learner', $component), [], [
-            'ajax'              => 'core_user/form_user_selector',
-            'multiple'          => false,
-            'valuehtmlcallback' => function ($userid) {
-                if (empty($userid)) {
-                    return false;
-                }
-                $user = \core_user::get_user($userid);
-                return $user ? fullname($user) : false;
-            },
-        ]);
-        $mform->addRule('userid', null, 'required', null, 'client');
+        // The learner picker is shown on the admin page but hidden on the
+        // learner's own self-service page, where the subject is always the
+        // current user. Default (no custom data) shows it, matching admin use.
+        $showlearner = !isset($this->_customdata['showlearner']) || $this->_customdata['showlearner'];
+        if ($showlearner) {
+            // Standard Moodle AJAX user picker, showing the chosen learner's name
+            // when the form is redisplayed after a validation error.
+            $mform->addElement('autocomplete', 'userid', get_string('welfare_learner', $component), [], [
+                'ajax'              => 'core_user/form_user_selector',
+                'multiple'          => false,
+                'valuehtmlcallback' => function ($userid) {
+                    if (empty($userid)) {
+                        return false;
+                    }
+                    $user = \core_user::get_user($userid);
+                    return $user ? fullname($user) : false;
+                },
+            ]);
+            $mform->addRule('userid', null, 'required', null, 'client');
+        }
 
         // Document category: an empty first option keeps it optional.
         $typeoptions = ['' => get_string('document_type_unspecified', $component)];

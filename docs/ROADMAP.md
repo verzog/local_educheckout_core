@@ -594,8 +594,17 @@ kill-switched off by default, and fully covered by the Privacy API.
     Privacy API coverage of the table **and** its stored files (export area
     files; delete files before rows; anonymise the uploader on another learner's
     document).
-  - **PR 3 (planned)** — learner self-service: a learner maintains their own
-    emergency contacts and uploads their own documents; profile-nav nodes.
+  - **PR 3 (shipped)** — learner self-service. `mywelfare.php` lets a learner
+    maintain their own welfare profile and `mydocuments.php` lets them upload,
+    download, and delete their own vault documents, both reached from
+    profile-nav nodes. The admin `welfare_form`/`document_form` are reused with a
+    `showlearner` flag that hides the learner picker on the self-service pages.
+    The `welfaredocument` pluginfile callback now also serves a document to its
+    owning learner (not only welfare managers). Gated by a new
+    `welfare_selfservice_enabled` opt-in (off by default, `welfare_manager::
+    self_service_enabled()`) combined with each surface's own kill-switch, so
+    self-service never opens implicitly. A learner can only ever see or delete
+    their own records (every path is scoped to the current user).
   - **PR 4 (planned)** — retention sweep (scheduled, throttled, kill-switched),
     a welfare privacy note, and the lang/roadmap/tests wrap that closes §16.
 

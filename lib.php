@@ -281,19 +281,31 @@ function local_educheckout_core_pluginfile(
     require_login();
 
     // Vault documents are a learner's sensitive inbound files (IDs, prior
-    // transcripts); only a welfare manager may download one, and only while the
-    // vault kill-switch is on — disabling it must stop downloads of already
-    // stored files, not just new uploads. Learner self-access is a separate,
-    // later build.
+    // transcripts); the owning learner or a welfare manager may download one,
+    // and only while the vault kill-switch is on — disabling it must stop
+    // downloads of already stored files, not just new uploads.
     if ($filearea === $documentarea) {
         if (!\local_educheckout_core\welfare\document_manager::is_enabled()) {
             return false;
         }
 
-        require_capability('local/educheckout_core:managewelfare', $context);
-
         $itemid   = (int) array_shift($args);
         $filename = array_pop($args);
+
+        $document = $DB->get_record(
+            \local_educheckout_core\welfare\document_manager::TABLE,
+            ['id' => $itemid],
+            '*',
+            IGNORE_MISSING
+        );
+        if (!$document) {
+            return false;
+        }
+
+        $canmanage = has_capability('local/educheckout_core:managewelfare', $context);
+        if ((int) $document->userid !== (int) $USER->id && !$canmanage) {
+            return false;
+        }
 
         $file = get_file_storage()->get_file(
             $context->id,
@@ -524,6 +536,36 @@ function local_educheckout_core_myprofile_navigation(
             get_string('myapplications_heading', $component),
             null,
             new moodle_url('/local/educheckout_core/myapplications.php')
+        ));
+    }
+
+    // The self-service welfare page appears only when welfare and the
+    // self-service opt-in are both on.
+    if (
+        \local_educheckout_core\welfare\welfare_manager::is_enabled()
+        && \local_educheckout_core\welfare\welfare_manager::self_service_enabled()
+    ) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_mywelfare',
+            get_string('mywelfare_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/mywelfare.php')
+        ));
+    }
+
+    // The self-service documents page appears only when the vault and the
+    // self-service opt-in are both on.
+    if (
+        \local_educheckout_core\welfare\document_manager::is_enabled()
+        && \local_educheckout_core\welfare\welfare_manager::self_service_enabled()
+    ) {
+        $tree->add_node(new \core_user\output\myprofile\node(
+            'local_educheckout_core',
+            'local_educheckout_core_mydocuments',
+            get_string('mydocuments_heading', $component),
+            null,
+            new moodle_url('/local/educheckout_core/mydocuments.php')
         ));
     }
 

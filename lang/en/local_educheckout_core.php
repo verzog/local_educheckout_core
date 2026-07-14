@@ -456,6 +456,9 @@ $string['myattendance_for'] = 'Attendance: {$a}';
 $string['myattendance_heading'] = 'My attendance';
 $string['myattendance_none'] = 'No attendance has been recorded yet.';
 $string['myattendance_view'] = 'View attendance';
+$string['mydocuments_heading'] = 'My documents';
+$string['mydocuments_intro'] = 'Upload and manage your own documents, such as photo ID or a prior transcript.';
+$string['mydocuments_none'] = 'You have not uploaded any documents yet.';
 $string['myfees_balance'] = 'Total outstanding: {$a}';
 $string['myfees_heading'] = 'My fees';
 $string['myfees_intro'] = 'Your outstanding fee charges and account balance. Pay your balance securely online where available.';
@@ -484,6 +487,8 @@ $string['mytimetable_download'] = 'Download (.ics)';
 $string['mytimetable_heading'] = 'My timetable';
 $string['mytimetable_intro'] = 'Your upcoming sessions for the courses you are enrolled in. Add them to your own calendar with the download button.';
 $string['mytimetable_none'] = 'You have no upcoming sessions.';
+$string['mywelfare_heading'] = 'My welfare details';
+$string['mywelfare_intro'] = 'Keep your emergency contacts and any medical, allergy, or dietary needs up to date.';
 $string['notification_licence_expiry_body'] = 'The licence for the {$a->pathway} pathway expires on {$a->date} ({$a->days} day(s) away).
 
 Renew it from Site administration → EduCheckout Platform → Licensing to extend the term before it lapses. When the term lapses the pathway is deactivated and its enrolments stop counting towards your tier.';
@@ -828,6 +833,8 @@ $string['setting_timezone'] = 'Default timezone';
 $string['setting_timezone_desc'] = 'Default timezone for date display. Recommended: Australia/Sydney.';
 $string['setting_welfare_enabled'] = 'Enable welfare profiles';
 $string['setting_welfare_enabled_desc'] = 'When ticked, the welfare profile pages (emergency contacts and medical/dietary needs) are available. Off by default. This is sensitive health information, so enable it deliberately.';
+$string['setting_welfare_selfservice_enabled'] = 'Allow learner self-service';
+$string['setting_welfare_selfservice_enabled_desc'] = 'When ticked, learners can maintain their own welfare details and documents from their profile (each also needs its own subsystem enabled). Off by default.';
 $string['settings_admissions'] = 'Admissions settings';
 $string['settings_analytics'] = 'Analytics settings';
 $string['settings_attendance'] = 'Attendance settings';
