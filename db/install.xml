@@ -799,13 +799,9 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_userid"       TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_userid"       TYPE="foreign-unique" FIELDS="userid" REFTABLE="user" REFFIELDS="id" COMMENT="One welfare profile per learner: unique FK to mdl_user.id."/>
         <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
-      <INDEXES>
-        <INDEX NAME="idx_welfare_userid" UNIQUE="true" FIELDS="userid"
-                                         COMMENT="One welfare profile per learner."/>
-      </INDEXES>
     </TABLE>
 
     <TABLE NAME="local_educheckout_core_documents" COMMENT="EduCheckout Platform document vault: metadata for a learner's inbound documents (IDs, prior transcripts). The file itself lives in the welfaredocument file area keyed by this row's id. Sensitive personal data.">

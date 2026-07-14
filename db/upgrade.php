@@ -746,10 +746,13 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
 
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-        $table->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        // A foreign-unique key gives both the FK to mdl_user and the
+        // one-profile-per-learner uniqueness. A plain foreign key plus a
+        // separate unique index on the same single column collide in
+        // xmldb_table::add_index() on the upgrade path (fresh install from
+        // install.xml tolerates it, so CI did not catch the difference — §5.7).
+        $table->add_key('fk_userid', XMLDB_KEY_FOREIGN_UNIQUE, ['userid'], 'user', ['id']);
         $table->add_key('fk_usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
-
-        $table->add_index('idx_welfare_userid', XMLDB_INDEX_UNIQUE, ['userid']);
 
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
