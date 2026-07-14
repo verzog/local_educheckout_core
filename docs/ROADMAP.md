@@ -605,8 +605,20 @@ kill-switched off by default, and fully covered by the Privacy API.
     self_service_enabled()`) combined with each surface's own kill-switch, so
     self-service never opens implicitly. A learner can only ever see or delete
     their own records (every path is scoped to the current user).
-  - **PR 4 (planned)** — retention sweep (scheduled, throttled, kill-switched),
-    a welfare privacy note, and the lang/roadmap/tests wrap that closes §16.
+  - **PR 4 (shipped)** — lane close-out: document retention. A
+    `purge_expired_documents` scheduled task (nightly, 04:35) deletes vault
+    documents older than the configured period via
+    `document_manager::purge_expired()`, which filters by age in SQL before the
+    per-run cap (§8.1) and steps back whole months with calendar arithmetic,
+    never a `DAYSECS` jump (§5.6). Gated by a `document_retention_enabled`
+    kill-switch (off by default) plus a `document_retention_months` period
+    (default 60), and it runs independently of the vault UI switch so old
+    documents are still cleared for compliance. **Privacy note:** the whole §16
+    subsystem — welfare profiles and the document vault — is sensitive
+    (special-category) personal data, declared in full in the Privacy API
+    (metadata, export, and erasure of both rows and stored files), held at
+    system context, off by default, and now bounded in time by retention.
+    **This completes the §16 lane.**
 
 ## Cross-cutting reminders
 

@@ -146,4 +146,19 @@ $tasks = [
         'dayofweek'  => '1',
         'disabled'   => 0,
     ],
+
+    // Purges vault documents past their retention period. Runs at 04:35, after
+    // the overnight sweeps (02:00-04:20) and clear of the enrolment count.
+    // Throttled per run and a no-op unless document retention is enabled with a
+    // positive period, so a site never auto-deletes documents until it opts in.
+    [
+        'classname'  => 'local_educheckout_core\task\purge_expired_documents',
+        'blocking'   => 0,
+        'minute'     => '35',
+        'hour'       => '4',
+        'day'        => '*',
+        'month'      => '*',
+        'dayofweek'  => '*',
+        'disabled'   => 0,
+    ],
 ];
