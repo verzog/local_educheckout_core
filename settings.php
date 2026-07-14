@@ -46,6 +46,41 @@ $ADMIN->add(
     )
 );
 
+// Sub-categories that group the platform's pages by domain, so the menu stays
+// navigable. Each holds its operational pages (added below) and its settings
+// pages (added inside the $hassiteconfig block further down). Dashboard and the
+// pathway registry stay at the top level as the landing/overview pages. Empty
+// categories (e.g. for a user without the relevant capabilities) are hidden by
+// Moodle automatically.
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_finance',
+    new lang_string('admincat_finance', 'local_educheckout_core')
+));
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_people',
+    new lang_string('admincat_people', 'local_educheckout_core')
+));
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_scheduling',
+    new lang_string('admincat_scheduling', 'local_educheckout_core')
+));
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_welfare',
+    new lang_string('admincat_welfare', 'local_educheckout_core')
+));
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_certificates',
+    new lang_string('admincat_certificates', 'local_educheckout_core')
+));
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_analytics',
+    new lang_string('admincat_analytics', 'local_educheckout_core')
+));
+$ADMIN->add('educheckout_core', new admin_category(
+    'educheckout_platform',
+    new lang_string('admincat_platform', 'local_educheckout_core')
+));
+
 // Dashboard — read-only summary landing page for the platform.
 $ADMIN->add(
     'educheckout_core',
@@ -71,7 +106,7 @@ $ADMIN->add(
 // Payments report — recent ledger payments, with a refund action for
 // holders of the managepayments capability.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_finance',
     new admin_externalpage(
         'local_educheckout_core_payments_report',
         new lang_string('payments_report', 'local_educheckout_core'),
@@ -83,7 +118,7 @@ $ADMIN->add(
 // Invoices report — recent tax invoices, with download and (for managepayments
 // holders) a manual email-to-buyer action.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_finance',
     new admin_externalpage(
         'local_educheckout_core_invoices_report',
         new lang_string('invoices_report', 'local_educheckout_core'),
@@ -94,7 +129,7 @@ $ADMIN->add(
 
 // Student accounts — fee charges (dues), balances, and payment allocations.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_finance',
     new admin_externalpage(
         'local_educheckout_core_fees_accounts',
         new lang_string('fees_accounts', 'local_educheckout_core'),
@@ -105,7 +140,7 @@ $ADMIN->add(
 
 // Fee structures — rules that assess charges (manually or on enrolment).
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_finance',
     new admin_externalpage(
         'local_educheckout_core_feestructures',
         new lang_string('feestructures', 'local_educheckout_core'),
@@ -116,7 +151,7 @@ $ADMIN->add(
 
 // Adjustment rules — discounts, scholarships, and fines.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_finance',
     new admin_externalpage(
         'local_educheckout_core_adjustrules',
         new lang_string('adjustment_rules', 'local_educheckout_core'),
@@ -127,7 +162,7 @@ $ADMIN->add(
 
 // Admissions review — the application queue and per-application decisions.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_people',
     new admin_externalpage(
         'local_educheckout_core_admissions_review',
         new lang_string('admissions_review', 'local_educheckout_core'),
@@ -138,7 +173,7 @@ $ADMIN->add(
 
 // Guardians — link guardian users to the learners they may follow.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_people',
     new admin_externalpage(
         'local_educheckout_core_guardians',
         new lang_string('guardians', 'local_educheckout_core'),
@@ -149,7 +184,7 @@ $ADMIN->add(
 
 // Timetabling resources — the rooms, equipment, and faculty a schedule books.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_scheduling',
     new admin_externalpage(
         'local_educheckout_core_resources',
         new lang_string('resources', 'local_educheckout_core'),
@@ -160,7 +195,7 @@ $ADMIN->add(
 
 // Schedule — sessions booked against resources, conflict-free.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_scheduling',
     new admin_externalpage(
         'local_educheckout_core_schedule',
         new lang_string('schedule', 'local_educheckout_core'),
@@ -171,7 +206,7 @@ $ADMIN->add(
 
 // Clash report — learners double-booked across overlapping sessions.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_scheduling',
     new admin_externalpage(
         'local_educheckout_core_clashes',
         new lang_string('clashes', 'local_educheckout_core'),
@@ -182,7 +217,7 @@ $ADMIN->add(
 
 // Attendance — mark a session's enrolled learners present/absent/late/excused.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_scheduling',
     new admin_externalpage(
         'local_educheckout_core_attendance',
         new lang_string('attendance_mark', 'local_educheckout_core'),
@@ -193,7 +228,7 @@ $ADMIN->add(
 
 // Attendance report — per-learner attendance summary for a course.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_scheduling',
     new admin_externalpage(
         'local_educheckout_core_attendance_report',
         new lang_string('attendance_report', 'local_educheckout_core'),
@@ -204,7 +239,7 @@ $ADMIN->add(
 
 // Welfare profiles — a learner's emergency contacts and medical/dietary needs.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_welfare',
     new admin_externalpage(
         'local_educheckout_core_welfare',
         new lang_string('welfare_manage', 'local_educheckout_core'),
@@ -215,7 +250,7 @@ $ADMIN->add(
 
 // Document vault — a learner's inbound documents (IDs, prior transcripts).
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_welfare',
     new admin_externalpage(
         'local_educheckout_core_documents',
         new lang_string('document_vault', 'local_educheckout_core'),
@@ -226,7 +261,7 @@ $ADMIN->add(
 
 // Outcome analytics — cross-domain dashboard of attendance, fees, completion.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_analytics',
     new admin_externalpage(
         'local_educheckout_core_analytics',
         new lang_string('analytics_dashboard', 'local_educheckout_core'),
@@ -237,7 +272,7 @@ $ADMIN->add(
 
 // Licensing — set the billing tier and activate pathways.
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_finance',
     new admin_externalpage(
         'local_educheckout_core_licensing',
         new lang_string('licence_nav', 'local_educheckout_core'),
@@ -248,7 +283,7 @@ $ADMIN->add(
 
 // Certificate templates — author the certificate layouts (list/add/edit/delete).
 $ADMIN->add(
-    'educheckout_core',
+    'educheckout_certificates',
     new admin_externalpage(
         'local_educheckout_core_templates',
         new lang_string('managetemplates', 'local_educheckout_core'),
@@ -296,7 +331,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsgeneral);
+    $ADMIN->add('educheckout_platform', $settingsgeneral);
 
     // Payment settings page.
     $settingspayment = new admin_settingpage(
@@ -390,7 +425,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingspayment);
+    $ADMIN->add('educheckout_finance', $settingspayment);
 
     // Invoicing settings page — the tax-invoice kill-switch, the business
     // identity printed on invoices, and the invoice-number prefix. Held behind
@@ -470,7 +505,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsinvoicing);
+    $ADMIN->add('educheckout_finance', $settingsinvoicing);
 
     // Fees settings page — the master switch for the receivables subsystem. Held
     // behind managefees, matching the student-accounts page.
@@ -492,7 +527,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsfees);
+    $ADMIN->add('educheckout_finance', $settingsfees);
 
     // Admissions settings page — the master switch for the applications
     // subsystem. Held behind manageadmissions, matching the review pages.
@@ -538,7 +573,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsadmissions);
+    $ADMIN->add('educheckout_people', $settingsadmissions);
 
     // Guardians settings page — the master switch for the guardian portal. Held
     // behind manageguardians, matching the guardian-links page.
@@ -597,7 +632,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsguardians);
+    $ADMIN->add('educheckout_people', $settingsguardians);
 
     // Timetabling settings page — the master switch for the scheduling surface.
     // Held behind managetimetabling, matching the resources page.
@@ -618,7 +653,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingstimetabling);
+    $ADMIN->add('educheckout_scheduling', $settingstimetabling);
 
     // Attendance settings page — the master switch for session attendance.
     // Held behind manageattendance, matching the marking pages.
@@ -651,7 +686,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsattendance);
+    $ADMIN->add('educheckout_scheduling', $settingsattendance);
 
     // Welfare settings page — the master switch for welfare profiles. Held
     // behind managewelfare, matching the welfare page.
@@ -725,7 +760,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingswelfare);
+    $ADMIN->add('educheckout_welfare', $settingswelfare);
 
     // Analytics settings page — the master switch for the outcome dashboard.
     $settingsanalytics = new admin_settingpage(
@@ -758,7 +793,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingsanalytics);
+    $ADMIN->add('educheckout_analytics', $settingsanalytics);
 
     // Licensing settings page — term length, the expiry kill-switch, and the
     // Stripe price id for each purchasable pathway. Pricing lives in the Stripe
@@ -824,7 +859,7 @@ if ($hassiteconfig) {
         );
     }
 
-    $ADMIN->add('educheckout_core', $settingslicensing);
+    $ADMIN->add('educheckout_finance', $settingslicensing);
 
     // Certificate settings page.
     $settingscertificates = new admin_settingpage(
@@ -886,7 +921,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingscertificates);
+    $ADMIN->add('educheckout_certificates', $settingscertificates);
 
     // Communication settings page.
     $settingscommunication = new admin_settingpage(
@@ -927,7 +962,7 @@ if ($hassiteconfig) {
         )
     );
 
-    $ADMIN->add('educheckout_core', $settingscommunication);
+    $ADMIN->add('educheckout_platform', $settingscommunication);
 }
 
 // Prevent Moodle from auto-generating a default settings page —
