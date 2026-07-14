@@ -42,6 +42,12 @@ use core\output\notification;
 
 require_login();
 
+// The guest account is shared, so with guest auto-login on it must never be
+// treated as a real learner uploading or deleting "their own" documents.
+if (isguestuser()) {
+    throw new \moodle_exception('noguest');
+}
+
 $component = 'local_educheckout_core';
 $context   = context_system::instance();
 $pageurl   = new moodle_url('/local/educheckout_core/mydocuments.php');

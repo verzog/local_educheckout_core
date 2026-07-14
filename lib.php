@@ -302,8 +302,15 @@ function local_educheckout_core_pluginfile(
             return false;
         }
 
+        // A welfare manager may always download. The owning learner may download
+        // their own document only while learner self-service is enabled, keeping
+        // this route in step with the self-service pages and nav (gated the same
+        // way) — so enabling the admin vault alone never opens a learner
+        // download surface for these sensitive files.
         $canmanage = has_capability('local/educheckout_core:managewelfare', $context);
-        if ((int) $document->userid !== (int) $USER->id && !$canmanage) {
+        $isowner = ((int) $document->userid === (int) $USER->id)
+            && \local_educheckout_core\welfare\welfare_manager::self_service_enabled();
+        if (!$canmanage && !$isowner) {
             return false;
         }
 
