@@ -73,6 +73,21 @@ class welfare_manager {
     }
 
     /**
+     * Whether learners may maintain their own welfare data and documents.
+     *
+     * A separate opt-in (off by default) from the subsystem kill-switches, so
+     * enabling the admin welfare or document surfaces never silently lets every
+     * learner edit their own records. Cross-cuts both welfare profiles and the
+     * document vault; each learner page combines this with its own subsystem
+     * switch. This flag alone does not enable any surface.
+     *
+     * @return bool True when learner self-service is enabled.
+     */
+    public static function self_service_enabled(): bool {
+        return (string) get_config('local_educheckout_core', 'welfare_selfservice_enabled') === '1';
+    }
+
+    /**
      * Returns a learner's welfare profile, or null when none is recorded.
      *
      * @param  int            $userid The learner user id.

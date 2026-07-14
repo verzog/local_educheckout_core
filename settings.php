@@ -686,6 +686,19 @@ if ($hassiteconfig) {
         )
     );
 
+    // Learner self-service opt-in (CLAUDE.md §8), cross-cutting both welfare
+    // profiles and the document vault. Off by default so enabling either admin
+    // surface never silently lets learners edit their own records. Each learner
+    // page also needs its own subsystem switch on.
+    $settingswelfare->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/welfare_selfservice_enabled',
+            new lang_string('setting_welfare_selfservice_enabled', 'local_educheckout_core'),
+            new lang_string('setting_welfare_selfservice_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingswelfare);
 
     // Analytics settings page — the master switch for the outcome dashboard.

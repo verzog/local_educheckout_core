@@ -53,6 +53,24 @@ final class welfare_manager_test extends \advanced_testcase {
     }
 
     /**
+     * The self-service opt-in is off by default and independent of the
+     * welfare kill-switch.
+     *
+     * @return void
+     */
+    public function test_self_service_enabled(): void {
+        $this->assertFalse(welfare_manager::self_service_enabled());
+
+        // The opt-in is its own flag; enabling the welfare surface alone does
+        // not enable self-service.
+        set_config('welfare_enabled', 1, 'local_educheckout_core');
+        $this->assertFalse(welfare_manager::self_service_enabled());
+
+        set_config('welfare_selfservice_enabled', 1, 'local_educheckout_core');
+        $this->assertTrue(welfare_manager::self_service_enabled());
+    }
+
+    /**
      * A save creates a profile that get() reads back with its fields.
      *
      * @return void
