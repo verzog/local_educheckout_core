@@ -46,6 +46,14 @@ use core_privacy\local\request\writer;
  *   - mdl_local_educheckout_core_applications (course applications; the
  *     applicant's data by userid, plus the reviewing actor's usermodified)
  *
+ * Explicitly out of scope — the outcome-analytics subsystem (the analytics
+ * dashboard, the scheduled digest, and the CSV export) stores no data of its
+ * own: it derives site-wide aggregate figures from the tables above at read
+ * time and never persists or transmits a learner-level record. The digest
+ * emails administrators only those aggregates. It therefore contributes no
+ * metadata item — there is nothing to export or delete for a user (their
+ * underlying marks, charges, and enrolments are already covered above).
+ *
  * @package    local_educheckout_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
@@ -339,6 +347,11 @@ class provider implements
             ],
             'privacy:metadata:educheckout_core_absencealerts'
         );
+
+        // The outcome-analytics subsystem (dashboard, scheduled digest, CSV
+        // export) adds no metadata item on purpose: it computes site-wide
+        // aggregates from the tables above at read time and stores nothing, so
+        // there is no analytics record to export or delete for a user.
 
         return $collection;
     }
