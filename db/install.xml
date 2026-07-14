@@ -808,5 +808,27 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_educheckout_core_documents" COMMENT="EduCheckout Platform document vault: metadata for a learner's inbound documents (IDs, prior transcripts). The file itself lives in the welfaredocument file area keyed by this row's id. Sensitive personal data.">
+      <FIELDS>
+        <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid"       TYPE="int"  LENGTH="10"  NOTNULL="true"
+                                   COMMENT="FK → mdl_user.id the document belongs to."/>
+        <FIELD NAME="doctype"      TYPE="char" LENGTH="32"  NOTNULL="false"
+                                   COMMENT="Document category (id, transcript, medical, other). NULL = unspecified."/>
+        <FIELD NAME="filename"     TYPE="char" LENGTH="255" NOTNULL="true"
+                                   COMMENT="Stored file name, kept for display and export listing."/>
+        <FIELD NAME="description"  TYPE="char" LENGTH="255" NOTNULL="false"
+                                   COMMENT="Optional free-text description. NULL = none."/>
+        <FIELD NAME="timecreated"  TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="usermodified" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
+                                   COMMENT="FK → mdl_user.id who uploaded the document."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
+        <KEY NAME="fk_userid"       TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

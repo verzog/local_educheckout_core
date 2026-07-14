@@ -48,6 +48,9 @@ use core_privacy\local\request\writer;
  *   - mdl_local_educheckout_core_welfare (a learner's welfare profile —
  *     emergency contacts and medical/dietary needs; sensitive
  *     special-category data by userid, plus the editing actor's usermodified)
+ *   - mdl_local_educheckout_core_documents (metadata for a learner's inbound
+ *     vault documents by userid, plus the uploading actor's usermodified; the
+ *     stored files live in the welfaredocument file area)
  *
  * Explicitly out of scope — the outcome-analytics subsystem (the analytics
  * dashboard, the scheduled digest, and the CSV export) stores no data of its
@@ -378,6 +381,24 @@ class provider implements
             'privacy:metadata:educheckout_core_welfare'
         );
 
+        // A vault document is a file a learner supplied (an ID, a prior
+        // transcript) with its metadata — the learner it belongs to (userid),
+        // a category, the file name, and an optional description. The stored
+        // file itself is held in the welfaredocument file area. Sensitive
+        // personal data; the uploader is recorded in usermodified.
+        $collection->add_database_table(
+            'local_educheckout_core_documents',
+            [
+                'userid'       => 'privacy:metadata:educheckout_core_documents:userid',
+                'doctype'      => 'privacy:metadata:educheckout_core_documents:doctype',
+                'filename'     => 'privacy:metadata:educheckout_core_documents:filename',
+                'description'  => 'privacy:metadata:educheckout_core_documents:description',
+                'timecreated'  => 'privacy:metadata:educheckout_core_documents:timecreated',
+                'usermodified' => 'privacy:metadata:educheckout_core_documents:usermodified',
+            ],
+            'privacy:metadata:educheckout_core_documents'
+        );
+
         // The outcome-analytics subsystem (dashboard, scheduled digest, CSV
         // export) adds no metadata item on purpose: it computes site-wide
         // aggregates from the tables above at read time and stores nothing, so
@@ -430,7 +451,9 @@ class provider implements
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} aba WHERE aba.guardianid = :userid24)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} abl WHERE abl.learnerid = :userid25)
                      OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wf WHERE wf.userid = :userid26)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wfm WHERE wfm.usermodified = :userid27))";
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wfm WHERE wfm.usermodified = :userid27)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_documents} dc WHERE dc.userid = :userid28)
+                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_documents} dcm WHERE dcm.usermodified = :userid29))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -461,6 +484,8 @@ class provider implements
             'userid25'     => $userid,
             'userid26'     => $userid,
             'userid27'     => $userid,
+            'userid28'     => $userid,
+            'userid29'     => $userid,
         ]);
 
         return $contextlist;
@@ -578,6 +603,14 @@ class provider implements
         $userlist->add_from_sql('userid', $sql, []);
 
         $sql = "SELECT usermodified FROM {local_educheckout_core_welfare} WHERE usermodified <> 0";
+        $userlist->add_from_sql('usermodified', $sql, []);
+
+        // Learners appear by userid on their vault documents; whoever uploaded a
+        // document appears via usermodified (0 placeholder skipped).
+        $sql = "SELECT userid FROM {local_educheckout_core_documents}";
+        $userlist->add_from_sql('userid', $sql, []);
+
+        $sql = "SELECT usermodified FROM {local_educheckout_core_documents} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -970,6 +1003,47 @@ class provider implements
                     (object) ['records' => $welfareaudit]
                 );
             }
+
+            // Export this learner's own vault documents and their stored files.
+            $documents = $DB->get_records('local_educheckout_core_documents', ['userid' => $userid]);
+            if ($documents) {
+                $documentsubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Documents'];
+                writer::with_context($context)->export_data(
+                    $documentsubcontext,
+                    (object) ['records' => array_values($documents)]
+                );
+                foreach ($documents as $document) {
+                    writer::with_context($context)->export_area_files(
+                        $documentsubcontext,
+                        'local_educheckout_core',
+                        \local_educheckout_core\welfare\document_manager::FILEAREA,
+                        $document->id
+                    );
+                }
+            }
+
+            // Export the audit trail for documents this user uploaded for other
+            // learners (their own documents are covered above via userid). Only
+            // the uploader's own audit fields are exported — not the file name or
+            // the owning learner — since another learner's document is that
+            // learner's personal data.
+            $documentsuploaded = $DB->get_records_select(
+                'local_educheckout_core_documents',
+                'usermodified = :usermodified AND userid <> :userid',
+                ['usermodified' => $userid, 'userid' => $userid]
+            );
+            if ($documentsuploaded) {
+                $documentaudit = array_map(static function ($document) {
+                    return (object) [
+                        'documentid'  => $document->id,
+                        'timecreated' => $document->timecreated,
+                    ];
+                }, array_values($documentsuploaded));
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Documents uploaded'],
+                    (object) ['records' => $documentaudit]
+                );
+            }
         }
     }
 
@@ -1003,6 +1077,11 @@ class provider implements
             $DB->get_fieldset_select('local_educheckout_core_applications', 'id', '')
         );
 
+        // Remove every vault document's stored file before its metadata row.
+        self::delete_document_files(
+            $DB->get_fieldset_select('local_educheckout_core_documents', 'id', '')
+        );
+
         $DB->delete_records('local_educheckout_core_users');
         // Absence alerts reference attendance marks, so they go before the
         // marks. Both are per-learner data with no further dependants.
@@ -1024,6 +1103,8 @@ class provider implements
         $DB->delete_records('local_educheckout_core_guardians');
         // Welfare profiles are per-learner rows with no dependants.
         $DB->delete_records('local_educheckout_core_welfare');
+        // Vault document files were removed above; drop their metadata rows.
+        $DB->delete_records('local_educheckout_core_documents');
 
         // Templates and fee structures are shared configuration, not per-user
         // rows; anonymise the authoring reference rather than deleting them.
@@ -1116,6 +1197,16 @@ class provider implements
                 )
             );
 
+            // Remove this learner's vault document files before their rows.
+            self::delete_document_files(
+                $DB->get_fieldset_select(
+                    'local_educheckout_core_documents',
+                    'id',
+                    'userid = :userid',
+                    ['userid' => $userid]
+                )
+            );
+
             $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
             // Absence alerts naming this user as either party — the notified
             // guardian or the absent learner — go before the attendance marks
@@ -1132,6 +1223,9 @@ class provider implements
             // This learner's own welfare profile goes; this user's authorship of
             // another learner's profile is anonymised below, not deleted.
             $DB->delete_records('local_educheckout_core_welfare', ['userid' => $userid]);
+            // This learner's own vault documents go (files removed above); this
+            // user's uploads for other learners are anonymised below, not deleted.
+            $DB->delete_records('local_educheckout_core_documents', ['userid' => $userid]);
             // Invoice, allocation, and webhook-event rows reference payments (and
             // allocations reference charges), so they go before those tables.
             $DB->delete_records('local_educheckout_core_invoices', ['userid' => $userid]);
@@ -1263,6 +1357,14 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // Anonymise this user's upload of another learner's vault document
+            // (their own documents are already deleted above).
+            $DB->set_field(
+                'local_educheckout_core_documents',
+                'usermodified',
+                0,
+                ['usermodified' => $userid]
+            );
         }
     }
 
@@ -1303,6 +1405,11 @@ class provider implements
             $DB->get_fieldset_select('local_educheckout_core_applications', 'id', "userid $insql", $inparams)
         );
 
+        // Remove these learners' vault document files before their rows.
+        self::delete_document_files(
+            $DB->get_fieldset_select('local_educheckout_core_documents', 'id', "userid $insql", $inparams)
+        );
+
         $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
         // Absence alerts naming any of these users as a party go before the
         // attendance marks they reference. Distinct parameter sets so the two IN
@@ -1320,6 +1427,9 @@ class provider implements
         // These learners' own welfare profiles go; their authorship of another
         // learner's profile is anonymised below, not deleted.
         $DB->delete_records_select('local_educheckout_core_welfare', "userid $insql", $inparams);
+        // These learners' own vault documents go (files removed above); their
+        // uploads for other learners are anonymised below, not deleted.
+        $DB->delete_records_select('local_educheckout_core_documents', "userid $insql", $inparams);
         // Invoice, allocation, and webhook-event rows reference payments (and
         // allocations reference charges), so they go before those tables.
         $DB->delete_records_select('local_educheckout_core_invoices', "userid $insql", $inparams);
@@ -1457,6 +1567,15 @@ class provider implements
             "usermodified $insql",
             $inparams
         );
+        // Anonymise these users' upload of another learner's vault document
+        // (their own documents are already deleted above).
+        $DB->set_field_select(
+            'local_educheckout_core_documents',
+            'usermodified',
+            0,
+            "usermodified $insql",
+            $inparams
+        );
     }
 
     /**
@@ -1536,6 +1655,34 @@ class provider implements
                 'local_educheckout_core',
                 \local_educheckout_core\admission\application_manager::FILEAREA,
                 (int) $applicationid
+            );
+        }
+    }
+
+    /**
+     * Deletes the stored files for the given vault document ids.
+     *
+     * A vault document's file is a learner's inbound record (an ID, a prior
+     * transcript), so it must be removed alongside its metadata row during an
+     * erasure.
+     *
+     * @param  array $documentids Document record ids whose files to remove.
+     * @return void
+     */
+    protected static function delete_document_files(array $documentids): void {
+        if (empty($documentids)) {
+            return;
+        }
+
+        $fs = get_file_storage();
+        $systemcontextid = \context_system::instance()->id;
+
+        foreach ($documentids as $documentid) {
+            $fs->delete_area_files(
+                $systemcontextid,
+                'local_educheckout_core',
+                \local_educheckout_core\welfare\document_manager::FILEAREA,
+                (int) $documentid
             );
         }
     }

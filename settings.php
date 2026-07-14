@@ -213,6 +213,17 @@ $ADMIN->add(
     )
 );
 
+// Document vault — a learner's inbound documents (IDs, prior transcripts).
+$ADMIN->add(
+    'educheckout_core',
+    new admin_externalpage(
+        'local_educheckout_core_documents',
+        new lang_string('document_vault', 'local_educheckout_core'),
+        new moodle_url('/local/educheckout_core/documents.php'),
+        'local/educheckout_core:managewelfare'
+    )
+);
+
 // Outcome analytics — cross-domain dashboard of attendance, fees, completion.
 $ADMIN->add(
     'educheckout_core',
@@ -658,6 +669,19 @@ if ($hassiteconfig) {
             'local_educheckout_core/welfare_enabled',
             new lang_string('setting_welfare_enabled', 'local_educheckout_core'),
             new lang_string('setting_welfare_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    // Separate kill-switch for the document vault (CLAUDE.md §8), kept distinct
+    // from the welfare-profile switch so enabling one surface never silently
+    // opens the other. Off by default: with it unticked no inbound document can
+    // be uploaded or downloaded.
+    $settingswelfare->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/document_vault_enabled',
+            new lang_string('setting_document_vault_enabled', 'local_educheckout_core'),
+            new lang_string('setting_document_vault_enabled_desc', 'local_educheckout_core'),
             0
         )
     );

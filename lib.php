@@ -266,17 +266,51 @@ function local_educheckout_core_pluginfile(
     $templatearea    = \local_educheckout_core\certificate\template_manager::FILEAREA;
     $invoicearea     = \local_educheckout_core\invoice\manager::FILEAREA;
     $applicationarea = \local_educheckout_core\admission\application_manager::FILEAREA;
+    $documentarea    = \local_educheckout_core\welfare\document_manager::FILEAREA;
 
     if (
         $filearea !== $certarea
         && $filearea !== $templatearea
         && $filearea !== $invoicearea
         && $filearea !== $applicationarea
+        && $filearea !== $documentarea
     ) {
         return false;
     }
 
     require_login();
+
+    // Vault documents are a learner's sensitive inbound files (IDs, prior
+    // transcripts); only a welfare manager may download one, and only while the
+    // vault kill-switch is on — disabling it must stop downloads of already
+    // stored files, not just new uploads. Learner self-access is a separate,
+    // later build.
+    if ($filearea === $documentarea) {
+        if (!\local_educheckout_core\welfare\document_manager::is_enabled()) {
+            return false;
+        }
+
+        require_capability('local/educheckout_core:managewelfare', $context);
+
+        $itemid   = (int) array_shift($args);
+        $filename = array_pop($args);
+
+        $file = get_file_storage()->get_file(
+            $context->id,
+            'local_educheckout_core',
+            $documentarea,
+            $itemid,
+            '/',
+            $filename
+        );
+        if (!$file) {
+            return false;
+        }
+
+        send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+
+        return true;
+    }
 
     // Supporting documents on an admission application are personal to the
     // applicant: only that applicant, or a reviewer who can manage admissions,
