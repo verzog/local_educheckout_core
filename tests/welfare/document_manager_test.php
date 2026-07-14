@@ -179,4 +179,87 @@ final class document_manager_test extends \advanced_testcase {
         $this->assertSame(0, $DB->count_records(document_manager::TABLE, ['userid' => $user->id]));
         $this->assertNull(document_manager::get_file($first));
     }
+
+    /**
+     * The retention cut-off steps back whole calendar months, including across
+     * a year boundary, rather than by a fixed day count.
+     *
+     * @return void
+     */
+    public function test_retention_cutoff(): void {
+        // Twelve months before a mid-month date is the same day, one year back.
+        $cutoff = document_manager::retention_cutoff(make_timestamp(2026, 7, 14, 10, 0, 0), 12);
+        $parts = usergetdate($cutoff);
+        $this->assertSame(2025, $parts['year']);
+        $this->assertSame(7, $parts['mon']);
+        $this->assertSame(14, $parts['mday']);
+
+        // Two months before January lands in November of the previous year.
+        $crossyear = document_manager::retention_cutoff(make_timestamp(2026, 1, 15, 0, 0, 0), 2);
+        $parts = usergetdate($crossyear);
+        $this->assertSame(2025, $parts['year']);
+        $this->assertSame(11, $parts['mon']);
+    }
+
+    /**
+     * The retention sweep deletes documents past the period and keeps the rest.
+     *
+     * @return void
+     */
+    public function test_purge_expired_removes_old_keeps_recent(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        $old = document_manager::store((int) $user->id, 'id', null, $this->make_draft('old.pdf', 'old'));
+        $recent = document_manager::store((int) $user->id, 'id', null, $this->make_draft('recent.pdf', 'new'));
+
+        // Backdate the first document well beyond a 12-month retention window.
+        $DB->set_field(document_manager::TABLE, 'timecreated', make_timestamp(2020, 1, 1, 0, 0, 0), ['id' => $old]);
+
+        $purged = document_manager::purge_expired(12);
+
+        $this->assertSame(1, $purged);
+        $this->assertNull(document_manager::get($old));
+        $this->assertNull(document_manager::get_file($old));
+        $this->assertNotNull(document_manager::get($recent));
+        $this->assertNotNull(document_manager::get_file($recent));
+    }
+
+    /**
+     * The retention sweep processes at most the batch cap per run.
+     *
+     * @return void
+     */
+    public function test_purge_expired_respects_cap(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        $ids = [];
+        foreach (['a', 'b', 'c'] as $name) {
+            $id = document_manager::store((int) $user->id, 'id', null, $this->make_draft($name . '.pdf', $name));
+            $DB->set_field(document_manager::TABLE, 'timecreated', make_timestamp(2020, 1, 1, 0, 0, 0), ['id' => $id]);
+            $ids[] = $id;
+        }
+
+        $purged = document_manager::purge_expired(12, 2);
+
+        $this->assertSame(2, $purged);
+        $this->assertSame(1, $DB->count_records(document_manager::TABLE, ['userid' => $user->id]));
+    }
+
+    /**
+     * A zero-month retention period purges nothing, even for old documents.
+     *
+     * @return void
+     */
+    public function test_purge_expired_noop_when_zero_months(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        $id = document_manager::store((int) $user->id, 'id', null, $this->make_draft('old.pdf', 'old'));
+        $DB->set_field(document_manager::TABLE, 'timecreated', make_timestamp(2020, 1, 1, 0, 0, 0), ['id' => $id]);
+
+        $this->assertSame(0, document_manager::purge_expired(0));
+        $this->assertNotNull(document_manager::get($id));
+    }
 }

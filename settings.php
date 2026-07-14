@@ -699,6 +699,32 @@ if ($hassiteconfig) {
         )
     );
 
+    // Document-retention kill-switch (CLAUDE.md §8). Off by default: with it
+    // unticked the nightly sweep never deletes a document. When on, documents
+    // older than the retention period below are purged. Runs independently of
+    // the vault UI switch so old documents are still cleared for compliance.
+    $settingswelfare->add(
+        new admin_setting_configcheckbox(
+            'local_educheckout_core/document_retention_enabled',
+            new lang_string('setting_document_retention_enabled', 'local_educheckout_core'),
+            new lang_string('setting_document_retention_enabled_desc', 'local_educheckout_core'),
+            0
+        )
+    );
+
+    // How many whole months a vault document is kept before the retention sweep
+    // deletes it. Default 60 (five years); a site sets this to match its records
+    // policy. Zero disables purging even when the switch above is on.
+    $settingswelfare->add(
+        new admin_setting_configtext(
+            'local_educheckout_core/document_retention_months',
+            new lang_string('setting_document_retention_months', 'local_educheckout_core'),
+            new lang_string('setting_document_retention_months_desc', 'local_educheckout_core'),
+            '60',
+            PARAM_INT
+        )
+    );
+
     $ADMIN->add('educheckout_core', $settingswelfare);
 
     // Analytics settings page — the master switch for the outcome dashboard.

@@ -50,6 +50,9 @@ class document_manager {
      */
     const DOCTYPES = ['id', 'transcript', 'medical', 'other'];
 
+    /** Maximum documents to purge per retention run, so a backlog cannot starve cron. */
+    const RETENTION_BATCH = 200;
+
     /**
      * Whether the document vault is enabled.
      *
@@ -229,5 +232,76 @@ class document_manager {
         foreach ($documents as $document) {
             self::delete((int) $document->id);
         }
+    }
+
+    /**
+     * Returns the retention cut-off timestamp: documents uploaded before it
+     * are past the retention period.
+     *
+     * Uses calendar arithmetic to step back whole months (CLAUDE.md §5.6) —
+     * never a fixed DAYSECS jump, which would drift by an hour across a DST
+     * changeover. The day is clamped to the target month's length so a 31st
+     * never rolls into the following month.
+     *
+     * @param  int $now    The reference "now" timestamp.
+     * @param  int $months How many whole months of retention to keep.
+     * @return int         The cut-off timestamp.
+     */
+    public static function retention_cutoff(int $now, int $months): int {
+        $parts = usergetdate($now);
+        $year  = (int) $parts['year'];
+        $month = (int) $parts['mon'] - $months;
+        while ($month < 1) {
+            $month += 12;
+            $year--;
+        }
+        $day = min((int) $parts['mday'], (int) date('t', make_timestamp($year, $month, 1)));
+
+        return make_timestamp(
+            $year,
+            $month,
+            $day,
+            (int) $parts['hours'],
+            (int) $parts['minutes'],
+            (int) $parts['seconds']
+        );
+    }
+
+    /**
+     * Purges documents whose retention period has lapsed.
+     *
+     * Selects only documents older than the cut-off in SQL, before applying the
+     * per-run cap (CLAUDE.md §8.1), so the batch is always actionable work and a
+     * backlog cannot stall on a non-eligible prefix. Oldest are purged first;
+     * each document's stored file is removed with its row. Returns the number
+     * purged this run.
+     *
+     * @param  int $months How many whole months of documents to keep.
+     * @param  int $limit  The maximum number of documents to purge this run.
+     * @return int         The number of documents purged.
+     */
+    public static function purge_expired(int $months, int $limit = self::RETENTION_BATCH): int {
+        global $DB;
+
+        if ($months <= 0) {
+            return 0;
+        }
+
+        $cutoff = self::retention_cutoff(time(), $months);
+        $documents = $DB->get_records_select(
+            self::TABLE,
+            'timecreated < :cutoff',
+            ['cutoff' => $cutoff],
+            'timecreated ASC',
+            'id',
+            0,
+            $limit
+        );
+
+        foreach ($documents as $document) {
+            self::delete((int) $document->id);
+        }
+
+        return count($documents);
     }
 }
