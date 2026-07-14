@@ -1021,6 +1021,29 @@ class provider implements
                     );
                 }
             }
+
+            // Export the audit trail for documents this user uploaded for other
+            // learners (their own documents are covered above via userid). Only
+            // the uploader's own audit fields are exported — not the file name or
+            // the owning learner — since another learner's document is that
+            // learner's personal data.
+            $documentsuploaded = $DB->get_records_select(
+                'local_educheckout_core_documents',
+                'usermodified = :usermodified AND userid <> :userid',
+                ['usermodified' => $userid, 'userid' => $userid]
+            );
+            if ($documentsuploaded) {
+                $documentaudit = array_map(static function ($document) {
+                    return (object) [
+                        'documentid'  => $document->id,
+                        'timecreated' => $document->timecreated,
+                    ];
+                }, array_values($documentsuploaded));
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'local_educheckout_core'), 'Documents uploaded'],
+                    (object) ['records' => $documentaudit]
+                );
+            }
         }
     }
 

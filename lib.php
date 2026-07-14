@@ -281,9 +281,15 @@ function local_educheckout_core_pluginfile(
     require_login();
 
     // Vault documents are a learner's sensitive inbound files (IDs, prior
-    // transcripts); only a welfare manager may download one. Learner
-    // self-access is a separate, later build.
+    // transcripts); only a welfare manager may download one, and only while the
+    // vault kill-switch is on — disabling it must stop downloads of already
+    // stored files, not just new uploads. Learner self-access is a separate,
+    // later build.
     if ($filearea === $documentarea) {
+        if (!\local_educheckout_core\welfare\document_manager::is_enabled()) {
+            return false;
+        }
+
         require_capability('local/educheckout_core:managewelfare', $context);
 
         $itemid   = (int) array_shift($args);
