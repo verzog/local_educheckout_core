@@ -8,12 +8,12 @@ Feature: Manage EduCheckout Platform certificate templates
     Given I log in as "admin"
 
   Scenario: The template list starts empty and offers an add action
-    When I navigate to "EduCheckout Platform > Certificate templates" in site administration
+    When I navigate to "EduCheckout Platform > Certificates > Certificate templates" in site administration
     Then I should see "No certificate templates have been created yet"
     And I should see "Add template"
 
   Scenario: Administrator creates, edits, and deletes a certificate template
-    When I navigate to "EduCheckout Platform > Certificate templates" in site administration
+    When I navigate to "EduCheckout Platform > Certificates > Certificate templates" in site administration
     And I press "Add template"
     And I set the field "Template name" to "Graduation certificate"
     And I set the field "Certificate body" to "<h1>{{holdername}}</h1>"
@@ -33,7 +33,7 @@ Feature: Manage EduCheckout Platform certificate templates
     And I should not see "Graduation certificate v2"
 
   Scenario: A site default cannot also be scoped to a pathway
-    When I navigate to "EduCheckout Platform > Certificate templates" in site administration
+    When I navigate to "EduCheckout Platform > Certificates > Certificate templates" in site administration
     And I press "Add template"
     And I set the field "Template name" to "Conflicting default"
     And I set the field "Certificate body" to "<p>{{code}}</p>"
