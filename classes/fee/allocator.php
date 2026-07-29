@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,14 +13,14 @@
 /**
  * Applies settled payments to a student's outstanding charges.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
-use local_educheckout_core\payment\manager as payment_manager;
+use local_educheckoutsms_core\payment\manager as payment_manager;
 
 /**
  * Allocates a settled fee payment across a student's outstanding charges.
@@ -33,13 +33,13 @@ use local_educheckout_core\payment\manager as payment_manager;
  * same learner cannot both consume the same outstanding balance. Any amount
  * left after every charge is covered simply stays unallocated (a credit).
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class allocator {
     /** Lock factory type used to serialise allocation per student. */
-    const LOCK_TYPE = 'local_educheckout_core_fee_alloc';
+    const LOCK_TYPE = 'local_educheckoutsms_core_fee_alloc';
 
     /** Seconds to wait for the allocation lock before giving up. */
     const LOCK_TIMEOUT = 10;
@@ -75,7 +75,7 @@ class allocator {
             // paid fee payment that has no allocation, so a transient lock miss
             // is not permanent.
             debugging(
-                'local_educheckout_core: could not acquire fee allocation lock for payment ' . $paymentid,
+                'local_educheckoutsms_core: could not acquire fee allocation lock for payment ' . $paymentid,
                 DEBUG_DEVELOPER
             );
             return 0.0;
@@ -90,7 +90,7 @@ class allocator {
             return self::apply($payment);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: fee allocation failed for payment ' . $paymentid
+                'local_educheckoutsms_core: fee allocation failed for payment ' . $paymentid
                     . ': ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
@@ -268,7 +268,7 @@ class allocator {
         $lock = self::acquire_user_lock((int) $payment->userid);
         if (!$lock) {
             debugging(
-                'local_educheckout_core: could not acquire fee allocation lock to reverse payment ' . $paymentid,
+                'local_educheckoutsms_core: could not acquire fee allocation lock to reverse payment ' . $paymentid,
                 DEBUG_DEVELOPER
             );
             return;
@@ -292,7 +292,7 @@ class allocator {
             }
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: fee deallocation failed for payment ' . $paymentid
+                'local_educheckoutsms_core: fee deallocation failed for payment ' . $paymentid
                     . ': ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );

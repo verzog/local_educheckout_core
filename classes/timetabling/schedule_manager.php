@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Conflict-free scheduling of sessions against resources.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\timetabling;
+namespace local_educheckoutsms_core\timetabling;
 
 /**
  * Books sessions against a resource and guarantees no double-booking.
@@ -29,16 +29,16 @@ namespace local_educheckout_core\timetabling;
  * and only then write — so two concurrent bookings of the same resource cannot
  * both slip past the check. Gated by the timetabling kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class schedule_manager {
     /** The sessions table. */
-    const TABLE = 'local_educheckout_core_sessions';
+    const TABLE = 'local_educheckoutsms_core_sessions';
 
     /** Lock factory type for serialising bookings of one resource. */
-    const LOCK_TYPE = 'local_educheckout_core_schedule';
+    const LOCK_TYPE = 'local_educheckoutsms_core_schedule';
 
     /** Seconds to wait for a resource lock before giving up. */
     const LOCK_TIMEOUT = 10;
@@ -67,7 +67,7 @@ class schedule_manager {
      * @return bool True when timetabling is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'timetabling_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'timetabling_enabled') === '1';
     }
 
     /**
@@ -298,7 +298,7 @@ class schedule_manager {
     public static function delete(int $id): bool {
         global $DB;
 
-        \local_educheckout_core\attendance\attendance_manager::delete_for_session($id);
+        \local_educheckoutsms_core\attendance\attendance_manager::delete_for_session($id);
 
         return $DB->delete_records(self::TABLE, ['id' => $id]);
     }

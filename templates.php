@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Certificate template management page for the EduCheckout Platform.
+ * Certificate template management page for the EducheckoutSMS Platform.
  *
  * Lists the certificate layout templates and offers add, edit, and delete.
  * Deleting a template never affects certificates already issued — their PDFs
  * are stored documents — so only future certificates change.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -36,14 +36,14 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\certificate\template_manager;
-use local_educheckout_core\pathway_registry;
+use local_educheckoutsms_core\certificate\template_manager;
+use local_educheckoutsms_core\pathway_registry;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_templates');
+admin_externalpage_setup('local_educheckoutsms_core_templates');
 
-$component = 'local_educheckout_core';
-$pageurl   = new moodle_url('/local/educheckout_core/templates.php');
+$component = 'local_educheckoutsms_core';
+$pageurl   = new moodle_url('/local/educheckoutsms_core/templates.php');
 $PAGE->set_url($pageurl);
 
 // Delete action: confirmation first, then a sesskey-checked delete.
@@ -93,7 +93,7 @@ echo $OUTPUT->heading(get_string('managetemplates', $component));
 echo html_writer::tag('p', get_string('template_intro', $component));
 
 echo $OUTPUT->single_button(
-    new moodle_url('/local/educheckout_core/template_edit.php'),
+    new moodle_url('/local/educheckoutsms_core/template_edit.php'),
     get_string('template_add', $component),
     'get'
 );
@@ -119,9 +119,9 @@ $table->head = [
 ];
 
 foreach ($templates as $template) {
-    $editurl    = new moodle_url('/local/educheckout_core/template_edit.php', ['id' => $template->id]);
+    $editurl    = new moodle_url('/local/educheckoutsms_core/template_edit.php', ['id' => $template->id]);
     $delurl     = new moodle_url($pageurl, ['delete' => $template->id]);
-    $previewurl = new moodle_url('/local/educheckout_core/template_preview.php', ['id' => $template->id]);
+    $previewurl = new moodle_url('/local/educheckoutsms_core/template_preview.php', ['id' => $template->id]);
 
     // Preview opens the sample-data PDF in a new tab so the list stays put.
     $actions = $OUTPUT->action_icon(

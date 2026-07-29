@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,24 +11,24 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform term licence expiry task.
+ * Unit tests for the EducheckoutSMS Platform term licence expiry task.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\licence_manager;
+use local_educheckoutsms_core\licence_manager;
 
 /**
  * Tests for the nightly expiry sweep of purchased term licences.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\task\expire_licences
+ * @covers     \local_educheckoutsms_core\task\expire_licences
  */
 final class expire_licences_test extends \advanced_testcase {
     /**
@@ -87,7 +87,7 @@ final class expire_licences_test extends \advanced_testcase {
      * @return void
      */
     public function test_killswitch_pauses_expiry(): void {
-        set_config('enable_licence_expiry', '0', 'local_educheckout_core');
+        set_config('enable_licence_expiry', '0', 'local_educheckoutsms_core');
         licence_manager::license_pathway('vet', 'purchase-1', time() - MINSECS);
 
         $this->run_task();
@@ -150,7 +150,7 @@ final class expire_licences_test extends \advanced_testcase {
      * @return void
      */
     public function test_warning_deferred_when_email_disabled(): void {
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
         $sink = $this->redirectMessages();
         $expiry = time() + (10 * DAYSECS);
         licence_manager::license_pathway('vet', 'purchase-1', $expiry);
@@ -163,7 +163,7 @@ final class expire_licences_test extends \advanced_testcase {
         $this->assertSame(0, licence_manager::get_expiry_warned('vet'));
 
         // Re-enabling email lets a later sweep deliver the warning.
-        set_config('email_enabled', '1', 'local_educheckout_core');
+        set_config('email_enabled', '1', 'local_educheckoutsms_core');
         $this->run_task();
         $this->assertSame(1, $this->count_expiry_warnings($sink->get_messages()));
         $this->assertSame($expiry, licence_manager::get_expiry_warned('vet'));
@@ -175,7 +175,7 @@ final class expire_licences_test extends \advanced_testcase {
      * @return void
      */
     public function test_killswitch_suppresses_warning(): void {
-        set_config('enable_licence_expiry', '0', 'local_educheckout_core');
+        set_config('enable_licence_expiry', '0', 'local_educheckoutsms_core');
         $sink = $this->redirectMessages();
         licence_manager::license_pathway('vet', 'purchase-1', time() + (10 * DAYSECS));
 

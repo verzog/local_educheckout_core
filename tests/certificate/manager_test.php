@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform certificate manager.
+ * Unit tests for the EducheckoutSMS Platform certificate manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Tests for certificate issuance, rendering, and storage.
@@ -26,11 +26,11 @@ namespace local_educheckout_core\certificate;
  * issue() exercises the built-in PDF engine end to end, so these tests also
  * confirm the engine produces a real PDF document.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\certificate\manager
- * @covers     \local_educheckout_core\certificate\builtin_engine
+ * @covers     \local_educheckoutsms_core\certificate\manager
+ * @covers     \local_educheckoutsms_core\certificate\builtin_engine
  */
 final class manager_test extends \advanced_testcase {
     /**
@@ -59,7 +59,7 @@ final class manager_test extends \advanced_testcase {
         $this->assertGreaterThan(0, $cert->id);
         $this->assertNotEmpty($cert->code);
         $this->assertTrue(
-            $DB->record_exists('local_educheckout_core_certificates', ['id' => $cert->id])
+            $DB->record_exists('local_educheckoutsms_core_certificates', ['id' => $cert->id])
         );
 
         $file = manager::get_file($cert->id);

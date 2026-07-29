@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,29 +11,29 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Abstract base provider contract for EduCheckout Platform pathways.
+ * Abstract base provider contract for EducheckoutSMS Platform pathways.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
- * Abstract base provider for EduCheckout Platform pathways.
+ * Abstract base provider for EducheckoutSMS Platform pathways.
  *
- * Every pathway plugin (local_educheckout_vet, local_educheckout_he,
- * local_educheckout_membership, local_educheckout_shortcourses) must contain
+ * Every pathway plugin (local_educheckoutsms_vet, local_educheckoutsms_he,
+ * local_educheckoutsms_membership, local_educheckoutsms_shortcourses) must contain
  * a class that extends this base_provider and implements all abstract methods.
  *
  * The pathway registry (pathway_registry) discovers installed pathways by
  * scanning for subclasses of this class and calling their static methods.
  *
  * Convention: each pathway's provider class must live at:
- *   local/educheckout_{name}/classes/pathway_provider.php
- *   namespace: local_educheckout_{name}
- *   class:     pathway_provider extends \local_educheckout_core\base_provider
+ *   local/educheckoutsms_{name}/classes/pathway_provider.php
+ *   namespace: local_educheckoutsms_{name}
+ *   class:     pathway_provider extends \local_educheckoutsms_core\base_provider
  *
  * Each pathway also declares its own subplugin type and base_provider for
  * its own addons to extend — this class is only the core → pathway contract.
@@ -45,7 +45,7 @@ namespace local_educheckout_core;
  *   enrolments they own (tagged with their pathway name) to avoid double
  *   counting.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -81,7 +81,7 @@ abstract class base_provider
     /**
      * Returns the machine-readable pathway identifier.
      *
-     * Used as the 'pathway' tag in mdl_educheckout_core_enrolments and other
+     * Used as the 'pathway' tag in mdl_educheckoutsms_core_enrolments and other
      * tables. Must be unique across all installed pathways.
      *
      * Examples: 'vet', 'he', 'membership', 'shortcourses'
@@ -93,7 +93,7 @@ abstract class base_provider
     /**
      * Returns the Frankenstyle component name of the pathway plugin.
      *
-     * Examples: 'local_educheckout_vet', 'local_educheckout_membership'
+     * Examples: 'local_educheckoutsms_vet', 'local_educheckoutsms_membership'
      *
      * @return string Frankenstyle plugin name.
      */
@@ -139,14 +139,14 @@ abstract class base_provider
      *
      * The default implementation checks config_plugins for a licence token
      * stored by the licensing system. Pathways should not override this —
-     * licence validation is owned by local_educheckout_core.
+     * licence validation is owned by local_educheckoutsms_core.
      *
      * @return bool True if licensed.
      */
     public static function is_licensed(): bool {
         // Licence token stored by the core licensing system during activation.
-        // Format: local_educheckout_core/licence_{pathway_name}.
-        $token = get_config('local_educheckout_core', 'licence_' . static::get_name());
+        // Format: local_educheckoutsms_core/licence_{pathway_name}.
+        $token = get_config('local_educheckoutsms_core', 'licence_' . static::get_name());
         return !empty($token);
     }
 
@@ -155,7 +155,7 @@ abstract class base_provider
     /**
      * Returns the number of active enrolments owned by this pathway.
      *
-     * "Active" means status = 0 in mdl_educheckout_core_enrolments, filtered
+     * "Active" means status = 0 in mdl_educheckoutsms_core_enrolments, filtered
      * to rows where pathway = static::get_name(). Pathways must NOT count
      * enrolments from other pathways.
      *
@@ -174,7 +174,7 @@ abstract class base_provider
      *
      * Called by the event observer (classes/observer.php) when a new
      * enrolment is created. The first pathway to return true is tagged
-     * as the owner in mdl_educheckout_core_enrolments.
+     * as the owner in mdl_educheckoutsms_core_enrolments.
      *
      * Implementation guidance per pathway:
      *   VET:          return true if the course has a UoC mapping in the VET
@@ -201,25 +201,25 @@ abstract class base_provider
 
     /**
      * Registers this pathway's admin sub-category and pages under the
-     * 'educheckout_core' parent category.
+     * 'educheckoutsms_core' parent category.
      *
      * Called from the pathway plugin's own settings.php during page load.
      * The pathway is responsible for creating its own admin_category and
      * admin_settingpage/admin_externalpage entries.
      *
      * Pattern:
-     *   $ADMIN->add('educheckout_core', new admin_category('educheckout_vet', ...));
-     *   $ADMIN->add('educheckout_vet', new admin_settingpage(...));
+     *   $ADMIN->add('educheckoutsms_core', new admin_category('educheckoutsms_vet', ...));
+     *   $ADMIN->add('educheckoutsms_vet', new admin_settingpage(...));
      *
      * @param \admin_root $admin The Moodle admin root object ($ADMIN).
      * @return void
      */
     abstract public static function register_admin_pages(\admin_root $admin): void;
 
-    // Dashboard integration — called by block_educheckout_dashboard.
+    // Dashboard integration — called by block_educheckoutsms_dashboard.
 
     /**
-     * Returns summary data for display on the EduCheckout Platform dashboard.
+     * Returns summary data for display on the EducheckoutSMS Platform dashboard.
      *
      * The dashboard block calls this method on each registered pathway and
      * renders the returned array. Return an empty array if the pathway has
@@ -308,10 +308,10 @@ abstract class base_provider
      */
     public static function get_tier_label(string $tier): string {
         $map = [
-            self::TIER_COMMUNITY    => get_string('enrolment_tier_community', 'local_educheckout_core'),
-            self::TIER_STARTER      => get_string('enrolment_tier_starter', 'local_educheckout_core'),
-            self::TIER_PROFESSIONAL => get_string('enrolment_tier_professional', 'local_educheckout_core'),
-            self::TIER_ENTERPRISE   => get_string('enrolment_tier_enterprise', 'local_educheckout_core'),
+            self::TIER_COMMUNITY    => get_string('enrolment_tier_community', 'local_educheckoutsms_core'),
+            self::TIER_STARTER      => get_string('enrolment_tier_starter', 'local_educheckoutsms_core'),
+            self::TIER_PROFESSIONAL => get_string('enrolment_tier_professional', 'local_educheckoutsms_core'),
+            self::TIER_ENTERPRISE   => get_string('enrolment_tier_enterprise', 'local_educheckoutsms_core'),
         ];
 
         return $map[$tier] ?? $tier;

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform application manager.
+ * Unit tests for the EducheckoutSMS Platform application manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\admission;
+namespace local_educheckoutsms_core\admission;
 
 /**
  * Tests course-application storage and the admissions workflow model.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\admission\application_manager
+ * @covers     \local_educheckoutsms_core\admission\application_manager
  */
 final class application_manager_test extends \advanced_testcase {
     /** @var \stdClass The applicant used across the tests. */
@@ -45,7 +45,7 @@ final class application_manager_test extends \advanced_testcase {
         $this->resetAfterTest();
         // Creation enforces the kill-switch, so admissions must be enabled for
         // the lodging tests; test_is_enabled_kill_switch toggles it itself.
-        set_config('admissions_enabled', 1, 'local_educheckout_core');
+        set_config('admissions_enabled', 1, 'local_educheckoutsms_core');
         $this->learner = $this->getDataGenerator()->create_user();
         $this->course  = $this->getDataGenerator()->create_course();
     }
@@ -172,11 +172,11 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_review_transition_alerts_guardians(): void {
-        set_config('guardians_enabled', 1, 'local_educheckout_core');
-        set_config('guardian_alerts_enabled', 1, 'local_educheckout_core');
+        set_config('guardians_enabled', 1, 'local_educheckoutsms_core');
+        set_config('guardian_alerts_enabled', 1, 'local_educheckoutsms_core');
 
         $guardian = $this->getDataGenerator()->create_user();
-        \local_educheckout_core\guardian\guardian_manager::link(
+        \local_educheckoutsms_core\guardian\guardian_manager::link(
             (int) $guardian->id,
             (int) $this->learner->id
         );
@@ -200,11 +200,11 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_review_transition_respects_guardian_alert_switch(): void {
-        set_config('guardians_enabled', 1, 'local_educheckout_core');
+        set_config('guardians_enabled', 1, 'local_educheckoutsms_core');
         // The guardian_alerts_enabled switch is deliberately left off here.
 
         $guardian = $this->getDataGenerator()->create_user();
-        \local_educheckout_core\guardian\guardian_manager::link(
+        \local_educheckoutsms_core\guardian\guardian_manager::link(
             (int) $guardian->id,
             (int) $this->learner->id
         );
@@ -247,13 +247,13 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_is_enabled_kill_switch(): void {
-        set_config('admissions_enabled', 0, 'local_educheckout_core');
+        set_config('admissions_enabled', 0, 'local_educheckoutsms_core');
         $this->assertFalse(application_manager::is_enabled());
 
-        set_config('admissions_enabled', 1, 'local_educheckout_core');
+        set_config('admissions_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(application_manager::is_enabled());
 
-        set_config('admissions_enabled', 0, 'local_educheckout_core');
+        set_config('admissions_enabled', 0, 'local_educheckoutsms_core');
         $this->assertFalse(application_manager::is_enabled());
     }
 
@@ -263,7 +263,7 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_create_refused_when_disabled(): void {
-        set_config('admissions_enabled', 0, 'local_educheckout_core');
+        set_config('admissions_enabled', 0, 'local_educheckoutsms_core');
 
         $this->expectException(\moodle_exception::class);
         application_manager::create((int) $this->learner->id, (int) $this->course->id);
@@ -399,7 +399,7 @@ final class application_manager_test extends \advanced_testcase {
 
         $this->assertCount(1, $messages);
         $this->assertEquals($this->learner->id, $messages[0]->useridto);
-        $this->assertSame('local_educheckout_core', $messages[0]->component);
+        $this->assertSame('local_educheckoutsms_core', $messages[0]->component);
     }
 
     /**
@@ -437,7 +437,7 @@ final class application_manager_test extends \advanced_testcase {
         $this->assertFalse(is_enrolled($coursecontext, $this->learner->id));
 
         // With the toggle on, a fresh acceptance enrols the applicant.
-        set_config('admissions_enrol_on_accept', 1, 'local_educheckout_core');
+        set_config('admissions_enrol_on_accept', 1, 'local_educheckoutsms_core');
         $other = $this->getDataGenerator()->create_user();
         $on = application_manager::create((int) $other->id, (int) $this->course->id);
         application_manager::review_transition($on, application_manager::STATUS_ACCEPTED);
@@ -450,7 +450,7 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_review_transition_suspends_on_reversal(): void {
-        set_config('admissions_enrol_on_accept', 1, 'local_educheckout_core');
+        set_config('admissions_enrol_on_accept', 1, 'local_educheckoutsms_core');
         $coursecontext = \context_course::instance($this->course->id);
         $this->setUser($this->getDataGenerator()->create_user());
 
@@ -470,7 +470,7 @@ final class application_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_withdraw_suspends_enrolment(): void {
-        set_config('admissions_enrol_on_accept', 1, 'local_educheckout_core');
+        set_config('admissions_enrol_on_accept', 1, 'local_educheckoutsms_core');
         $coursecontext = \context_course::instance($this->course->id);
 
         $id = application_manager::create((int) $this->learner->id, (int) $this->course->id);
@@ -712,7 +712,7 @@ final class application_manager_test extends \advanced_testcase {
     private function application_files(int $applicationid): array {
         return get_file_storage()->get_area_files(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             application_manager::FILEAREA,
             $applicationid,
             'id',

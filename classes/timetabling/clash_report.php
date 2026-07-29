@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Finds learners double-booked across overlapping sessions.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\timetabling;
+namespace local_educheckoutsms_core\timetabling;
 
 /**
  * Reports clashes the booking system cannot prevent.
@@ -29,7 +29,7 @@ namespace local_educheckout_core\timetabling;
  * each pair of overlapping sessions for different courses whose enrolments share
  * at least one learner. Useful most of all for exam timetabling.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */

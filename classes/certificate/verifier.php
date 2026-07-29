@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Certificate verification lookup for the EduCheckout Platform.
+ * Certificate verification lookup for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Resolves a verification code to the displayable details of a valid certificate.
@@ -28,7 +28,7 @@ namespace local_educheckout_core\certificate;
  * stored at issue time, never the live user/course records. Returns null for any
  * code that does not map to a current (existing, unexpired) certificate.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -49,7 +49,7 @@ class verifier {
         }
 
         $record = $DB->get_record(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['code' => $code],
             '*',
             IGNORE_MISSING
@@ -59,7 +59,7 @@ class verifier {
         }
 
         // A certificate with an expiry in the past is no longer valid. This
-        // mirrors the rule in local_educheckout_core_verify_certificate().
+        // mirrors the rule in local_educheckoutsms_core_verify_certificate().
         if (!empty($record->timeexpiry) && $record->timeexpiry < time()) {
             return null;
         }

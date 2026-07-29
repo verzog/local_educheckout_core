@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,24 +11,24 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform guardian arrears notifier.
+ * Unit tests for the EducheckoutSMS Platform guardian arrears notifier.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\guardian;
+namespace local_educheckoutsms_core\guardian;
 
-use local_educheckout_core\fee\charge_manager;
+use local_educheckoutsms_core\fee\charge_manager;
 
 /**
  * Tests that guardian arrears alerts fire once per overdue charge and are gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\guardian\arrears_notifier
+ * @covers     \local_educheckoutsms_core\guardian\arrears_notifier
  */
 final class arrears_notifier_test extends \advanced_testcase {
     /** @var \stdClass The learner who owes the fees. */
@@ -45,9 +45,9 @@ final class arrears_notifier_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('fees_enabled', 1, 'local_educheckout_core');
-        set_config('guardians_enabled', 1, 'local_educheckout_core');
-        set_config('guardian_arrears_enabled', 1, 'local_educheckout_core');
+        set_config('fees_enabled', 1, 'local_educheckoutsms_core');
+        set_config('guardians_enabled', 1, 'local_educheckoutsms_core');
+        set_config('guardian_arrears_enabled', 1, 'local_educheckoutsms_core');
 
         $this->learner  = $this->getDataGenerator()->create_user();
         $this->guardian = $this->getDataGenerator()->create_user();
@@ -98,7 +98,7 @@ final class arrears_notifier_test extends \advanced_testcase {
         $this->assertSame(1, $this->count_alerts($sink->get_messages()));
         $this->assertEquals(
             1,
-            $DB->count_records('local_educheckout_core_guardianalerts', [
+            $DB->count_records('local_educheckoutsms_core_guardianalerts', [
                 'guardianid' => $this->guardian->id,
                 'learnerid'  => $this->learner->id,
             ])
@@ -134,7 +134,7 @@ final class arrears_notifier_test extends \advanced_testcase {
      * @return void
      */
     public function test_pending_guardian_not_alerted(): void {
-        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        set_config('guardian_consent_required', 1, 'local_educheckoutsms_core');
         $learner  = $this->getDataGenerator()->create_user();
         $guardian = $this->getDataGenerator()->create_user();
         $linkid = guardian_manager::link((int) $guardian->id, (int) $learner->id);
@@ -158,7 +158,7 @@ final class arrears_notifier_test extends \advanced_testcase {
      * @return void
      */
     public function test_disabled_sends_nothing(): void {
-        set_config('guardian_arrears_enabled', 0, 'local_educheckout_core');
+        set_config('guardian_arrears_enabled', 0, 'local_educheckoutsms_core');
         $this->overdue_charge();
 
         $sink = $this->redirectMessages();

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,7 +11,7 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * The guardian portal for the EduCheckout Platform.
+ * The guardian portal for the EducheckoutSMS Platform.
  *
  * A read-only view for a guardian: they pick one of the learners they are
  * linked to and see that learner's fee balance, tax invoices, course
@@ -19,7 +19,7 @@
  * linked learners and gated by the guardian kill-switch. The guardian can view
  * but never change anything here.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -37,12 +37,12 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\guardian\guardian_manager;
-use local_educheckout_core\fee\charge_manager;
-use local_educheckout_core\invoice\manager as invoice_manager;
-use local_educheckout_core\admission\application_manager;
-use local_educheckout_core\certificate\manager as certificate_manager;
-use local_educheckout_core\attendance\attendance_manager;
+use local_educheckoutsms_core\guardian\guardian_manager;
+use local_educheckoutsms_core\fee\charge_manager;
+use local_educheckoutsms_core\invoice\manager as invoice_manager;
+use local_educheckoutsms_core\admission\application_manager;
+use local_educheckoutsms_core\certificate\manager as certificate_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
 
 require_login();
 
@@ -52,9 +52,9 @@ if (isguestuser()) {
     throw new \moodle_exception('noguest');
 }
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/guardian.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/guardian.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);
@@ -218,7 +218,7 @@ if ($certificates) {
     ];
     foreach ($certificates as $certificate) {
         $verify = html_writer::link(
-            new moodle_url('/local/educheckout_core/verify.php', ['code' => $certificate->code]),
+            new moodle_url('/local/educheckoutsms_core/verify.php', ['code' => $certificate->code]),
             get_string('certificate_verify', $component)
         );
         // Render from the certificate's immutable course-name snapshot, not a
@@ -241,7 +241,7 @@ if ($certificates) {
 if (attendance_manager::is_enabled()) {
     echo $OUTPUT->heading(get_string('guardian_section_attendance', $component), 4);
     echo html_writer::tag('p', html_writer::link(
-        new moodle_url('/local/educheckout_core/myattendance.php', ['learnerid' => $learnerid]),
+        new moodle_url('/local/educheckoutsms_core/myattendance.php', ['learnerid' => $learnerid]),
         get_string('myattendance_view', $component)
     ));
 }

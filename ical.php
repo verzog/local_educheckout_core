@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,7 +13,7 @@
 /**
  * Serves the logged-in user's timetable as an iCalendar (.ics) download.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -32,8 +32,8 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/filelib.php');
 
-use local_educheckout_core\timetabling\schedule_manager;
-use local_educheckout_core\timetabling\ical;
+use local_educheckoutsms_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\timetabling\ical;
 
 require_login();
 
@@ -44,7 +44,7 @@ if (isguestuser()) {
 
 // With timetabling disabled there is nothing to export.
 if (!schedule_manager::is_enabled()) {
-    throw new \moodle_exception('timetabling_disabled', 'local_educheckout_core');
+    throw new \moodle_exception('timetabling_disabled', 'local_educheckoutsms_core');
 }
 
 // The user's full timetable, so the feed carries past and future sessions.

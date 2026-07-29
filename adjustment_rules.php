@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Account-adjustment rules management page for the EduCheckout Platform.
+ * Account-adjustment rules management page for the EducheckoutSMS Platform.
  *
  * Lists the discount, scholarship, and fine rules and offers add, edit, and
  * delete. Deleting a rule never affects adjustments it has already applied —
  * those stay on the students' accounts.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -36,13 +36,13 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\fee\adjustment_rule_manager;
+use local_educheckoutsms_core\fee\adjustment_rule_manager;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_adjustrules');
+admin_externalpage_setup('local_educheckoutsms_core_adjustrules');
 
-$component = 'local_educheckout_core';
-$pageurl   = new moodle_url('/local/educheckout_core/adjustment_rules.php');
+$component = 'local_educheckoutsms_core';
+$pageurl   = new moodle_url('/local/educheckoutsms_core/adjustment_rules.php');
 $PAGE->set_url($pageurl);
 
 // Delete action: confirmation first, then a sesskey-checked delete.
@@ -90,7 +90,7 @@ echo $OUTPUT->heading(get_string('adjustment_rules', $component));
 echo html_writer::tag('p', get_string('adjustment_rules_intro', $component));
 
 echo $OUTPUT->single_button(
-    new moodle_url('/local/educheckout_core/adjustment_rule_edit.php'),
+    new moodle_url('/local/educheckoutsms_core/adjustment_rule_edit.php'),
     get_string('adjustment_add', $component),
     'get'
 );
@@ -135,7 +135,7 @@ foreach ($rules as $rule) {
         $coursename = $shortname !== false ? s($shortname) : (string) $rule->courseid;
     }
 
-    $editurl = new moodle_url('/local/educheckout_core/adjustment_rule_edit.php', ['id' => $rule->id]);
+    $editurl = new moodle_url('/local/educheckoutsms_core/adjustment_rule_edit.php', ['id' => $rule->id]);
     $delurl  = new moodle_url($pageurl, ['delete' => $rule->id]);
     $actions = $OUTPUT->action_icon($editurl, new pix_icon('t/edit', get_string('edit')))
         . ' ' . $OUTPUT->action_icon($delurl, new pix_icon('t/delete', get_string('delete')));

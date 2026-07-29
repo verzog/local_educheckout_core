@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,17 +11,17 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Certificate template authoring form for the EduCheckout Platform.
+ * Certificate template authoring form for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\form;
+namespace local_educheckoutsms_core\form;
 
-use local_educheckout_core\certificate\tokens;
-use local_educheckout_core\pathway_registry;
+use local_educheckoutsms_core\certificate\tokens;
+use local_educheckoutsms_core\pathway_registry;
 
 /**
  * Creates and edits certificate layout templates.
@@ -32,7 +32,7 @@ use local_educheckout_core\pathway_registry;
  * substituted at issue time. The editor options are passed in as customdata so
  * the page owns the file-area context.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -44,7 +44,7 @@ class template_form extends \moodleform {
      */
     protected function definition(): void {
         $mform = $this->_form;
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
         $editoroptions = $this->_customdata['editoroptions'];
 
         $mform->addElement('hidden', 'id');
@@ -122,10 +122,10 @@ class template_form extends \moodleform {
         $items = [];
         foreach (tokens::available() as $token) {
             $items[] = \html_writer::tag('code', '{{' . $token . '}}')
-                . ' — ' . get_string('template_token_' . $token, 'local_educheckout_core');
+                . ' — ' . get_string('template_token_' . $token, 'local_educheckoutsms_core');
         }
 
-        return get_string('template_tokens_intro', 'local_educheckout_core')
+        return get_string('template_tokens_intro', 'local_educheckoutsms_core')
             . \html_writer::alist($items);
     }
 
@@ -142,7 +142,7 @@ class template_form extends \moodleform {
         if (!empty($data['isdefault']) && !empty($data['pathway'])) {
             $errors['isdefault'] = get_string(
                 'template_default_needs_no_pathway',
-                'local_educheckout_core'
+                'local_educheckoutsms_core'
             );
         }
 

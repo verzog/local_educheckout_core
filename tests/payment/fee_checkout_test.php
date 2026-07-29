@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,22 +13,22 @@
 /**
  * Unit tests for the learner "pay my fees" checkout.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
-use local_educheckout_core\fee\charge_manager;
+use local_educheckoutsms_core\fee\charge_manager;
 
 /**
  * Tests the fee-balance checkout initiator.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\payment\fee_checkout
+ * @covers     \local_educheckoutsms_core\payment\fee_checkout
  */
 final class fee_checkout_test extends \advanced_testcase {
     /**
@@ -50,9 +50,9 @@ final class fee_checkout_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('payments_enabled', '1', 'local_educheckout_core');
-        set_config('fees_enabled', '1', 'local_educheckout_core');
-        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
     }
 
     /**
@@ -109,14 +109,14 @@ final class fee_checkout_test extends \advanced_testcase {
         $this->assertFalse(fee_checkout::is_available($clear, $gateway));
 
         // Fees off.
-        set_config('fees_enabled', '0', 'local_educheckout_core');
+        set_config('fees_enabled', '0', 'local_educheckoutsms_core');
         $this->assertFalse(fee_checkout::is_available($owing, $gateway));
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
 
         // Payments off.
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
         $this->assertFalse(fee_checkout::is_available($owing, $gateway));
-        set_config('payments_enabled', '1', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
 
         // Gateway not configured.
         $unconfigured = new fake_gateway();
@@ -132,7 +132,7 @@ final class fee_checkout_test extends \advanced_testcase {
     public function test_start_refuses_when_payments_disabled(): void {
         global $DB;
 
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
         $userid = $this->student_owing();
 
         try {
@@ -153,7 +153,7 @@ final class fee_checkout_test extends \advanced_testcase {
     public function test_start_refuses_when_fees_disabled(): void {
         global $DB;
 
-        set_config('fees_enabled', '0', 'local_educheckout_core');
+        set_config('fees_enabled', '0', 'local_educheckoutsms_core');
         $userid = $this->student_owing();
 
         try {

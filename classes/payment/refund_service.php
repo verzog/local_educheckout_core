@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Refund requests for the EduCheckout Platform.
+ * Refund requests for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Requests a refund of a settled payment from the gateway.
@@ -32,7 +32,7 @@ namespace local_educheckout_core\payment;
  * before the provider actually returned it. Capability enforcement belongs to
  * the calling page.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -46,7 +46,7 @@ class refund_service {
      */
     public static function request(int $paymentid, ?gateway $gateway = null): void {
         if (!manager::is_enabled()) {
-            throw new \moodle_exception('error_payments_disabled', 'local_educheckout_core');
+            throw new \moodle_exception('error_payments_disabled', 'local_educheckoutsms_core');
         }
 
         $payment = manager::get($paymentid);
@@ -55,12 +55,12 @@ class refund_service {
             || $payment->status !== manager::STATUS_PAID
             || empty($payment->stripe_payment_id)
         ) {
-            throw new \moodle_exception('error_refund_not_allowed', 'local_educheckout_core');
+            throw new \moodle_exception('error_refund_not_allowed', 'local_educheckoutsms_core');
         }
 
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
-            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
+            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckoutsms_core');
         }
 
         $gateway->refund_payment((string) $payment->stripe_payment_id);

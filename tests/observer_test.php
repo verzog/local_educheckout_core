@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Integration tests for the EduCheckout Platform enrolment observer.
+ * Integration tests for the EducheckoutSMS Platform enrolment observer.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for the enrolment event observer.
@@ -26,10 +26,10 @@ namespace local_educheckout_core;
  * These drive the real Moodle enrolment events end to end so that the
  * registered observer runs exactly as it would in production.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\observer
+ * @covers     \local_educheckoutsms_core\observer
  */
 final class observer_test extends \advanced_testcase {
     /**
@@ -52,7 +52,7 @@ final class observer_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($user->id, $course->id);
 
         $record = $DB->get_record(
-            'local_educheckout_core_enrolments',
+            'local_educheckoutsms_core_enrolments',
             ['userid' => $user->id, 'courseid' => $course->id]
         );
         $this->assertNotFalse($record);
@@ -60,7 +60,7 @@ final class observer_test extends \advanced_testcase {
         $this->assertEquals(0, (int) $record->status);
 
         $this->assertTrue(
-            $DB->record_exists('local_educheckout_core_users', ['userid' => $user->id])
+            $DB->record_exists('local_educheckoutsms_core_users', ['userid' => $user->id])
         );
     }
 
@@ -74,7 +74,7 @@ final class observer_test extends \advanced_testcase {
      */
     public function test_enrolment_created_assesses_fee_structure(): void {
         $this->resetAfterTest();
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
 
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
@@ -152,7 +152,7 @@ final class observer_test extends \advanced_testcase {
         $event = reset($created);
 
         // Enable fees and add a matching enrolment structure.
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         fee\fee_structure_manager::save((object) [
             'name'    => 'Enrolment fee',
             'amount'  => 40.00,
@@ -218,7 +218,7 @@ final class observer_test extends \advanced_testcase {
         global $DB;
 
         return (int) $DB->get_field(
-            'local_educheckout_core_enrolments',
+            'local_educheckoutsms_core_enrolments',
             'status',
             ['userid' => $userid, 'courseid' => $courseid]
         );
@@ -233,7 +233,7 @@ final class observer_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
 
-        set_config('autoissue_certificates', 1, 'local_educheckout_core');
+        set_config('autoissue_certificates', 1, 'local_educheckoutsms_core');
 
         $user   = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
@@ -241,7 +241,7 @@ final class observer_test extends \advanced_testcase {
         observer::course_completed($this->make_completion_event($user->id, $course->id));
 
         $this->assertTrue($DB->record_exists(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['userid' => $user->id, 'courseid' => $course->id]
         ));
     }
@@ -255,7 +255,7 @@ final class observer_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
 
-        set_config('autoissue_certificates', 0, 'local_educheckout_core');
+        set_config('autoissue_certificates', 0, 'local_educheckoutsms_core');
 
         $user   = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
@@ -263,7 +263,7 @@ final class observer_test extends \advanced_testcase {
         observer::course_completed($this->make_completion_event($user->id, $course->id));
 
         $this->assertFalse($DB->record_exists(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['userid' => $user->id, 'courseid' => $course->id]
         ));
     }
@@ -277,7 +277,7 @@ final class observer_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
 
-        set_config('autoissue_certificates', 1, 'local_educheckout_core');
+        set_config('autoissue_certificates', 1, 'local_educheckoutsms_core');
 
         $user   = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
@@ -289,7 +289,7 @@ final class observer_test extends \advanced_testcase {
         observer::course_completed($event);
 
         $this->assertEquals(1, $DB->count_records(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['userid' => $user->id, 'courseid' => $course->id]
         ));
     }

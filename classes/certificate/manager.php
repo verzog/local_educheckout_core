@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,24 +11,24 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Certificate issuance and storage for the EduCheckout Platform.
+ * Certificate issuance and storage for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Issues certificates and serves their stored documents.
  *
- * issue() writes a row to local_educheckout_core_certificates, renders the
+ * issue() writes a row to local_educheckoutsms_core_certificates, renders the
  * document with the configured engine, and stores it immutably in a file area
  * keyed by the certificate id — so the issued artefact never changes even if
  * the holder's name or the template is edited later. get_file() retrieves it.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -85,7 +85,7 @@ class manager {
         // certificate as valid when its issued document is missing.
         $transaction = $DB->start_delegated_transaction();
         try {
-            $record->id = $DB->insert_record('local_educheckout_core_certificates', $record);
+            $record->id = $DB->insert_record('local_educheckoutsms_core_certificates', $record);
             $content = self::get_engine()->render(self::build_render_data($record, $template));
             self::store_file($record, $content);
         } catch (\Throwable $e) {
@@ -97,9 +97,9 @@ class manager {
         // PDF attachment. Gated by its own opt-in toggle and, inside the
         // messenger, the email kill-switch. A mail failure must never break
         // issuance, so it is swallowed here after the document is safely stored.
-        if (get_config('local_educheckout_core', 'email_certificate_on_issue') === '1') {
+        if (get_config('local_educheckoutsms_core', 'email_certificate_on_issue') === '1') {
             try {
-                \local_educheckout_core\messenger::email_certificate($record->id);
+                \local_educheckoutsms_core\messenger::email_certificate($record->id);
             } catch (\Throwable $e) {
                 debugging('Certificate email on issue failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
@@ -120,7 +120,7 @@ class manager {
         // The id tiebreak keeps "newest first" deterministic when two
         // certificates share a timecreated second.
         return $DB->get_records(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['userid' => $userid],
             'timecreated DESC, id DESC'
         );
@@ -136,7 +136,7 @@ class manager {
         global $DB;
 
         $record = $DB->get_record(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['id' => $certid],
             '*',
             IGNORE_MISSING
@@ -147,7 +147,7 @@ class manager {
 
         $file = get_file_storage()->get_file(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             self::FILEAREA,
             $certid,
             '/',
@@ -230,7 +230,7 @@ class manager {
     private static function store_file(\stdClass $record, string $content): void {
         $filerecord = [
             'contextid' => \context_system::instance()->id,
-            'component' => 'local_educheckout_core',
+            'component' => 'local_educheckoutsms_core',
             'filearea'  => self::FILEAREA,
             'itemid'    => $record->id,
             'filepath'  => '/',

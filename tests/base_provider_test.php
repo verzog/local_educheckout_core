@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform base provider tier helpers.
+ * Unit tests for the EducheckoutSMS Platform base provider tier helpers.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for base_provider's concrete, shared tier-helper logic.
@@ -29,10 +29,10 @@ namespace local_educheckout_core;
  * cases pin the exact thresholds the nightly task relies on, so an off-by-one
  * edit to a THRESHOLD_* constant is caught here rather than mischarging a site.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\base_provider
+ * @covers     \local_educheckoutsms_core\base_provider
  */
 final class base_provider_test extends \advanced_testcase {
     /**
@@ -80,10 +80,10 @@ final class base_provider_test extends \advanced_testcase {
      */
     public function test_get_tier_label_known_tiers(): void {
         $labels = [
-            base_provider::TIER_COMMUNITY    => get_string('enrolment_tier_community', 'local_educheckout_core'),
-            base_provider::TIER_STARTER      => get_string('enrolment_tier_starter', 'local_educheckout_core'),
-            base_provider::TIER_PROFESSIONAL => get_string('enrolment_tier_professional', 'local_educheckout_core'),
-            base_provider::TIER_ENTERPRISE   => get_string('enrolment_tier_enterprise', 'local_educheckout_core'),
+            base_provider::TIER_COMMUNITY    => get_string('enrolment_tier_community', 'local_educheckoutsms_core'),
+            base_provider::TIER_STARTER      => get_string('enrolment_tier_starter', 'local_educheckoutsms_core'),
+            base_provider::TIER_PROFESSIONAL => get_string('enrolment_tier_professional', 'local_educheckoutsms_core'),
+            base_provider::TIER_ENTERPRISE   => get_string('enrolment_tier_enterprise', 'local_educheckoutsms_core'),
         ];
 
         foreach ($labels as $tier => $expectedlabel) {

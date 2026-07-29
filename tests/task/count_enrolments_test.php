@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,17 +11,17 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform nightly enrolment-count task.
+ * Unit tests for the EducheckoutSMS Platform nightly enrolment-count task.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\base_provider;
-use local_educheckout_core\pathway_registry;
+use local_educheckoutsms_core\base_provider;
+use local_educheckoutsms_core\pathway_registry;
 
 /**
  * Tests for the count_enrolments scheduled task.
@@ -30,10 +30,10 @@ use local_educheckout_core\pathway_registry;
  * counts zero active enrolments and lands on the community tier with no
  * overage. These tests pin that baseline plus the grace-period reset path.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\task\count_enrolments
+ * @covers     \local_educheckoutsms_core\task\count_enrolments
  */
 final class count_enrolments_test extends \advanced_testcase {
     /**
@@ -70,7 +70,7 @@ final class count_enrolments_test extends \advanced_testcase {
         pathway_registry::reset_cache();
 
         if (!empty(pathway_registry::get_active_pathways())) {
-            $this->markTestSkipped('Active EduCheckout pathways are present; the zero-count baseline does not apply.');
+            $this->markTestSkipped('Active EducheckoutSMS pathways are present; the zero-count baseline does not apply.');
         }
     }
 
@@ -84,15 +84,15 @@ final class count_enrolments_test extends \advanced_testcase {
 
         $this->run_task();
 
-        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'active_enrolment_count'));
+        $this->assertEquals(0, (int) get_config('local_educheckoutsms_core', 'active_enrolment_count'));
         $this->assertEquals(
             base_provider::TIER_COMMUNITY,
-            get_config('local_educheckout_core', 'current_tier')
+            get_config('local_educheckoutsms_core', 'current_tier')
         );
-        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'tier_overage'));
-        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_expired'));
-        $this->assertGreaterThan(0, (int) get_config('local_educheckout_core', 'last_count_time'));
-        $this->assertSame('[]', get_config('local_educheckout_core', 'last_count_by_pathway'));
+        $this->assertEquals(0, (int) get_config('local_educheckoutsms_core', 'tier_overage'));
+        $this->assertEquals(0, (int) get_config('local_educheckoutsms_core', 'grace_period_expired'));
+        $this->assertGreaterThan(0, (int) get_config('local_educheckoutsms_core', 'last_count_time'));
+        $this->assertSame('[]', get_config('local_educheckoutsms_core', 'last_count_by_pathway'));
     }
 
     /**
@@ -103,14 +103,14 @@ final class count_enrolments_test extends \advanced_testcase {
     public function test_execute_clears_stale_grace_period(): void {
         $this->require_no_active_pathways();
 
-        set_config('grace_period_start', time() - 100, 'local_educheckout_core');
-        set_config('grace_period_expired', 1, 'local_educheckout_core');
+        set_config('grace_period_start', time() - 100, 'local_educheckoutsms_core');
+        set_config('grace_period_expired', 1, 'local_educheckoutsms_core');
 
         $this->run_task();
 
-        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_start'));
-        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'tier_overage'));
-        $this->assertEquals(0, (int) get_config('local_educheckout_core', 'grace_period_expired'));
+        $this->assertEquals(0, (int) get_config('local_educheckoutsms_core', 'grace_period_start'));
+        $this->assertEquals(0, (int) get_config('local_educheckoutsms_core', 'tier_overage'));
+        $this->assertEquals(0, (int) get_config('local_educheckoutsms_core', 'grace_period_expired'));
     }
 
     /**
@@ -119,14 +119,14 @@ final class count_enrolments_test extends \advanced_testcase {
      * @return void
      */
     public function test_execute_respects_kill_switch(): void {
-        set_config('enable_enrolment_count', 0, 'local_educheckout_core');
+        set_config('enable_enrolment_count', 0, 'local_educheckoutsms_core');
 
         $this->run_task();
 
         // A disabled task returns early, so none of its result keys are written.
-        $this->assertFalse(get_config('local_educheckout_core', 'last_count_time'));
-        $this->assertFalse(get_config('local_educheckout_core', 'active_enrolment_count'));
-        $this->assertFalse(get_config('local_educheckout_core', 'current_tier'));
+        $this->assertFalse(get_config('local_educheckoutsms_core', 'last_count_time'));
+        $this->assertFalse(get_config('local_educheckoutsms_core', 'active_enrolment_count'));
+        $this->assertFalse(get_config('local_educheckoutsms_core', 'current_tier'));
     }
 
     /**
@@ -137,10 +137,10 @@ final class count_enrolments_test extends \advanced_testcase {
     public function test_execute_runs_when_switch_enabled(): void {
         $this->require_no_active_pathways();
 
-        set_config('enable_enrolment_count', 1, 'local_educheckout_core');
+        set_config('enable_enrolment_count', 1, 'local_educheckoutsms_core');
 
         $this->run_task();
 
-        $this->assertGreaterThan(0, (int) get_config('local_educheckout_core', 'last_count_time'));
+        $this->assertGreaterThan(0, (int) get_config('local_educheckoutsms_core', 'last_count_time'));
     }
 }

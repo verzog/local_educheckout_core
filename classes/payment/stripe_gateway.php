@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Stripe payment gateway for the EduCheckout Platform.
+ * Stripe payment gateway for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Gateway implementation backed by the vendored Stripe PHP SDK.
@@ -29,7 +29,7 @@ namespace local_educheckout_core\payment;
  * their class name before logging so no request detail or key material can
  * leak into logs.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -78,8 +78,8 @@ class stripe_gateway implements gateway {
      * @return bool True when the publishable and secret keys are present.
      */
     public function is_configured(): bool {
-        $key    = get_config('local_educheckout_core', 'stripe_key');
-        $secret = get_config('local_educheckout_core', 'stripe_secret');
+        $key    = get_config('local_educheckoutsms_core', 'stripe_key');
+        $secret = get_config('local_educheckoutsms_core', 'stripe_secret');
 
         return !empty($key) && !empty($secret);
     }
@@ -106,7 +106,7 @@ class stripe_gateway implements gateway {
         \Stripe\ApiRequestor::setHttpClient($curl);
 
         return new \Stripe\StripeClient(
-            get_config('local_educheckout_core', 'stripe_secret')
+            get_config('local_educheckoutsms_core', 'stripe_secret')
         );
     }
 
@@ -191,10 +191,10 @@ class stripe_gateway implements gateway {
             // Log only the exception class: Stripe messages can echo request
             // detail, and nothing sensitive may reach the logs.
             debugging(
-                'local_educheckout_core: Stripe checkout session creation failed: ' . get_class($e),
+                'local_educheckoutsms_core: Stripe checkout session creation failed: ' . get_class($e),
                 DEBUG_DEVELOPER
             );
-            throw new \moodle_exception('error_payment_failed', 'local_educheckout_core');
+            throw new \moodle_exception('error_payment_failed', 'local_educheckoutsms_core');
         }
 
         return (object) [
@@ -223,10 +223,10 @@ class stripe_gateway implements gateway {
             // Log only the exception class: Stripe messages can echo request
             // detail, and nothing sensitive may reach the logs.
             debugging(
-                'local_educheckout_core: Stripe refund request failed: ' . get_class($e),
+                'local_educheckoutsms_core: Stripe refund request failed: ' . get_class($e),
                 DEBUG_DEVELOPER
             );
-            throw new \moodle_exception('error_refund_failed', 'local_educheckout_core');
+            throw new \moodle_exception('error_refund_failed', 'local_educheckoutsms_core');
         }
     }
 
@@ -269,16 +269,16 @@ class stripe_gateway implements gateway {
             $price = $client->prices->retrieve($priceid, []);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: Stripe price retrieval failed: ' . get_class($e),
+                'local_educheckoutsms_core: Stripe price retrieval failed: ' . get_class($e),
                 DEBUG_DEVELOPER
             );
-            throw new \moodle_exception('error_price_unavailable', 'local_educheckout_core');
+            throw new \moodle_exception('error_price_unavailable', 'local_educheckoutsms_core');
         }
 
         $unitamount = $price->unit_amount ?? null;
         $currency = (string) ($price->currency ?? '');
         if ($unitamount === null || $currency === '') {
-            throw new \moodle_exception('error_price_unavailable', 'local_educheckout_core');
+            throw new \moodle_exception('error_price_unavailable', 'local_educheckoutsms_core');
         }
 
         return (object) [

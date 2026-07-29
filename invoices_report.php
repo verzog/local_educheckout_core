@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Tax invoices report for the EduCheckout Platform.
+ * Tax invoices report for the EducheckoutSMS Platform.
  *
  * Lists recent generated invoices for administrators, with a download link and,
  * for holders of the managepayments capability, a manual email-to-buyer action.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,16 +35,16 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\invoice\manager;
-use local_educheckout_core\messenger;
+use local_educheckoutsms_core\invoice\manager;
+use local_educheckoutsms_core\messenger;
 
-admin_externalpage_setup('local_educheckout_core_invoices_report');
+admin_externalpage_setup('local_educheckoutsms_core_invoices_report');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/invoices_report.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/invoices_report.php');
 
-$canmanage = has_capability('local/educheckout_core:managepayments', $context);
+$canmanage = has_capability('local/educheckoutsms_core:managepayments', $context);
 
 // Manual email action: a manager can email an invoice to its buyer. Guarded by
 // the capability, the email kill-switch, and sesskey; handled before output.

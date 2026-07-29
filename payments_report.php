@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Payments report and refund action for the EduCheckout Platform.
+ * Payments report and refund action for the EducheckoutSMS Platform.
  *
  * Lists recent ledger payments for administrators. Certificate managers with
  * the managepayments capability can request a full refund of a settled
  * payment; the ledger row flips to refunded only when Stripe confirms via the
  * charge.refunded webhook, never from this page.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -37,17 +37,17 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\payment\manager;
-use local_educheckout_core\payment\refund_service;
-use local_educheckout_core\invoice\manager as invoice_manager;
+use local_educheckoutsms_core\payment\manager;
+use local_educheckoutsms_core\payment\refund_service;
+use local_educheckoutsms_core\invoice\manager as invoice_manager;
 
-admin_externalpage_setup('local_educheckout_core_payments_report');
+admin_externalpage_setup('local_educheckoutsms_core_payments_report');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/payments_report.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/payments_report.php');
 
-$canrefund = has_capability('local/educheckout_core:managepayments', $context);
+$canrefund = has_capability('local/educheckoutsms_core:managepayments', $context);
 
 // Refund action: confirmation first, then a sesskey-checked request.
 $refundid = optional_param('refund', 0, PARAM_INT);
@@ -118,7 +118,7 @@ if ($generateinvoice && $canrefund && invoice_manager::is_enabled() && confirm_s
 // The report: most recent payments with the holder's name resolved properly.
 $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
 $sql = "SELECT p.*{$namefields}
-          FROM {local_educheckout_core_payments} p
+          FROM {local_educheckoutsms_core_payments} p
           JOIN {user} u ON u.id = p.userid
       ORDER BY p.timecreated DESC";
 $payments = $DB->get_records_sql($sql, [], 0, 100);

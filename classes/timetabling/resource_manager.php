@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Bookable timetabling resources for the EduCheckout Platform.
+ * Bookable timetabling resources for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\timetabling;
+namespace local_educheckoutsms_core\timetabling;
 
 /**
  * Stores and administers the resources a schedule can book.
@@ -29,13 +29,13 @@ namespace local_educheckout_core\timetabling;
  * Resources are shared configuration, so only the authoring reference is
  * per-user. Gated by the timetabling kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class resource_manager {
     /** The resources table. */
-    const TABLE = 'local_educheckout_core_resources';
+    const TABLE = 'local_educheckoutsms_core_resources';
 
     /** A physical space that holds a session. */
     const TYPE_ROOM = 'room';
@@ -58,7 +58,7 @@ class resource_manager {
      * @return bool True when timetabling is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'timetabling_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'timetabling_enabled') === '1';
     }
 
     /**

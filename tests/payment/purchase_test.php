@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform licence purchase flow.
+ * Unit tests for the EducheckoutSMS Platform licence purchase flow.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
-use local_educheckout_core\licence_manager;
+use local_educheckoutsms_core\licence_manager;
 
 /**
  * Tests for buying and fulfilling a pathway term licence.
@@ -28,10 +28,10 @@ use local_educheckout_core\licence_manager;
  * The fake gateway fixture stands in for Stripe, so every path here runs with
  * no network access.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\payment\purchase
+ * @covers     \local_educheckoutsms_core\payment\purchase
  */
 final class purchase_test extends \advanced_testcase {
     /**
@@ -52,10 +52,10 @@ final class purchase_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('payments_enabled', '1', 'local_educheckout_core');
-        set_config('currency', 'AUD', 'local_educheckout_core');
-        set_config('gst_rate', '10', 'local_educheckout_core');
-        set_config('licence_price_vet', 'price_test_vet', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
+        set_config('currency', 'AUD', 'local_educheckoutsms_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
+        set_config('licence_price_vet', 'price_test_vet', 'local_educheckoutsms_core');
     }
 
     /**
@@ -250,7 +250,7 @@ final class purchase_test extends \advanced_testcase {
      */
     public function test_start_rejected_when_payments_disabled(): void {
         $user = $this->getDataGenerator()->create_user();
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
 
         $this->expectException(\moodle_exception::class);
         purchase::start('vet', (int) $user->id, $this->gateway());
@@ -263,7 +263,7 @@ final class purchase_test extends \advanced_testcase {
      */
     public function test_start_rejected_without_price(): void {
         $user = $this->getDataGenerator()->create_user();
-        unset_config('licence_price_vet', 'local_educheckout_core');
+        unset_config('licence_price_vet', 'local_educheckoutsms_core');
 
         $this->expectException(\moodle_exception::class);
         purchase::start('vet', (int) $user->id, $this->gateway());
@@ -276,7 +276,7 @@ final class purchase_test extends \advanced_testcase {
      */
     public function test_start_rejected_for_unknown_pathway(): void {
         $user = $this->getDataGenerator()->create_user();
-        set_config('licence_price_bogus', 'price_x', 'local_educheckout_core');
+        set_config('licence_price_bogus', 'price_x', 'local_educheckoutsms_core');
 
         $this->expectException(\moodle_exception::class);
         purchase::start('bogus', (int) $user->id, $this->gateway());
@@ -338,10 +338,10 @@ final class purchase_test extends \advanced_testcase {
         $this->assertTrue(purchase::is_purchasable('vet', $gateway));
         $this->assertFalse(purchase::is_purchasable('he', $gateway));
 
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
         $this->assertFalse(purchase::is_purchasable('vet', $gateway));
 
-        set_config('payments_enabled', '1', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
         $gateway->configured = false;
         $this->assertFalse(purchase::is_purchasable('vet', $gateway));
     }
@@ -375,7 +375,7 @@ final class purchase_test extends \advanced_testcase {
 
         // The site setting is 12 months, but this checkout was quoted a 1-month
         // term; the grant must honour the 1 month the buyer was shown.
-        set_config('licence_term_months', '12', 'local_educheckout_core');
+        set_config('licence_term_months', '12', 'local_educheckoutsms_core');
         purchase::fulfil_from_session($this->session('licence', 'vet', (string) $paymentid, '1'));
 
         $expiry = licence_manager::get_pathway_expiry('vet');
@@ -442,7 +442,7 @@ final class purchase_test extends \advanced_testcase {
 
         // Pin a recognisable expiry, then redeliver: the matching token short
         // circuits before any re-grant, so the expiry must be left untouched.
-        set_config('licence_vet_expires', '999', 'local_educheckout_core');
+        set_config('licence_vet_expires', '999', 'local_educheckoutsms_core');
         purchase::fulfil_from_session($session);
 
         $this->assertSame(999, licence_manager::get_pathway_expiry('vet'));

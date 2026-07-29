@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * A learner's own tax invoices for the EduCheckout Platform.
+ * A learner's own tax invoices for the EducheckoutSMS Platform.
  *
  * Lists the invoices generated for the logged-in user, each with a download
  * link. The stored PDFs stay behind the access-controlled pluginfile callback,
  * which already limits an invoice to its buyer or a payment manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,13 +35,13 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\invoice\manager;
+use local_educheckoutsms_core\invoice\manager;
 
 require_login();
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/myinvoices.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/myinvoices.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);
@@ -55,7 +55,7 @@ echo html_writer::tag('p', get_string('myinvoices_intro', $component));
 
 echo html_writer::div(
     html_writer::link(
-        new moodle_url('/local/educheckout_core/myfees.php'),
+        new moodle_url('/local/educheckoutsms_core/myfees.php'),
         get_string('myinvoices_fees_link', $component)
     ),
     'mb-3'

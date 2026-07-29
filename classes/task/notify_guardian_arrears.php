@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,14 +13,14 @@
 /**
  * Alerts guardians when a linked learner has overdue fees.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\guardian\arrears_notifier;
+use local_educheckoutsms_core\guardian\arrears_notifier;
 
 /**
  * Sends guardian arrears alerts once a day.
@@ -29,7 +29,7 @@ use local_educheckout_core\guardian\arrears_notifier;
  * daily run only emails when a charge has newly gone overdue. A no-op when
  * fees, the guardian portal, or guardian alerts are disabled.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -40,7 +40,7 @@ class notify_guardian_arrears extends \core\task\scheduled_task {
      * @return string The localised task name.
      */
     public function get_name(): string {
-        return get_string('task_notify_guardian_arrears', 'local_educheckout_core');
+        return get_string('task_notify_guardian_arrears', 'local_educheckoutsms_core');
     }
 
     /**

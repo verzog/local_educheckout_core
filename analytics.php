@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Outcome analytics dashboard for the EduCheckout Platform.
+ * Outcome analytics dashboard for the EducheckoutSMS Platform.
  *
  * A read-only cross-domain view: headline figures plus attendance and issuance
  * charts. Kill-switch-gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,13 +35,13 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\analytics\analytics_manager;
+use local_educheckoutsms_core\analytics\analytics_manager;
 
-admin_externalpage_setup('local_educheckout_core_analytics');
+admin_externalpage_setup('local_educheckoutsms_core_analytics');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $download  = optional_param('download', '', PARAM_ALPHA);
-$pageurl   = new moodle_url('/local/educheckout_core/analytics.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/analytics.php');
 $PAGE->set_url($pageurl);
 
 // The analytics kill-switch (CLAUDE.md §8) gates the whole surface, including

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,9 +11,9 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Create and edit fee structures for the EduCheckout Platform.
+ * Create and edit fee structures for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -32,16 +32,16 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\fee\fee_structure_manager;
-use local_educheckout_core\fee\form\fee_structure_form;
+use local_educheckoutsms_core\fee\fee_structure_manager;
+use local_educheckoutsms_core\fee\form\fee_structure_form;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_feestructures');
+admin_externalpage_setup('local_educheckoutsms_core_feestructures');
 
 $id        = optional_param('id', 0, PARAM_INT);
-$component = 'local_educheckout_core';
-$listurl   = new moodle_url('/local/educheckout_core/fee_structures.php');
-$editurl   = new moodle_url('/local/educheckout_core/fee_structure_edit.php', ['id' => $id]);
+$component = 'local_educheckoutsms_core';
+$listurl   = new moodle_url('/local/educheckoutsms_core/fee_structures.php');
+$editurl   = new moodle_url('/local/educheckoutsms_core/fee_structure_edit.php', ['id' => $id]);
 $PAGE->set_url($editurl);
 
 if ($id) {

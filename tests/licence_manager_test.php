@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform licence manager.
+ * Unit tests for the EducheckoutSMS Platform licence manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for licence and tier writes.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\licence_manager
+ * @covers     \local_educheckoutsms_core\licence_manager
  */
 final class licence_manager_test extends \advanced_testcase {
     /**
@@ -50,7 +50,7 @@ final class licence_manager_test extends \advanced_testcase {
         $this->assertSame(base_provider::TIER_PROFESSIONAL, licence_manager::get_tier());
         $this->assertSame(
             base_provider::TIER_PROFESSIONAL,
-            get_config('local_educheckout_core', 'licensed_tier')
+            get_config('local_educheckoutsms_core', 'licensed_tier')
         );
     }
 
@@ -73,7 +73,7 @@ final class licence_manager_test extends \advanced_testcase {
         $this->assertSame(base_provider::TIER_COMMUNITY, licence_manager::get_tier());
 
         // A stray invalid stored value still resolves to community.
-        set_config('licensed_tier', 'bogus', 'local_educheckout_core');
+        set_config('licensed_tier', 'bogus', 'local_educheckoutsms_core');
         $this->assertSame(base_provider::TIER_COMMUNITY, licence_manager::get_tier());
     }
 
@@ -84,18 +84,18 @@ final class licence_manager_test extends \advanced_testcase {
      */
     public function test_licensing_to_cover_usage_clears_grace_period(): void {
         // The site is counted at professional usage but only licensed for community.
-        set_config('current_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckout_core');
-        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckout_core');
-        set_config('grace_period_start', 1000, 'local_educheckout_core');
-        set_config('grace_period_expired', 1, 'local_educheckout_core');
-        set_config('tier_overage', 1, 'local_educheckout_core');
+        set_config('current_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckoutsms_core');
+        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckoutsms_core');
+        set_config('grace_period_start', 1000, 'local_educheckoutsms_core');
+        set_config('grace_period_expired', 1, 'local_educheckoutsms_core');
+        set_config('tier_overage', 1, 'local_educheckoutsms_core');
 
         // Licensing exactly to the usage tier removes the overage, so grace clears.
         licence_manager::set_tier(base_provider::TIER_PROFESSIONAL);
 
-        $this->assertSame('0', get_config('local_educheckout_core', 'grace_period_start'));
-        $this->assertSame('0', get_config('local_educheckout_core', 'grace_period_expired'));
-        $this->assertSame('0', get_config('local_educheckout_core', 'tier_overage'));
+        $this->assertSame('0', get_config('local_educheckoutsms_core', 'grace_period_start'));
+        $this->assertSame('0', get_config('local_educheckoutsms_core', 'grace_period_expired'));
+        $this->assertSame('0', get_config('local_educheckoutsms_core', 'tier_overage'));
     }
 
     /**
@@ -105,16 +105,16 @@ final class licence_manager_test extends \advanced_testcase {
      */
     public function test_partial_upgrade_keeps_grace_period(): void {
         // The site is counted at professional usage but only licensed for community.
-        set_config('current_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckout_core');
-        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckout_core');
-        set_config('grace_period_start', 1000, 'local_educheckout_core');
-        set_config('tier_overage', 1, 'local_educheckout_core');
+        set_config('current_tier', base_provider::TIER_PROFESSIONAL, 'local_educheckoutsms_core');
+        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckoutsms_core');
+        set_config('grace_period_start', 1000, 'local_educheckoutsms_core');
+        set_config('tier_overage', 1, 'local_educheckoutsms_core');
 
         // Nudging up to starter is still below the counted usage, so grace holds.
         licence_manager::set_tier(base_provider::TIER_STARTER);
 
-        $this->assertSame('1000', get_config('local_educheckout_core', 'grace_period_start'));
-        $this->assertSame('1', get_config('local_educheckout_core', 'tier_overage'));
+        $this->assertSame('1000', get_config('local_educheckoutsms_core', 'grace_period_start'));
+        $this->assertSame('1', get_config('local_educheckoutsms_core', 'tier_overage'));
     }
 
     /**
@@ -124,14 +124,14 @@ final class licence_manager_test extends \advanced_testcase {
      */
     public function test_licensing_with_no_usage_clears_grace_period(): void {
         // No current_tier has been written by the nightly task, so usage ranks community.
-        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckout_core');
-        set_config('grace_period_start', 1000, 'local_educheckout_core');
-        set_config('tier_overage', 1, 'local_educheckout_core');
+        set_config('licensed_tier', base_provider::TIER_COMMUNITY, 'local_educheckoutsms_core');
+        set_config('grace_period_start', 1000, 'local_educheckoutsms_core');
+        set_config('tier_overage', 1, 'local_educheckoutsms_core');
 
         licence_manager::set_tier(base_provider::TIER_ENTERPRISE);
 
-        $this->assertSame('0', get_config('local_educheckout_core', 'grace_period_start'));
-        $this->assertSame('0', get_config('local_educheckout_core', 'tier_overage'));
+        $this->assertSame('0', get_config('local_educheckoutsms_core', 'grace_period_start'));
+        $this->assertSame('0', get_config('local_educheckoutsms_core', 'tier_overage'));
     }
 
     /**
@@ -145,11 +145,11 @@ final class licence_manager_test extends \advanced_testcase {
         $token = licence_manager::license_pathway('vet');
         $this->assertNotEmpty($token);
         $this->assertTrue(licence_manager::is_pathway_licensed('vet'));
-        $this->assertSame($token, get_config('local_educheckout_core', 'licence_vet'));
+        $this->assertSame($token, get_config('local_educheckoutsms_core', 'licence_vet'));
 
         licence_manager::revoke_pathway('vet');
         $this->assertFalse(licence_manager::is_pathway_licensed('vet'));
-        $this->assertFalse(get_config('local_educheckout_core', 'licence_vet'));
+        $this->assertFalse(get_config('local_educheckoutsms_core', 'licence_vet'));
     }
 
     /**
@@ -199,11 +199,11 @@ final class licence_manager_test extends \advanced_testcase {
     public function test_expiry_warn_days(): void {
         $this->assertSame(14, licence_manager::expiry_warn_days());
 
-        set_config('licence_expiry_warn_days', '7', 'local_educheckout_core');
+        set_config('licence_expiry_warn_days', '7', 'local_educheckoutsms_core');
         $this->assertSame(7, licence_manager::expiry_warn_days());
 
         // A zero or missing value falls back to the default.
-        set_config('licence_expiry_warn_days', '0', 'local_educheckout_core');
+        set_config('licence_expiry_warn_days', '0', 'local_educheckoutsms_core');
         $this->assertSame(14, licence_manager::expiry_warn_days());
     }
 
@@ -219,7 +219,7 @@ final class licence_manager_test extends \advanced_testcase {
 
         $this->assertFalse(licence_manager::is_pathway_licensed('vet'));
         $this->assertSame(0, licence_manager::get_pathway_expiry('vet'));
-        $this->assertFalse(get_config('local_educheckout_core', 'licence_vet_expires'));
+        $this->assertFalse(get_config('local_educheckoutsms_core', 'licence_vet_expires'));
     }
 
     /**
@@ -229,7 +229,7 @@ final class licence_manager_test extends \advanced_testcase {
      */
     public function test_license_pathway_token_handling(): void {
         $this->assertSame('tok-abc', licence_manager::license_pathway('he', 'tok-abc'));
-        $this->assertSame('tok-abc', get_config('local_educheckout_core', 'licence_he'));
+        $this->assertSame('tok-abc', get_config('local_educheckoutsms_core', 'licence_he'));
 
         // An empty token is treated as "generate one for me".
         $generated = licence_manager::license_pathway('membership', '');
@@ -245,7 +245,7 @@ final class licence_manager_test extends \advanced_testcase {
         licence_manager::license_pathway('  VET  ');
 
         $this->assertTrue(licence_manager::is_pathway_licensed('vet'));
-        $this->assertNotEmpty(get_config('local_educheckout_core', 'licence_vet'));
+        $this->assertNotEmpty(get_config('local_educheckoutsms_core', 'licence_vet'));
     }
 
     /**

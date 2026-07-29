@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,15 +13,15 @@
 /**
  * Form for creating and editing a fee structure.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee\form;
+namespace local_educheckoutsms_core\fee\form;
 
-use local_educheckout_core\fee\fee_structure_manager;
-use local_educheckout_core\pathway_registry;
+use local_educheckoutsms_core\fee\fee_structure_manager;
+use local_educheckoutsms_core\pathway_registry;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -30,7 +30,7 @@ require_once($CFG->libdir . '/formslib.php');
 /**
  * Fee structure form: amount, what it applies to, and when it is assessed.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -42,7 +42,7 @@ class fee_structure_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $mform->addElement('hidden', 'id', 0);
         $mform->setType('id', PARAM_INT);
@@ -112,14 +112,14 @@ class fee_structure_form extends \moodleform {
         $errors = parent::validation($data, $files);
 
         if (!isset($data['amount']) || (float) $data['amount'] <= 0) {
-            $errors['amount'] = get_string('feestructure_amount_invalid', 'local_educheckout_core');
+            $errors['amount'] = get_string('feestructure_amount_invalid', 'local_educheckoutsms_core');
         }
 
         // Due-days may be blank (no due date) or a non-negative whole number of
         // days; ctype_digit accepts 0 and rejects negatives and non-numerics.
         $duedays = isset($data['duedays']) ? trim((string) $data['duedays']) : '';
         if ($duedays !== '' && !ctype_digit($duedays)) {
-            $errors['duedays'] = get_string('feestructure_duedays_invalid', 'local_educheckout_core');
+            $errors['duedays'] = get_string('feestructure_duedays_invalid', 'local_educheckoutsms_core');
         }
 
         return $errors;

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform messenger.
+ * Unit tests for the EducheckoutSMS Platform messenger.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for platform notification dispatch and the kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\messenger
+ * @covers     \local_educheckoutsms_core\messenger
  */
 final class messenger_test extends \advanced_testcase {
     /**
@@ -56,7 +56,7 @@ final class messenger_test extends \advanced_testcase {
         $this->assertTrue($sent);
         $messages = $sink->get_messages();
         $this->assertCount(1, $messages);
-        $this->assertSame('local_educheckout_core', $messages[0]->component);
+        $this->assertSame('local_educheckoutsms_core', $messages[0]->component);
         $this->assertSame('tier_overage', $messages[0]->eventtype);
         $this->assertSame((int) $user->id, (int) $messages[0]->useridto);
         $this->assertSame('A subject', $messages[0]->subject);
@@ -68,7 +68,7 @@ final class messenger_test extends \advanced_testcase {
      * @return void
      */
     public function test_notify_user_suppressed_by_killswitch(): void {
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
         $sink = $this->redirectMessages();
         $user = $this->getDataGenerator()->create_user();
 
@@ -102,7 +102,7 @@ final class messenger_test extends \advanced_testcase {
      * @return void
      */
     public function test_notify_admins_suppressed_by_killswitch(): void {
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
         $sink = $this->redirectMessages();
 
         $sent = messenger::notify_admins('tier_overage', 'Overage', 'Body');
@@ -119,10 +119,10 @@ final class messenger_test extends \advanced_testcase {
     public function test_is_enabled_defaults_on(): void {
         $this->assertTrue(messenger::is_enabled());
 
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
         $this->assertFalse(messenger::is_enabled());
 
-        set_config('email_enabled', '1', 'local_educheckout_core');
+        set_config('email_enabled', '1', 'local_educheckoutsms_core');
         $this->assertTrue(messenger::is_enabled());
     }
 
@@ -132,7 +132,7 @@ final class messenger_test extends \advanced_testcase {
      * @return void
      */
     public function test_configured_fromname_still_delivers(): void {
-        set_config('email_fromname', 'EduCheckout Billing', 'local_educheckout_core');
+        set_config('email_fromname', 'EducheckoutSMS Billing', 'local_educheckoutsms_core');
         $sink = $this->redirectMessages();
         // The admin holds the capability the tier_overage provider requires.
         $user = get_admin();
@@ -149,7 +149,7 @@ final class messenger_test extends \advanced_testcase {
     public function test_email_certificate_sends_to_recipient(): void {
         $sink = $this->redirectEmails();
         $user = $this->getDataGenerator()->create_user();
-        $cert = \local_educheckout_core\certificate\manager::issue($user->id);
+        $cert = \local_educheckoutsms_core\certificate\manager::issue($user->id);
 
         $sent = messenger::email_certificate($cert->id);
 
@@ -160,7 +160,7 @@ final class messenger_test extends \advanced_testcase {
         $this->assertStringContainsString('Your certificate', $messages[0]->subject);
 
         // The temporary PDF copy must not linger after the send.
-        $tempdir = make_temp_directory('local_educheckout_core/certificate');
+        $tempdir = make_temp_directory('local_educheckoutsms_core/certificate');
         $this->assertEmpty(glob($tempdir . '/*.pdf'));
     }
 
@@ -170,10 +170,10 @@ final class messenger_test extends \advanced_testcase {
      * @return void
      */
     public function test_email_certificate_suppressed_by_killswitch(): void {
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
         $sink = $this->redirectEmails();
         $user = $this->getDataGenerator()->create_user();
-        $cert = \local_educheckout_core\certificate\manager::issue($user->id);
+        $cert = \local_educheckoutsms_core\certificate\manager::issue($user->id);
 
         $this->assertFalse(messenger::email_certificate($cert->id));
         $this->assertCount(0, $sink->get_messages());
@@ -201,14 +201,14 @@ final class messenger_test extends \advanced_testcase {
 
         // Toggle off (default): issuing sends nothing.
         $sink = $this->redirectEmails();
-        \local_educheckout_core\certificate\manager::issue($user->id);
+        \local_educheckoutsms_core\certificate\manager::issue($user->id);
         $this->assertCount(0, $sink->get_messages());
         $sink->close();
 
         // Toggle on: issuing emails the certificate.
-        set_config('email_certificate_on_issue', '1', 'local_educheckout_core');
+        set_config('email_certificate_on_issue', '1', 'local_educheckoutsms_core');
         $sink = $this->redirectEmails();
-        \local_educheckout_core\certificate\manager::issue($user->id);
+        \local_educheckoutsms_core\certificate\manager::issue($user->id);
         $this->assertCount(1, $sink->get_messages());
     }
 
@@ -218,20 +218,20 @@ final class messenger_test extends \advanced_testcase {
      * @return \stdClass The generated invoice record.
      */
     private function make_invoice(): \stdClass {
-        set_config('gst_rate', '10', 'local_educheckout_core');
-        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
-        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
+        set_config('invoice_business_name', 'Test Co', 'local_educheckoutsms_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckoutsms_core');
 
         $user = $this->getDataGenerator()->create_user();
-        $payment = \local_educheckout_core\payment\manager::record(
+        $payment = \local_educheckoutsms_core\payment\manager::record(
             $user->id,
             110.00,
             null,
             null,
-            \local_educheckout_core\payment\manager::STATUS_PAID
+            \local_educheckoutsms_core\payment\manager::STATUS_PAID
         );
 
-        return \local_educheckout_core\invoice\manager::generate_for_payment($payment->id);
+        return \local_educheckoutsms_core\invoice\manager::generate_for_payment($payment->id);
     }
 
     /**
@@ -252,7 +252,7 @@ final class messenger_test extends \advanced_testcase {
         $this->assertStringContainsString('tax invoice', $messages[0]->subject);
 
         // The temporary PDF copy must not linger after the send.
-        $tempdir = make_temp_directory('local_educheckout_core/invoice');
+        $tempdir = make_temp_directory('local_educheckoutsms_core/invoice');
         $this->assertEmpty(glob($tempdir . '/*.pdf'));
     }
 
@@ -263,7 +263,7 @@ final class messenger_test extends \advanced_testcase {
      */
     public function test_email_invoice_suppressed_by_killswitch(): void {
         $invoice = $this->make_invoice();
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
         $sink = $this->redirectEmails();
 
         $this->assertFalse(messenger::email_invoice($invoice->id));

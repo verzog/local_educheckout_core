@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Learner and guardian attendance view for the EduCheckout Platform.
+ * Learner and guardian attendance view for the EducheckoutSMS Platform.
  *
  * Shows the viewer their own attendance, or — for a consent-granted guardian
  * passing a ward's id — that ward's attendance. Read-only, kill-switch-gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -34,15 +34,15 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\attendance\attendance_manager;
-use local_educheckout_core\guardian\guardian_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
+use local_educheckoutsms_core\guardian\guardian_manager;
 
 require_login();
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $learnerid = optional_param('learnerid', 0, PARAM_INT);
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/myattendance.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/myattendance.php');
 
 // Resolve whose attendance to show. Default to the viewer; a guardian may pass a
 // ward's id, but only through a consent-granted link — an unrelated id is denied.

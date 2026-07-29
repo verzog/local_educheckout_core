@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Session schedule management page for the EduCheckout Platform.
+ * Session schedule management page for the EducheckoutSMS Platform.
  *
  * Lists the sessions booked against resources and offers add, edit, and delete.
  * The schedule manager guarantees no resource is double-booked.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,14 +35,14 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_schedule');
+admin_externalpage_setup('local_educheckoutsms_core_schedule');
 
-$component = 'local_educheckout_core';
-$pageurl   = new moodle_url('/local/educheckout_core/schedule.php');
+$component = 'local_educheckoutsms_core';
+$pageurl   = new moodle_url('/local/educheckoutsms_core/schedule.php');
 $PAGE->set_url($pageurl);
 
 // The timetabling kill-switch (CLAUDE.md §8) gates the whole surface.
@@ -87,7 +87,7 @@ echo html_writer::tag('p', get_string('schedule_intro', $component));
 // a since-retired resource can still be edited or deleted.
 if (resource_manager::get_all(true)) {
     echo $OUTPUT->single_button(
-        new moodle_url('/local/educheckout_core/session_edit.php'),
+        new moodle_url('/local/educheckoutsms_core/session_edit.php'),
         get_string('session_add', $component),
         'get'
     );
@@ -135,7 +135,7 @@ foreach ($sessions as $session) {
         $coursename = $shortname !== false ? s($shortname) : (string) $session->courseid;
     }
 
-    $editurl = new moodle_url('/local/educheckout_core/session_edit.php', ['id' => $session->id]);
+    $editurl = new moodle_url('/local/educheckoutsms_core/session_edit.php', ['id' => $session->id]);
     $delurl  = new moodle_url($pageurl, ['delete' => $session->id]);
     $actions = $OUTPUT->action_icon($editurl, new pix_icon('t/edit', get_string('edit')))
         . ' ' . $OUTPUT->action_icon($delurl, new pix_icon('t/delete', get_string('delete')));

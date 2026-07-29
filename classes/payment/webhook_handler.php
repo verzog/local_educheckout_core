@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Stripe webhook processing for the EduCheckout Platform.
+ * Stripe webhook processing for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Verifies and applies Stripe webhook events to the payment ledger.
@@ -34,13 +34,13 @@ namespace local_educheckout_core\payment;
  * charges from starting, but money that already moved at Stripe must always
  * be recorded.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class webhook_handler {
     /** Table recording processed events for deduplication and audit. */
-    const EVENTS_TABLE = 'local_educheckout_core_stripe_events';
+    const EVENTS_TABLE = 'local_educheckoutsms_core_stripe_events';
 
     /**
      * Processes a raw webhook delivery and returns the HTTP outcome.
@@ -50,7 +50,7 @@ class webhook_handler {
      * @return \stdClass                An object with an HTTP 'status' and a short 'reason'.
      */
     public static function process(string $payload, string $signatureheader): \stdClass {
-        $secret = get_config('local_educheckout_core', 'stripe_webhook_secret');
+        $secret = get_config('local_educheckoutsms_core', 'stripe_webhook_secret');
         if (empty($secret)) {
             // Misconfiguration, not a bad request: a 500 makes Stripe retry
             // after the admin sets the signing secret.
@@ -143,10 +143,10 @@ class webhook_handler {
      */
     private static function maybe_allocate_fee(\stdClass $payment): void {
         try {
-            \local_educheckout_core\fee\allocator::allocate_payment((int) $payment->id);
+            \local_educheckoutsms_core\fee\allocator::allocate_payment((int) $payment->id);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: fee allocation failed for payment ' . $payment->id,
+                'local_educheckoutsms_core: fee allocation failed for payment ' . $payment->id,
                 DEBUG_DEVELOPER
             );
         }
@@ -240,10 +240,10 @@ class webhook_handler {
      */
     private static function maybe_deallocate_fee(\stdClass $payment): void {
         try {
-            \local_educheckout_core\fee\allocator::deallocate_payment((int) $payment->id);
+            \local_educheckoutsms_core\fee\allocator::deallocate_payment((int) $payment->id);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: fee deallocation failed for payment ' . $payment->id,
+                'local_educheckoutsms_core: fee deallocation failed for payment ' . $payment->id,
                 DEBUG_DEVELOPER
             );
         }
@@ -260,15 +260,15 @@ class webhook_handler {
      * @return void
      */
     private static function maybe_generate_invoice(\stdClass $payment): void {
-        if (!\local_educheckout_core\invoice\manager::is_enabled()) {
+        if (!\local_educheckoutsms_core\invoice\manager::is_enabled()) {
             return;
         }
 
         try {
-            \local_educheckout_core\invoice\manager::generate_for_payment((int) $payment->id);
+            \local_educheckoutsms_core\invoice\manager::generate_for_payment((int) $payment->id);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: invoice generation failed for payment ' . $payment->id,
+                'local_educheckoutsms_core: invoice generation failed for payment ' . $payment->id,
                 DEBUG_DEVELOPER
             );
         }
@@ -313,7 +313,7 @@ class webhook_handler {
 
         if (!$amountok || !$currencyok) {
             debugging(
-                'local_educheckout_core: webhook amount/currency mismatch for payment ' . $payment->id,
+                'local_educheckoutsms_core: webhook amount/currency mismatch for payment ' . $payment->id,
                 DEBUG_DEVELOPER
             );
         }
@@ -358,7 +358,7 @@ class webhook_handler {
         } catch (\dml_write_exception $e) {
             // Lost a race with a concurrent delivery of the same event.
             debugging(
-                'local_educheckout_core: duplicate webhook event insert for ' . $event->id,
+                'local_educheckoutsms_core: duplicate webhook event insert for ' . $event->id,
                 DEBUG_DEVELOPER
             );
         }

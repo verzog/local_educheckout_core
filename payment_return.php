@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Landing page after a hosted checkout for the EduCheckout Platform.
+ * Landing page after a hosted checkout for the EducheckoutSMS Platform.
  *
  * The customer arrives here after paying or cancelling on the provider's
  * hosted page. It shows a status notice only — settlement is recorded by the
  * webhook handler, never by this redirect, so nothing here trusts the browser.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -39,11 +39,11 @@ require_login();
 
 $status = optional_param('status', 'success', PARAM_ALPHA);
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = \context_system::instance();
 
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/educheckout_core/payment_return.php', ['status' => $status]));
+$PAGE->set_url(new moodle_url('/local/educheckoutsms_core/payment_return.php', ['status' => $status]));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('payment_return_heading', $component));
 $PAGE->set_heading(get_string('payment_return_heading', $component));
@@ -62,7 +62,7 @@ if ($status === 'cancelled') {
     // link lets the buyer find it once the payment settles.
     echo html_writer::div(
         html_writer::link(
-            new moodle_url('/local/educheckout_core/myinvoices.php'),
+            new moodle_url('/local/educheckoutsms_core/myinvoices.php'),
             get_string('payment_return_invoices_link', $component)
         ),
         'mb-3'

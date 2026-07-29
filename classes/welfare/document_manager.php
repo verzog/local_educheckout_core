@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Inbound-document vault for the EduCheckout Platform.
+ * Inbound-document vault for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\welfare;
+namespace local_educheckoutsms_core\welfare;
 
 /**
  * Stores and answers a learner's inbound documents.
@@ -30,13 +30,13 @@ namespace local_educheckout_core\welfare;
  * data: gated by the vault kill-switch, and every download and management action
  * is capability-checked at the boundary (managewelfare).
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class document_manager {
     /** The document-metadata table. */
-    const TABLE = 'local_educheckout_core_documents';
+    const TABLE = 'local_educheckoutsms_core_documents';
 
     /** The file area the stored documents live in (itemid = document id). */
     const FILEAREA = 'welfaredocument';
@@ -63,7 +63,7 @@ class document_manager {
      * @return bool True when the vault is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'document_vault_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'document_vault_enabled') === '1';
     }
 
     /**
@@ -132,7 +132,7 @@ class document_manager {
         file_save_draft_area_files(
             $draftitemid,
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             self::FILEAREA,
             $id,
             self::filemanager_options()
@@ -185,7 +185,7 @@ class document_manager {
     public static function get_file(int $id): ?\stored_file {
         $files = get_file_storage()->get_area_files(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             self::FILEAREA,
             $id,
             'itemid, filepath, filename',
@@ -208,7 +208,7 @@ class document_manager {
 
         get_file_storage()->delete_area_files(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             self::FILEAREA,
             $id
         );

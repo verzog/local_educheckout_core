@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Guardian-to-learner link management for the EduCheckout Platform.
+ * Guardian-to-learner link management for the EducheckoutSMS Platform.
  *
  * Lets an admin holding manageguardians link a guardian user to the learners
  * they may follow, and remove a link. The guardian-facing portal (later) reads
  * these links to decide whose fees, applications, and results a guardian sees.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -36,15 +36,15 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\guardian\guardian_manager;
-use local_educheckout_core\guardian\form\guardian_form;
+use local_educheckoutsms_core\guardian\guardian_manager;
+use local_educheckoutsms_core\guardian\form\guardian_form;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_guardians');
+admin_externalpage_setup('local_educheckoutsms_core_guardians');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/guardians.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/guardians.php');
 $PAGE->set_url($pageurl);
 
 // Remove action: unlink a guardian from a learner, behind a confirmation step.
@@ -115,7 +115,7 @@ foreach ($links as $link) {
         ? get_string($relationshipkey, $component)
         : '—';
 
-    $status = $link->consentstatus === \local_educheckout_core\guardian\guardian_manager::CONSENT_PENDING
+    $status = $link->consentstatus === \local_educheckoutsms_core\guardian\guardian_manager::CONSENT_PENDING
         ? get_string('myguardians_status_pending', $component)
         : get_string('myguardians_status_active', $component);
 

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform adjustment manager.
+ * Unit tests for the EducheckoutSMS Platform adjustment manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
 /**
  * Tests applying discount, scholarship, and fine rules to charges.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\fee\adjustment_manager
+ * @covers     \local_educheckoutsms_core\fee\adjustment_manager
  */
 final class adjustment_manager_test extends \advanced_testcase {
     /**
@@ -38,7 +38,7 @@ final class adjustment_manager_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
     }
 
     /**
@@ -116,7 +116,7 @@ final class adjustment_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_apply_reductions_respects_killswitch(): void {
-        set_config('fees_enabled', '0', 'local_educheckout_core');
+        set_config('fees_enabled', '0', 'local_educheckoutsms_core');
         $user = $this->getDataGenerator()->create_user();
         $this->make_rule(['value' => 50]);
         $charge = charge_manager::assess($user->id, 100.00, 'Tuition');

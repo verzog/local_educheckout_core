@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Public callbacks and helper functions for the EduCheckout Platform core plugin.
+ * Public callbacks and helper functions for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-// Moodle plugin callback functions for local_educheckout_core (lib.php).
+// Moodle plugin callback functions for local_educheckoutsms_core (lib.php).
 //
 // In Moodle 5.0, local_ plugins use lib.php for two categories of content:
 //
@@ -42,7 +42,7 @@
 //
 // extend_navigation_course() and extend_navigation_user() are called by
 // Moodle's navigation API when building the nav tree. We return without
-// action here — all EduCheckout Platform navigation is admin-only and
+// action here — all EducheckoutSMS Platform navigation is admin-only and
 // registered via $ADMIN->add() in settings.php.
 //
 // These functions must exist (even empty) to prevent PHP warnings if
@@ -56,13 +56,13 @@
  * @param  \context_course  $context    The course context.
  * @return void
  */
-function local_educheckout_core_extend_navigation_course(
+function local_educheckoutsms_core_extend_navigation_course(
     \navigation_node $navigation,
     \stdClass $course,
     \context_course $context
 ): void {
     // Intentionally empty.
-    // EduCheckout Platform has no course-level navigation items.
+    // EducheckoutSMS Platform has no course-level navigation items.
 }
 
 /**
@@ -81,7 +81,7 @@ function local_educheckout_core_extend_navigation_course(
  * @param  \core\context    $coursecontext The course context, or a system context outside any course.
  * @return void
  */
-function local_educheckout_core_extend_navigation_user(
+function local_educheckoutsms_core_extend_navigation_user(
     \navigation_node $navigation,
     \stdClass $user,
     \context_user $usercontext,
@@ -89,10 +89,10 @@ function local_educheckout_core_extend_navigation_user(
     \core\context $coursecontext
 ): void {
     // Intentionally empty.
-    // EduCheckout Platform has no user-level navigation items.
+    // EducheckoutSMS Platform has no user-level navigation items.
 }
 
-// Note: a legacy local_educheckout_core_after_config() callback was removed here.
+// Note: a legacy local_educheckoutsms_core_after_config() callback was removed here.
 // Moodle 5.0 deprecates after_config callbacks (migrated to core\hook\after_config),
 // and moodle-plugin-ci fails install on the resulting debugging() message. If an
 // early-request licence heartbeat is needed later, implement it as a
@@ -106,7 +106,7 @@ function local_educheckout_core_extend_navigation_user(
 //
 // However, some storefront operations — particularly order cancellations and
 // refunds — may not result in a Moodle enrolment event. For those cases,
-// the GPL storefront can call local_educheckout_core_sync_enrolment() if
+// the GPL storefront can call local_educheckoutsms_core_sync_enrolment() if
 // it chooses to do so via get_plugins_with_function(). This function is
 // purely additive: it does not break anything if never called.
 //
@@ -128,7 +128,7 @@ function local_educheckout_core_extend_navigation_user(
  *                           Used in debug logging only.
  * @return bool              True on success, false on failure.
  */
-function local_educheckout_core_sync_enrolment(
+function local_educheckoutsms_core_sync_enrolment(
     int $userid,
     int $courseid,
     int $status,
@@ -143,14 +143,14 @@ function local_educheckout_core_sync_enrolment(
     try {
         $now    = time();
         $record = $DB->get_record(
-            'local_educheckout_core_enrolments',
+            'local_educheckoutsms_core_enrolments',
             ['userid' => $userid, 'courseid' => $courseid],
             '*',
             IGNORE_MISSING
         );
 
         if ($record) {
-            $DB->update_record('local_educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckoutsms_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => $status,
                 'timemodified' => $now,
@@ -158,7 +158,7 @@ function local_educheckout_core_sync_enrolment(
         } else {
             // No existing record — create one. Pathway detection will be
             // attempted on the next nightly task run.
-            $DB->insert_record('local_educheckout_core_enrolments', (object) [
+            $DB->insert_record('local_educheckoutsms_core_enrolments', (object) [
                 'userid'       => $userid,
                 'courseid'     => $courseid,
                 'pathway'      => null,
@@ -172,7 +172,7 @@ function local_educheckout_core_sync_enrolment(
 
         if (!empty($source)) {
             debugging(sprintf(
-                'local_educheckout_core_sync_enrolment: synced user %d / course %d / status %d from %s',
+                'local_educheckoutsms_core_sync_enrolment: synced user %d / course %d / status %d from %s',
                 $userid,
                 $courseid,
                 $status,
@@ -183,7 +183,7 @@ function local_educheckout_core_sync_enrolment(
         return true;
     } catch (\Throwable $e) {
         debugging(
-            'local_educheckout_core_sync_enrolment failed: ' . $e->getMessage(),
+            'local_educheckoutsms_core_sync_enrolment failed: ' . $e->getMessage(),
             DEBUG_DEVELOPER
         );
         return false;
@@ -205,7 +205,7 @@ function local_educheckout_core_sync_enrolment(
  * @param  string        $code The verification code from the certificate.
  * @return \stdClass|null      Certificate record, or null if invalid/expired.
  */
-function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
+function local_educheckoutsms_core_verify_certificate(string $code): ?\stdClass {
     global $DB;
 
     if (empty($code)) {
@@ -213,7 +213,7 @@ function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
     }
 
     $record = $DB->get_record(
-        'local_educheckout_core_certificates',
+        'local_educheckoutsms_core_certificates',
         ['code' => $code],
         '*',
         IGNORE_MISSING
@@ -238,7 +238,7 @@ function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
 // certificate's owner and users who can manage certificates.
 
 /**
- * Serves files from the EduCheckout Platform file areas.
+ * Serves files from the EducheckoutSMS Platform file areas.
  *
  * @param  mixed     $course        The course object (unused — files are system-context).
  * @param  mixed     $cm            The course module (unused).
@@ -249,7 +249,7 @@ function local_educheckout_core_verify_certificate(string $code): ?\stdClass {
  * @param  array     $options       Header options passed to send_stored_file().
  * @return bool                     False if the file could not be served.
  */
-function local_educheckout_core_pluginfile(
+function local_educheckoutsms_core_pluginfile(
     $course,
     $cm,
     $context,
@@ -262,11 +262,11 @@ function local_educheckout_core_pluginfile(
 
     unset($course, $cm); // Required by the callback signature, not used here.
 
-    $certarea        = \local_educheckout_core\certificate\manager::FILEAREA;
-    $templatearea    = \local_educheckout_core\certificate\template_manager::FILEAREA;
-    $invoicearea     = \local_educheckout_core\invoice\manager::FILEAREA;
-    $applicationarea = \local_educheckout_core\admission\application_manager::FILEAREA;
-    $documentarea    = \local_educheckout_core\welfare\document_manager::FILEAREA;
+    $certarea        = \local_educheckoutsms_core\certificate\manager::FILEAREA;
+    $templatearea    = \local_educheckoutsms_core\certificate\template_manager::FILEAREA;
+    $invoicearea     = \local_educheckoutsms_core\invoice\manager::FILEAREA;
+    $applicationarea = \local_educheckoutsms_core\admission\application_manager::FILEAREA;
+    $documentarea    = \local_educheckoutsms_core\welfare\document_manager::FILEAREA;
 
     if (
         $filearea !== $certarea
@@ -285,7 +285,7 @@ function local_educheckout_core_pluginfile(
     // and only while the vault kill-switch is on — disabling it must stop
     // downloads of already stored files, not just new uploads.
     if ($filearea === $documentarea) {
-        if (!\local_educheckout_core\welfare\document_manager::is_enabled()) {
+        if (!\local_educheckoutsms_core\welfare\document_manager::is_enabled()) {
             return false;
         }
 
@@ -293,7 +293,7 @@ function local_educheckout_core_pluginfile(
         $filename = array_pop($args);
 
         $document = $DB->get_record(
-            \local_educheckout_core\welfare\document_manager::TABLE,
+            \local_educheckoutsms_core\welfare\document_manager::TABLE,
             ['id' => $itemid],
             '*',
             IGNORE_MISSING
@@ -307,16 +307,16 @@ function local_educheckout_core_pluginfile(
         // this route in step with the self-service pages and nav (gated the same
         // way) — so enabling the admin vault alone never opens a learner
         // download surface for these sensitive files.
-        $canmanage = has_capability('local/educheckout_core:managewelfare', $context);
+        $canmanage = has_capability('local/educheckoutsms_core:managewelfare', $context);
         $isowner = ((int) $document->userid === (int) $USER->id)
-            && \local_educheckout_core\welfare\welfare_manager::self_service_enabled();
+            && \local_educheckoutsms_core\welfare\welfare_manager::self_service_enabled();
         if (!$canmanage && !$isowner) {
             return false;
         }
 
         $file = get_file_storage()->get_file(
             $context->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             $documentarea,
             $itemid,
             '/',
@@ -339,7 +339,7 @@ function local_educheckout_core_pluginfile(
         $filename = array_pop($args);
 
         $application = $DB->get_record(
-            \local_educheckout_core\admission\application_manager::TABLE,
+            \local_educheckoutsms_core\admission\application_manager::TABLE,
             ['id' => $itemid],
             '*',
             IGNORE_MISSING
@@ -348,14 +348,14 @@ function local_educheckout_core_pluginfile(
             return false;
         }
 
-        $canreview = has_capability('local/educheckout_core:manageadmissions', $context);
+        $canreview = has_capability('local/educheckoutsms_core:manageadmissions', $context);
         if ((int) $application->userid !== (int) $USER->id && !$canreview) {
             return false;
         }
 
         $file = get_file_storage()->get_file(
             $context->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             $applicationarea,
             $itemid,
             '/',
@@ -377,7 +377,7 @@ function local_educheckout_core_pluginfile(
         $filename = array_pop($args);
 
         $invoice = $DB->get_record(
-            \local_educheckout_core\invoice\manager::TABLE,
+            \local_educheckoutsms_core\invoice\manager::TABLE,
             ['id' => $itemid],
             '*',
             IGNORE_MISSING
@@ -386,14 +386,14 @@ function local_educheckout_core_pluginfile(
             return false;
         }
 
-        $canmanage = has_capability('local/educheckout_core:managepayments', $context);
+        $canmanage = has_capability('local/educheckoutsms_core:managepayments', $context);
         if ((int) $invoice->userid !== (int) $USER->id && !$canmanage) {
             return false;
         }
 
         $file = get_file_storage()->get_file(
             $context->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             $invoicearea,
             $itemid,
             '/',
@@ -411,7 +411,7 @@ function local_educheckout_core_pluginfile(
     // Template images are admin-authored assets, not learner documents; only a
     // certificate manager may fetch them (e.g. the editor previewing a logo).
     if ($filearea === $templatearea) {
-        require_capability('local/educheckout_core:managecertificates', $context);
+        require_capability('local/educheckoutsms_core:managecertificates', $context);
 
         $itemid   = (int) array_shift($args);
         $filename = array_pop($args);
@@ -419,7 +419,7 @@ function local_educheckout_core_pluginfile(
 
         $file = get_file_storage()->get_file(
             $context->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             $templatearea,
             $itemid,
             $filepath,
@@ -438,7 +438,7 @@ function local_educheckout_core_pluginfile(
     $filename = array_pop($args);
 
     $record = $DB->get_record(
-        'local_educheckout_core_certificates',
+        'local_educheckoutsms_core_certificates',
         ['id' => $itemid],
         '*',
         IGNORE_MISSING
@@ -448,14 +448,14 @@ function local_educheckout_core_pluginfile(
     }
 
     // Only the holder or a certificate manager may download the document.
-    $canmanage = has_capability('local/educheckout_core:managecertificates', $context);
+    $canmanage = has_capability('local/educheckoutsms_core:managecertificates', $context);
     if ((int) $record->userid !== (int) $USER->id && !$canmanage) {
         return false;
     }
 
     $file = get_file_storage()->get_file(
         $context->id,
-        'local_educheckout_core',
+        'local_educheckoutsms_core',
         $certarea,
         $itemid,
         '/',
@@ -485,7 +485,7 @@ function local_educheckout_core_pluginfile(
  * @param  \stdClass|null                   $course        The course context, if any.
  * @return void
  */
-function local_educheckout_core_myprofile_navigation(
+function local_educheckoutsms_core_myprofile_navigation(
     \core_user\output\myprofile\tree $tree,
     $user,
     $iscurrentuser,
@@ -500,133 +500,133 @@ function local_educheckout_core_myprofile_navigation(
         return;
     }
 
-    $component = 'local_educheckout_core';
+    $component = 'local_educheckoutsms_core';
 
     $category = new \core_user\output\myprofile\category(
-        'local_educheckout_core',
+        'local_educheckoutsms_core',
         get_string('profile_category', $component),
         null
     );
     $tree->add_category($category);
 
     // The fee pages are only meaningful while the fees subsystem is enabled.
-    if (\local_educheckout_core\fee\charge_manager::is_enabled()) {
+    if (\local_educheckoutsms_core\fee\charge_manager::is_enabled()) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_myfees',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_myfees',
             get_string('myfees_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/myfees.php')
+            new moodle_url('/local/educheckoutsms_core/myfees.php')
         ));
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_statement',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_statement',
             get_string('statement_download', $component),
             null,
-            new moodle_url('/local/educheckout_core/fee_statement.php')
+            new moodle_url('/local/educheckoutsms_core/fee_statement.php')
         ));
     }
 
     $tree->add_node(new \core_user\output\myprofile\node(
-        'local_educheckout_core',
-        'local_educheckout_core_myinvoices',
+        'local_educheckoutsms_core',
+        'local_educheckoutsms_core_myinvoices',
         get_string('myinvoices_heading', $component),
         null,
-        new moodle_url('/local/educheckout_core/myinvoices.php')
+        new moodle_url('/local/educheckoutsms_core/myinvoices.php')
     ));
 
     // The applications page is only meaningful while admissions are enabled.
-    if (\local_educheckout_core\admission\application_manager::is_enabled()) {
+    if (\local_educheckoutsms_core\admission\application_manager::is_enabled()) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_myapplications',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_myapplications',
             get_string('myapplications_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/myapplications.php')
+            new moodle_url('/local/educheckoutsms_core/myapplications.php')
         ));
     }
 
     // The self-service welfare page appears only when welfare and the
     // self-service opt-in are both on.
     if (
-        \local_educheckout_core\welfare\welfare_manager::is_enabled()
-        && \local_educheckout_core\welfare\welfare_manager::self_service_enabled()
+        \local_educheckoutsms_core\welfare\welfare_manager::is_enabled()
+        && \local_educheckoutsms_core\welfare\welfare_manager::self_service_enabled()
     ) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_mywelfare',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_mywelfare',
             get_string('mywelfare_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/mywelfare.php')
+            new moodle_url('/local/educheckoutsms_core/mywelfare.php')
         ));
     }
 
     // The self-service documents page appears only when the vault and the
     // self-service opt-in are both on.
     if (
-        \local_educheckout_core\welfare\document_manager::is_enabled()
-        && \local_educheckout_core\welfare\welfare_manager::self_service_enabled()
+        \local_educheckoutsms_core\welfare\document_manager::is_enabled()
+        && \local_educheckoutsms_core\welfare\welfare_manager::self_service_enabled()
     ) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_mydocuments',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_mydocuments',
             get_string('mydocuments_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/mydocuments.php')
+            new moodle_url('/local/educheckoutsms_core/mydocuments.php')
         ));
     }
 
     // The guardian portal appears only when it is enabled and this user is
     // linked to at least one learner, so it never shows for non-guardians.
     if (
-        \local_educheckout_core\guardian\guardian_manager::is_enabled()
-        && \local_educheckout_core\guardian\guardian_manager::get_wards((int) $USER->id)
+        \local_educheckoutsms_core\guardian\guardian_manager::is_enabled()
+        && \local_educheckoutsms_core\guardian\guardian_manager::get_wards((int) $USER->id)
     ) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_guardian',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_guardian',
             get_string('guardian_portal', $component),
             null,
-            new moodle_url('/local/educheckout_core/guardian.php')
+            new moodle_url('/local/educheckoutsms_core/guardian.php')
         ));
     }
 
     // The My guardians node appears only when the portal is enabled and this
     // user is followed by a guardian, so a learner can see and revoke them.
     if (
-        \local_educheckout_core\guardian\guardian_manager::is_enabled()
-        && \local_educheckout_core\guardian\guardian_manager::get_guardians((int) $USER->id)
+        \local_educheckoutsms_core\guardian\guardian_manager::is_enabled()
+        && \local_educheckoutsms_core\guardian\guardian_manager::get_guardians((int) $USER->id)
     ) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_myguardians',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_myguardians',
             get_string('myguardians_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/myguardians.php')
+            new moodle_url('/local/educheckoutsms_core/myguardians.php')
         ));
     }
 
     // The timetable appears while timetabling is enabled; the page itself shows
     // the user's sessions (or a "nothing scheduled" note when they have none).
-    if (\local_educheckout_core\timetabling\schedule_manager::is_enabled()) {
+    if (\local_educheckoutsms_core\timetabling\schedule_manager::is_enabled()) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_mytimetable',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_mytimetable',
             get_string('mytimetable_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/mytimetable.php')
+            new moodle_url('/local/educheckoutsms_core/mytimetable.php')
         ));
     }
 
     // The attendance view appears while attendance is enabled; the page itself
     // shows the user's marks (or a "nothing recorded" note when they have none).
-    if (\local_educheckout_core\attendance\attendance_manager::is_enabled()) {
+    if (\local_educheckoutsms_core\attendance\attendance_manager::is_enabled()) {
         $tree->add_node(new \core_user\output\myprofile\node(
-            'local_educheckout_core',
-            'local_educheckout_core_myattendance',
+            'local_educheckoutsms_core',
+            'local_educheckoutsms_core_myattendance',
             get_string('myattendance_heading', $component),
             null,
-            new moodle_url('/local/educheckout_core/myattendance.php')
+            new moodle_url('/local/educheckoutsms_core/myattendance.php')
         ));
     }
 }

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform payment ledger.
+ * Unit tests for the EducheckoutSMS Platform payment ledger.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Tests for the payment ledger manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\payment\manager
+ * @covers     \local_educheckoutsms_core\payment\manager
  */
 final class manager_test extends \advanced_testcase {
     /**
@@ -37,7 +37,7 @@ final class manager_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
     }
 
     /**
@@ -142,7 +142,7 @@ final class manager_test extends \advanced_testcase {
         $this->assertEqualsWithDelta(10.00, manager::calculate_gst(110.00), 0.001);
         $this->assertEqualsWithDelta(4.55, manager::calculate_gst(50.00), 0.001);
 
-        set_config('gst_rate', '0', 'local_educheckout_core');
+        set_config('gst_rate', '0', 'local_educheckoutsms_core');
         $this->assertSame(0.0, manager::calculate_gst(110.00));
     }
 
@@ -228,7 +228,7 @@ final class manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_gst_defaults_when_config_unset(): void {
-        unset_config('gst_rate', 'local_educheckout_core');
+        unset_config('gst_rate', 'local_educheckoutsms_core');
 
         $this->assertEqualsWithDelta(10.00, manager::calculate_gst(110.00), 0.001);
 
@@ -285,10 +285,10 @@ final class manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_is_enabled_reflects_setting(): void {
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
         $this->assertFalse(manager::is_enabled());
 
-        set_config('payments_enabled', '1', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
         $this->assertTrue(manager::is_enabled());
     }
 }

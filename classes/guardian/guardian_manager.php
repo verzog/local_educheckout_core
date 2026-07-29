@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Guardian-to-learner relationships for the EduCheckout Platform.
+ * Guardian-to-learner relationships for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\guardian;
+namespace local_educheckoutsms_core\guardian;
 
 /**
  * Records which learners a guardian may follow, and answers that relationship.
@@ -29,13 +29,13 @@ namespace local_educheckout_core\guardian;
  * whose fees, applications, and results a guardian may see. Only one link per
  * guardian/learner pair exists. Gated by the guardian kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class guardian_manager {
     /** The guardian-links table. */
-    const TABLE = 'local_educheckout_core_guardians';
+    const TABLE = 'local_educheckoutsms_core_guardians';
 
     /** Consent granted — the guardian has access to the learner's data. */
     const CONSENT_GRANTED = 'granted';
@@ -52,7 +52,7 @@ class guardian_manager {
      * @return bool True when the guardian portal is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'guardians_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'guardians_enabled') === '1';
     }
 
     /**
@@ -64,7 +64,7 @@ class guardian_manager {
      * @return bool True when learner consent is required for new links.
      */
     public static function consent_required(): bool {
-        return (string) get_config('local_educheckout_core', 'guardian_consent_required') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'guardian_consent_required') === '1';
     }
 
     /**
@@ -233,7 +233,7 @@ class guardian_manager {
 
         $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
         $sql = "SELECT u.id{$namefields}
-                  FROM {local_educheckout_core_guardians} g
+                  FROM {local_educheckoutsms_core_guardians} g
                   JOIN {user} u ON u.id = g.learnerid
                  WHERE g.guardianid = :guardianid
                    AND g.consentstatus = :granted
@@ -276,7 +276,7 @@ class guardian_manager {
         global $DB;
 
         $sql = "SELECT u.*
-                  FROM {local_educheckout_core_guardians} g
+                  FROM {local_educheckoutsms_core_guardians} g
                   JOIN {user} u ON u.id = g.guardianid
                  WHERE g.learnerid = :learnerid
                    AND g.consentstatus = :granted

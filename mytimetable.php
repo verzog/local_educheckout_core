@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * A user's personal timetable for the EduCheckout Platform.
+ * A user's personal timetable for the EducheckoutSMS Platform.
  *
  * Lists the upcoming sessions for the courses the logged-in user is enrolled
  * in, and offers an iCalendar (.ics) download of them. Gated by the
  * timetabling kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,14 +35,14 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 require_login();
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/mytimetable.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/mytimetable.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);
@@ -72,7 +72,7 @@ if (!$sessions) {
 }
 
 echo $OUTPUT->single_button(
-    new moodle_url('/local/educheckout_core/ical.php'),
+    new moodle_url('/local/educheckoutsms_core/ical.php'),
     get_string('mytimetable_download', $component),
     'get'
 );

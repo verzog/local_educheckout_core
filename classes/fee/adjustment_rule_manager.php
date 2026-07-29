@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Account-adjustment rules — discounts, scholarships, and fines.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
 /**
  * Stores account-adjustment rules and finds the ones matching a charge.
@@ -29,13 +29,13 @@ namespace local_educheckout_core\fee;
  * managers that apply the rules (see adjustment_manager) read them through
  * get_matching(); this class is storage and lookup only.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class adjustment_rule_manager {
     /** The adjustment rules table. */
-    const TABLE = 'local_educheckout_core_adjustrules';
+    const TABLE = 'local_educheckoutsms_core_adjustrules';
 
     /** Reduces a charge at assessment. */
     const TYPE_DISCOUNT = 'discount';

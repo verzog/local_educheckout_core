@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Per-learner welfare profiles for the EduCheckout Platform.
+ * Per-learner welfare profiles for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\welfare;
+namespace local_educheckoutsms_core\welfare;
 
 /**
  * Stores and answers a learner's welfare profile.
@@ -29,13 +29,13 @@ namespace local_educheckout_core\welfare;
  * the welfare kill-switch; reads and writes are further restricted at the page
  * boundary by the managewelfare capability, since this is health information.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class welfare_manager {
     /** The welfare-profile table. */
-    const TABLE = 'local_educheckout_core_welfare';
+    const TABLE = 'local_educheckoutsms_core_welfare';
 
     /**
      * The editable profile fields, in storage order.
@@ -69,7 +69,7 @@ class welfare_manager {
      * @return bool True when welfare is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'welfare_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'welfare_enabled') === '1';
     }
 
     /**
@@ -84,7 +84,7 @@ class welfare_manager {
      * @return bool True when learner self-service is enabled.
      */
     public static function self_service_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'welfare_selfservice_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'welfare_selfservice_enabled') === '1';
     }
 
     /**

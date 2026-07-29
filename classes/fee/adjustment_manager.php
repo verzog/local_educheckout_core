@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Applies account-adjustment rules to charges.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
 /**
  * Applies discount, scholarship, and fine rules to a student's charges.
@@ -29,13 +29,13 @@ namespace local_educheckout_core\fee;
  * keeps the audit trail and makes fine application idempotent — a charge is
  * fined at most once per rule. Gated by the fees kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class adjustment_manager {
     /** The applied-adjustments table. */
-    const TABLE = 'local_educheckout_core_adjustments';
+    const TABLE = 'local_educheckoutsms_core_adjustments';
 
     /**
      * Applies matching discount and scholarship rules to a new charge.
@@ -154,7 +154,7 @@ class adjustment_manager {
                 charge_manager::assess(
                     (int) $fresh->userid,
                     $fee,
-                    get_string('adjustment_late_fee_desc', 'local_educheckout_core', (string) $rule->name),
+                    get_string('adjustment_late_fee_desc', 'local_educheckoutsms_core', (string) $rule->name),
                     [
                         'pathway'      => $pathway,
                         'courseid'     => $courseid,

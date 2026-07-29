@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Learner self-service welfare page for the EduCheckout Platform.
+ * Learner self-service welfare page for the EducheckoutSMS Platform.
  *
  * Lets a learner maintain their own emergency contacts and medical, allergy,
  * and dietary needs. Gated by the welfare kill-switch and the self-service
  * opt-in.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,8 +35,8 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\welfare\welfare_manager;
-use local_educheckout_core\welfare\form\welfare_form;
+use local_educheckoutsms_core\welfare\welfare_manager;
+use local_educheckoutsms_core\welfare\form\welfare_form;
 use core\output\notification;
 
 require_login();
@@ -47,9 +47,9 @@ if (isguestuser()) {
     throw new \moodle_exception('noguest');
 }
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/mywelfare.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/mywelfare.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);

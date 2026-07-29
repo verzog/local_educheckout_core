@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform timetabling resource manager.
+ * Unit tests for the EducheckoutSMS Platform timetabling resource manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\timetabling;
+namespace local_educheckoutsms_core\timetabling;
 
 /**
  * Tests bookable-resource storage, normalisation, and the kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\timetabling\resource_manager
+ * @covers     \local_educheckoutsms_core\timetabling\resource_manager
  */
 final class resource_manager_test extends \advanced_testcase {
     /**
@@ -184,10 +184,10 @@ final class resource_manager_test extends \advanced_testcase {
     public function test_is_enabled_kill_switch(): void {
         $this->assertFalse(resource_manager::is_enabled());
 
-        set_config('timetabling_enabled', 1, 'local_educheckout_core');
+        set_config('timetabling_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(resource_manager::is_enabled());
 
-        set_config('timetabling_enabled', 0, 'local_educheckout_core');
+        set_config('timetabling_enabled', 0, 'local_educheckoutsms_core');
         $this->assertFalse(resource_manager::is_enabled());
     }
 }

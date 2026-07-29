@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Attendance marking page for the EduCheckout Platform.
+ * Attendance marking page for the EducheckoutSMS Platform.
  *
  * Without a session, lists the scheduled sessions to choose from. With one,
  * shows a register of the session's enrolled learners to mark.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,16 +35,16 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\attendance\attendance_manager;
-use local_educheckout_core\attendance\form\attendance_form;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
+use local_educheckoutsms_core\attendance\form\attendance_form;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_attendance');
+admin_externalpage_setup('local_educheckoutsms_core_attendance');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $sessionid = optional_param('sessionid', 0, PARAM_INT);
-$pageurl   = new moodle_url('/local/educheckout_core/attendance.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/attendance.php');
 $PAGE->set_url($pageurl);
 
 // The attendance kill-switch (CLAUDE.md §8) gates the whole surface.

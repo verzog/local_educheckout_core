@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Licensed-tier selection form for the EduCheckout Platform.
+ * Licensed-tier selection form for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\form;
+namespace local_educheckoutsms_core\form;
 
-use local_educheckout_core\base_provider;
+use local_educheckoutsms_core\base_provider;
 
 /**
  * Sets the site's licensed billing tier.
@@ -31,7 +31,7 @@ use local_educheckout_core\base_provider;
  * class, so no require is needed here (and none is possible — $CFG is out of
  * scope during autoload).
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -52,16 +52,16 @@ class licence_tier_form extends \moodleform {
         $mform->addElement(
             'select',
             'tier',
-            get_string('licence_tier_label', 'local_educheckout_core'),
+            get_string('licence_tier_label', 'local_educheckoutsms_core'),
             $options
         );
         $mform->setType('tier', PARAM_ALPHA);
-        $mform->addHelpButton('tier', 'licence_tier_label', 'local_educheckout_core');
+        $mform->addHelpButton('tier', 'licence_tier_label', 'local_educheckoutsms_core');
 
         if (!empty($this->_customdata['currenttier'])) {
             $mform->setDefault('tier', $this->_customdata['currenttier']);
         }
 
-        $this->add_action_buttons(false, get_string('licence_set_tier', 'local_educheckout_core'));
+        $this->add_action_buttons(false, get_string('licence_set_tier', 'local_educheckoutsms_core'));
     }
 }

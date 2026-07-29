@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,24 +11,24 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform lib.php helper functions.
+ * Unit tests for the EducheckoutSMS Platform lib.php helper functions.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for the public lib.php helper functions.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     ::local_educheckout_core_sync_enrolment
- * @covers     ::local_educheckout_core_verify_certificate
- * @covers     ::local_educheckout_core_extend_navigation_user
+ * @covers     ::local_educheckoutsms_core_sync_enrolment
+ * @covers     ::local_educheckoutsms_core_verify_certificate
+ * @covers     ::local_educheckoutsms_core_extend_navigation_user
  */
 final class lib_test extends \advanced_testcase {
     /**
@@ -39,7 +39,7 @@ final class lib_test extends \advanced_testcase {
     protected function setUp(): void {
         global $CFG;
         parent::setUp();
-        require_once($CFG->dirroot . '/local/educheckout_core/lib.php');
+        require_once($CFG->dirroot . '/local/educheckoutsms_core/lib.php');
         $this->resetAfterTest();
     }
 
@@ -51,11 +51,11 @@ final class lib_test extends \advanced_testcase {
     public function test_sync_enrolment_rejects_invalid_input(): void {
         global $DB;
 
-        $this->assertFalse(local_educheckout_core_sync_enrolment(0, 5, 0));
-        $this->assertFalse(local_educheckout_core_sync_enrolment(10, 1, 0));
-        $this->assertFalse(local_educheckout_core_sync_enrolment(10, 0, 0));
+        $this->assertFalse(local_educheckoutsms_core_sync_enrolment(0, 5, 0));
+        $this->assertFalse(local_educheckoutsms_core_sync_enrolment(10, 1, 0));
+        $this->assertFalse(local_educheckoutsms_core_sync_enrolment(10, 0, 0));
 
-        $this->assertEquals(0, $DB->count_records('local_educheckout_core_enrolments'));
+        $this->assertEquals(0, $DB->count_records('local_educheckoutsms_core_enrolments'));
     }
 
     /**
@@ -69,10 +69,10 @@ final class lib_test extends \advanced_testcase {
         $user   = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
 
-        $this->assertTrue(local_educheckout_core_sync_enrolment($user->id, $course->id, 0));
+        $this->assertTrue(local_educheckoutsms_core_sync_enrolment($user->id, $course->id, 0));
 
         $record = $DB->get_record(
-            'local_educheckout_core_enrolments',
+            'local_educheckoutsms_core_enrolments',
             ['userid' => $user->id, 'courseid' => $course->id]
         );
         $this->assertNotFalse($record);
@@ -91,12 +91,12 @@ final class lib_test extends \advanced_testcase {
         $user   = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
 
-        local_educheckout_core_sync_enrolment($user->id, $course->id, 0);
-        $this->assertTrue(local_educheckout_core_sync_enrolment($user->id, $course->id, 1));
+        local_educheckoutsms_core_sync_enrolment($user->id, $course->id, 0);
+        $this->assertTrue(local_educheckoutsms_core_sync_enrolment($user->id, $course->id, 1));
 
         $params = ['userid' => $user->id, 'courseid' => $course->id];
-        $this->assertEquals(1, $DB->count_records('local_educheckout_core_enrolments', $params));
-        $this->assertSame(1, (int) $DB->get_field('local_educheckout_core_enrolments', 'status', $params));
+        $this->assertEquals(1, $DB->count_records('local_educheckoutsms_core_enrolments', $params));
+        $this->assertSame(1, (int) $DB->get_field('local_educheckoutsms_core_enrolments', 'status', $params));
     }
 
     /**
@@ -108,7 +108,7 @@ final class lib_test extends \advanced_testcase {
         $user   = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
 
-        $result = local_educheckout_core_sync_enrolment($user->id, $course->id, 0, 'enrol_educheckout');
+        $result = local_educheckoutsms_core_sync_enrolment($user->id, $course->id, 0, 'enrol_educheckout');
 
         $this->assertTrue($result);
         $this->assertDebuggingCalled();
@@ -120,8 +120,8 @@ final class lib_test extends \advanced_testcase {
      * @return void
      */
     public function test_verify_certificate_empty_or_unknown(): void {
-        $this->assertNull(local_educheckout_core_verify_certificate(''));
-        $this->assertNull(local_educheckout_core_verify_certificate('NO-SUCH-CODE'));
+        $this->assertNull(local_educheckoutsms_core_verify_certificate(''));
+        $this->assertNull(local_educheckoutsms_core_verify_certificate('NO-SUCH-CODE'));
     }
 
     /**
@@ -132,7 +132,7 @@ final class lib_test extends \advanced_testcase {
     public function test_verify_certificate_valid(): void {
         $this->seed_certificate('CERT-VALID', null);
 
-        $record = local_educheckout_core_verify_certificate('CERT-VALID');
+        $record = local_educheckoutsms_core_verify_certificate('CERT-VALID');
 
         $this->assertNotNull($record);
         $this->assertSame('CERT-VALID', $record->code);
@@ -146,7 +146,7 @@ final class lib_test extends \advanced_testcase {
     public function test_verify_certificate_future_expiry(): void {
         $this->seed_certificate('CERT-FUTURE', time() + DAYSECS);
 
-        $this->assertNotNull(local_educheckout_core_verify_certificate('CERT-FUTURE'));
+        $this->assertNotNull(local_educheckoutsms_core_verify_certificate('CERT-FUTURE'));
     }
 
     /**
@@ -157,7 +157,7 @@ final class lib_test extends \advanced_testcase {
     public function test_verify_certificate_expired(): void {
         $this->seed_certificate('CERT-EXPIRED', time() - DAYSECS);
 
-        $this->assertNull(local_educheckout_core_verify_certificate('CERT-EXPIRED'));
+        $this->assertNull(local_educheckoutsms_core_verify_certificate('CERT-EXPIRED'));
     }
 
     /**
@@ -173,9 +173,9 @@ final class lib_test extends \advanced_testcase {
      */
     public function test_extend_navigation_user_accepts_system_context(): void {
         $user = $this->getDataGenerator()->create_user();
-        $node = new \navigation_node('EduCheckout test');
+        $node = new \navigation_node('EducheckoutSMS test');
 
-        $result = local_educheckout_core_extend_navigation_user(
+        $result = local_educheckoutsms_core_extend_navigation_user(
             $node,
             $user,
             \context_user::instance($user->id),
@@ -194,15 +194,15 @@ final class lib_test extends \advanced_testcase {
      * @return void
      */
     public function test_myprofile_navigation_current_user(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $user = $this->getDataGenerator()->create_user();
         $tree = new \core_user\output\myprofile\tree();
 
-        local_educheckout_core_myprofile_navigation($tree, $user, true, null);
+        local_educheckoutsms_core_myprofile_navigation($tree, $user, true, null);
 
-        $this->assertArrayHasKey('local_educheckout_core_myfees', $tree->nodes);
-        $this->assertArrayHasKey('local_educheckout_core_statement', $tree->nodes);
-        $this->assertArrayHasKey('local_educheckout_core_myinvoices', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckoutsms_core_myfees', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckoutsms_core_statement', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckoutsms_core_myinvoices', $tree->nodes);
     }
 
     /**
@@ -211,14 +211,14 @@ final class lib_test extends \advanced_testcase {
      * @return void
      */
     public function test_myprofile_navigation_other_user(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $user = $this->getDataGenerator()->create_user();
         $tree = new \core_user\output\myprofile\tree();
 
-        local_educheckout_core_myprofile_navigation($tree, $user, false, null);
+        local_educheckoutsms_core_myprofile_navigation($tree, $user, false, null);
 
-        $this->assertArrayNotHasKey('local_educheckout_core_myfees', $tree->nodes);
-        $this->assertArrayNotHasKey('local_educheckout_core_myinvoices', $tree->nodes);
+        $this->assertArrayNotHasKey('local_educheckoutsms_core_myfees', $tree->nodes);
+        $this->assertArrayNotHasKey('local_educheckoutsms_core_myinvoices', $tree->nodes);
     }
 
     /**
@@ -231,11 +231,11 @@ final class lib_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
         $tree = new \core_user\output\myprofile\tree();
 
-        local_educheckout_core_myprofile_navigation($tree, $user, true, null);
+        local_educheckoutsms_core_myprofile_navigation($tree, $user, true, null);
 
-        $this->assertArrayNotHasKey('local_educheckout_core_myfees', $tree->nodes);
-        $this->assertArrayNotHasKey('local_educheckout_core_statement', $tree->nodes);
-        $this->assertArrayHasKey('local_educheckout_core_myinvoices', $tree->nodes);
+        $this->assertArrayNotHasKey('local_educheckoutsms_core_myfees', $tree->nodes);
+        $this->assertArrayNotHasKey('local_educheckoutsms_core_statement', $tree->nodes);
+        $this->assertArrayHasKey('local_educheckoutsms_core_myinvoices', $tree->nodes);
     }
 
     /**
@@ -248,7 +248,7 @@ final class lib_test extends \advanced_testcase {
     private function seed_certificate(string $code, ?int $timeexpiry): void {
         global $DB;
 
-        $DB->insert_record('local_educheckout_core_certificates', (object) [
+        $DB->insert_record('local_educheckoutsms_core_certificates', (object) [
             'userid'      => 1,
             'code'        => $code,
             'timecreated' => time(),

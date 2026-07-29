@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -17,7 +17,7 @@
  * learner to their applications list. Gated by the admissions kill-switch; a
  * duplicate live application for the same course is refused by the form.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,16 +35,16 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\admission\application_manager;
-use local_educheckout_core\admission\form\apply_form;
+use local_educheckoutsms_core\admission\application_manager;
+use local_educheckoutsms_core\admission\form\apply_form;
 use core\output\notification;
 
 require_login();
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/apply.php');
-$listurl   = new moodle_url('/local/educheckout_core/myapplications.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/apply.php');
+$listurl   = new moodle_url('/local/educheckoutsms_core/myapplications.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);

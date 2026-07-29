@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Fee structures management page for the EduCheckout Platform.
+ * Fee structures management page for the EducheckoutSMS Platform.
  *
  * Lists the fee-assessment rules and offers add, edit, and delete. Deleting a
  * structure never affects charges it has already assessed — those stay on the
  * students' accounts.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -36,13 +36,13 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\fee\fee_structure_manager;
+use local_educheckoutsms_core\fee\fee_structure_manager;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_feestructures');
+admin_externalpage_setup('local_educheckoutsms_core_feestructures');
 
-$component = 'local_educheckout_core';
-$pageurl   = new moodle_url('/local/educheckout_core/fee_structures.php');
+$component = 'local_educheckoutsms_core';
+$pageurl   = new moodle_url('/local/educheckoutsms_core/fee_structures.php');
 $PAGE->set_url($pageurl);
 
 // Delete action: confirmation first, then a sesskey-checked delete.
@@ -90,7 +90,7 @@ echo $OUTPUT->heading(get_string('feestructures', $component));
 echo html_writer::tag('p', get_string('feestructures_intro', $component));
 
 echo $OUTPUT->single_button(
-    new moodle_url('/local/educheckout_core/fee_structure_edit.php'),
+    new moodle_url('/local/educheckoutsms_core/fee_structure_edit.php'),
     get_string('feestructure_add', $component),
     'get'
 );
@@ -130,7 +130,7 @@ foreach ($structures as $structure) {
         $coursename = $shortname !== false ? s($shortname) : (string) $structure->courseid;
     }
 
-    $editurl = new moodle_url('/local/educheckout_core/fee_structure_edit.php', ['id' => $structure->id]);
+    $editurl = new moodle_url('/local/educheckoutsms_core/fee_structure_edit.php', ['id' => $structure->id]);
     $delurl  = new moodle_url($pageurl, ['delete' => $structure->id]);
     $actions = $OUTPUT->action_icon($editurl, new pix_icon('t/edit', get_string('edit')))
         . ' ' . $OUTPUT->action_icon($delurl, new pix_icon('t/delete', get_string('delete')));

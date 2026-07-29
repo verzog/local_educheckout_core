@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Academic transcript generation for the EduCheckout Platform.
+ * Academic transcript generation for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Builds a learner's academic transcript from their issued certificates.
@@ -28,7 +28,7 @@ namespace local_educheckout_core\certificate;
  * reflects the learner's current record. The layout is generic across pathways
  * and reuses the built-in engine's TCPDF plumbing.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -46,7 +46,7 @@ class transcript {
         global $DB;
 
         $records = $DB->get_records(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['userid' => $userid],
             'timecreated ASC'
         );
@@ -94,7 +94,7 @@ class transcript {
      * @return string                   HTML suitable for TCPDF writeHTML().
      */
     private static function build_html(string $holdername, array $rows): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
         $dategenerated = userdate(time(), get_string('strftimedaydate', 'langconfig'));
 
         $lines = [];

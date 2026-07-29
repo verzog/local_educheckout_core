@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform invoice engine.
+ * Unit tests for the EducheckoutSMS Platform invoice engine.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\invoice;
+namespace local_educheckoutsms_core\invoice;
 
 /**
  * Tests for tax-invoice HTML composition and PDF rendering.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\invoice\engine
+ * @covers     \local_educheckoutsms_core\invoice\engine
  */
 final class engine_test extends \advanced_testcase {
     /**
@@ -74,7 +74,7 @@ final class engine_test extends \advanced_testcase {
     public function test_build_html_contains_detail(): void {
         $html = engine::build_html($this->sample());
 
-        $this->assertStringContainsString(get_string('invoice_title', 'local_educheckout_core'), $html);
+        $this->assertStringContainsString(get_string('invoice_title', 'local_educheckoutsms_core'), $html);
         $this->assertStringContainsString('INV-2026-000042', $html);
         $this->assertStringContainsString('Jamie Buyer', $html);
         $this->assertStringContainsString('Acme Training Pty Ltd', $html);
@@ -113,7 +113,7 @@ final class engine_test extends \advanced_testcase {
         ]));
 
         $this->assertStringContainsString('INV-2026-000042', $html);
-        $this->assertStringNotContainsString(get_string('invoice_seller_abn', 'local_educheckout_core'), $html);
+        $this->assertStringNotContainsString(get_string('invoice_seller_abn', 'local_educheckoutsms_core'), $html);
     }
 
     /**

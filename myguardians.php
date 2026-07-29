@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * A learner's view of who may follow them in the EduCheckout Platform.
+ * A learner's view of who may follow them in the EducheckoutSMS Platform.
  *
  * Lists the guardians linked to the logged-in learner and lets the learner
  * revoke any of them behind a confirmation step. A learner sees and revokes
  * only their own guardians. Gated by the guardian kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,7 +35,7 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\guardian\guardian_manager;
+use local_educheckoutsms_core\guardian\guardian_manager;
 use core\output\notification;
 
 require_login();
@@ -45,9 +45,9 @@ if (isguestuser()) {
     throw new \moodle_exception('noguest');
 }
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/myguardians.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/myguardians.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);

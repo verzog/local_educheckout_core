@@ -1,4 +1,4 @@
-# EduCheckout Platform — Moodle Plugin CI
+# EducheckoutSMS Platform — Moodle Plugin CI
 # Runs on pull requests, and on pushes to main (post-merge verification).
 # Pushing a branch that already has an open PR therefore triggers a single
 # run (the pull_request event), not two.

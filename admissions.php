@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -18,7 +18,7 @@
  * workflow (under review, offer, accept, reject, waitlist). The applicant's
  * supporting statement and documents are shown so a decision can be made.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -38,14 +38,14 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/filelib.php');
 
-use local_educheckout_core\admission\application_manager;
+use local_educheckoutsms_core\admission\application_manager;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_admissions_review');
+admin_externalpage_setup('local_educheckoutsms_core_admissions_review');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/admissions.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/admissions.php');
 $PAGE->set_url($pageurl);
 
 // Optional status filter; ignore anything that is not a known status.
@@ -86,7 +86,7 @@ if (
 // Capacity form: set a course's admissions capacity (0 = no cap). Raising it
 // promotes waitlisted applicants automatically. The form carries its own
 // sesskey; process it before any output so a save can redirect.
-$capform = new \local_educheckout_core\admission\form\capacity_form($returnurl);
+$capform = new \local_educheckoutsms_core\admission\form\capacity_form($returnurl);
 if ($capdata = $capform->get_data()) {
     application_manager::set_capacity((int) $capdata->courseid, max(0, (int) $capdata->capacity));
     redirect(
@@ -114,7 +114,7 @@ echo $OUTPUT->render($filterselect);
 // form to set it. A cap of 0 means unlimited; reaching it waitlists further
 // acceptances, and a freed place offers the seat to the next in line.
 $capsql = "SELECT DISTINCT a.courseid, c.fullname AS coursename
-             FROM {local_educheckout_core_applications} a
+             FROM {local_educheckoutsms_core_applications} a
         LEFT JOIN {course} c ON c.id = a.courseid
          ORDER BY c.fullname";
 $capcourses = $DB->get_records_sql($capsql);
@@ -153,7 +153,7 @@ if ($statusfilter !== '') {
 $perpage = 50;
 $page    = optional_param('page', 0, PARAM_INT);
 $total   = $DB->count_records_sql(
-    "SELECT COUNT(1) FROM {local_educheckout_core_applications} a $where",
+    "SELECT COUNT(1) FROM {local_educheckoutsms_core_applications} a $where",
     $params
 );
 
@@ -167,7 +167,7 @@ if (!$total) {
 // an application whose course was deleted still appears in the queue.
 $namefields = \core_user\fields::for_name()->get_sql('u', true)->selects;
 $sql = "SELECT a.*{$namefields}, c.fullname AS coursename
-          FROM {local_educheckout_core_applications} a
+          FROM {local_educheckoutsms_core_applications} a
           JOIN {user} u ON u.id = a.userid
      LEFT JOIN {course} c ON c.id = a.courseid
           $where

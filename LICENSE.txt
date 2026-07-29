@@ -7,7 +7,7 @@ IMPORTANT — READ CAREFULLY BEFORE INSTALLING OR USING THIS SOFTWARE.
 
 This End-User Licence Agreement ("Agreement") is a legal agreement between
 you, either an individual or a single legal entity ("Licensee"), and Vernon
-Spain ("Licensor"), trading as EduCheckout, for the EduCheckout Platform
+Spain ("Licensor"), trading as EducheckoutSMS, for the EducheckoutSMS Platform
 software, including all plugins, modules, templates, documentation, and any
 updates or upgrades provided under this Agreement ("Software").
 
@@ -263,7 +263,7 @@ writing.
 
 
 ====================================================
-EduCheckout Platform
+EducheckoutSMS Platform
 https://educheckout.com
 Copyright (c) 2025 Vernon Spain. All rights reserved.
 ====================================================

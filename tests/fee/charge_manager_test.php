@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform charge manager.
+ * Unit tests for the EducheckoutSMS Platform charge manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
 /**
  * Tests for fee-charge assessment, status transitions, and balances.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\fee\charge_manager
+ * @covers     \local_educheckoutsms_core\fee\charge_manager
  */
 final class charge_manager_test extends \advanced_testcase {
     /**
@@ -225,7 +225,7 @@ final class charge_manager_test extends \advanced_testcase {
      */
     public function test_is_enabled_reflects_setting(): void {
         $this->assertFalse(charge_manager::is_enabled());
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $this->assertTrue(charge_manager::is_enabled());
     }
 }

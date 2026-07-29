@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * A learner's own fee account for the EduCheckout Platform.
+ * A learner's own fee account for the EducheckoutSMS Platform.
  *
  * Lists the logged-in student's outstanding charges and their balance, and —
  * when online payment is available — offers a Pay button that starts a hosted
  * checkout. Settlement is recorded by the webhook handler and applied to the
  * charges by the allocator, never by this page.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -36,15 +36,15 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\fee\charge_manager;
-use local_educheckout_core\payment\fee_checkout;
+use local_educheckoutsms_core\fee\charge_manager;
+use local_educheckoutsms_core\payment\fee_checkout;
 use core\output\notification;
 
 require_login();
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/myfees.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/myfees.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);
@@ -76,7 +76,7 @@ if (!$charges) {
     echo $OUTPUT->notification(get_string('myfees_none', $component), 'info');
     echo html_writer::div(
         html_writer::link(
-            new moodle_url('/local/educheckout_core/myinvoices.php'),
+            new moodle_url('/local/educheckoutsms_core/myinvoices.php'),
             get_string('myfees_invoices_link', $component)
         ),
         'mb-3'
@@ -128,14 +128,14 @@ if (fee_checkout::is_available($userid)) {
 
 echo html_writer::div(
     html_writer::link(
-        new moodle_url('/local/educheckout_core/fee_statement.php'),
+        new moodle_url('/local/educheckoutsms_core/fee_statement.php'),
         get_string('myfees_statement_link', $component)
     ),
     'mt-3'
 );
 echo html_writer::div(
     html_writer::link(
-        new moodle_url('/local/educheckout_core/myinvoices.php'),
+        new moodle_url('/local/educheckoutsms_core/myinvoices.php'),
         get_string('myfees_invoices_link', $component)
     ),
     'mb-3'

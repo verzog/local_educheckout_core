@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,20 +13,20 @@
 /**
  * Unit tests for academic transcript generation.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Tests transcript row aggregation and PDF rendering.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\certificate\transcript
+ * @covers     \local_educheckoutsms_core\certificate\transcript
  */
 final class transcript_test extends \advanced_testcase {
     /**
@@ -92,8 +92,8 @@ final class transcript_test extends \advanced_testcase {
         $c2 = manager::issue($user->id, $second->id);
 
         // Make the ordering deterministic regardless of same-second inserts.
-        $DB->set_field('local_educheckout_core_certificates', 'timecreated', 1000, ['id' => $c1->id]);
-        $DB->set_field('local_educheckout_core_certificates', 'timecreated', 2000, ['id' => $c2->id]);
+        $DB->set_field('local_educheckoutsms_core_certificates', 'timecreated', 1000, ['id' => $c1->id]);
+        $DB->set_field('local_educheckoutsms_core_certificates', 'timecreated', 2000, ['id' => $c2->id]);
 
         $rows = transcript::rows_for_user($user->id);
         $this->assertSame('First', $rows[0]->coursename);

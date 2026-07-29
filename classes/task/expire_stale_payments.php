@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Stale pending payment expiry task for the EduCheckout Platform.
+ * Stale pending payment expiry task for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\payment\manager;
+use local_educheckoutsms_core\payment\manager;
 
 /**
  * Marks long-pending payments as failed so the ledger reflects reality.
@@ -32,7 +32,7 @@ use local_educheckout_core\payment\manager;
  * genuinely late settlement webhook, because the ledger's state machine allows
  * the failed-to-paid recovery transition.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -43,7 +43,7 @@ class expire_stale_payments extends \core\task\scheduled_task {
      * @return string The localised task name.
      */
     public function get_name(): string {
-        return get_string('task_expire_stale_payments', 'local_educheckout_core');
+        return get_string('task_expire_stale_payments', 'local_educheckoutsms_core');
     }
 
     /**
@@ -70,6 +70,6 @@ class expire_stale_payments extends \core\task\scheduled_task {
             manager::mark_failed((int) $payment->id);
         }
 
-        mtrace('local_educheckout_core: expired ' . count($stale) . ' stale pending payment(s).');
+        mtrace('local_educheckoutsms_core: expired ' . count($stale) . ' stale pending payment(s).');
     }
 }

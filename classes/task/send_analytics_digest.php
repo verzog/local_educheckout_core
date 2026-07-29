@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,14 +13,14 @@
 /**
  * Sends the periodic outcome-analytics digest to administrators.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\analytics\digest;
+use local_educheckoutsms_core\analytics\digest;
 
 /**
  * Emails administrators the outcome-analytics snapshot on a schedule.
@@ -28,7 +28,7 @@ use local_educheckout_core\analytics\digest;
  * A no-op unless analytics and the digest opt-in are both enabled, so a site
  * never receives the digest until it deliberately turns it on.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -39,7 +39,7 @@ class send_analytics_digest extends \core\task\scheduled_task {
      * @return string The localised task name.
      */
     public function get_name(): string {
-        return get_string('task_send_analytics_digest', 'local_educheckout_core');
+        return get_string('task_send_analytics_digest', 'local_educheckoutsms_core');
     }
 
     /**

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Attendance register/summary report for the EduCheckout Platform.
+ * Attendance register/summary report for the EducheckoutSMS Platform.
  *
  * Pick a course to see a per-learner attendance summary across its sessions,
  * with a CSV download. Read-only, kill-switch-gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,15 +35,15 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\attendance\attendance_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
-admin_externalpage_setup('local_educheckout_core_attendance_report');
+admin_externalpage_setup('local_educheckoutsms_core_attendance_report');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $courseid  = optional_param('courseid', 0, PARAM_INT);
 $download  = optional_param('download', '', PARAM_ALPHA);
-$pageurl   = new moodle_url('/local/educheckout_core/attendance_report.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/attendance_report.php');
 $PAGE->set_url($pageurl);
 
 // The attendance kill-switch (CLAUDE.md §8) gates the whole surface.
