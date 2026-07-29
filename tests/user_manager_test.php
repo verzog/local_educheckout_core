@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform user identity manager.
+ * Unit tests for the EducheckoutSMS Platform user identity manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for the user identity manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\user_manager
+ * @covers     \local_educheckoutsms_core\user_manager
  */
 final class user_manager_test extends \advanced_testcase {
     /**
@@ -44,7 +44,7 @@ final class user_manager_test extends \advanced_testcase {
 
         $this->assertGreaterThan(0, $id);
 
-        $record = $DB->get_record('local_educheckout_core_users', ['userid' => $user->id]);
+        $record = $DB->get_record('local_educheckoutsms_core_users', ['userid' => $user->id]);
         $this->assertNotFalse($record);
         $this->assertEquals('vet', $record->pathway);
         $this->assertGreaterThan(0, $record->timecreated);
@@ -68,7 +68,7 @@ final class user_manager_test extends \advanced_testcase {
         $this->assertEquals($first, $second);
         $this->assertEquals(
             1,
-            $DB->count_records('local_educheckout_core_users', ['userid' => $user->id])
+            $DB->count_records('local_educheckoutsms_core_users', ['userid' => $user->id])
         );
     }
 

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,26 +11,26 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform guardian absence notifier.
+ * Unit tests for the EducheckoutSMS Platform guardian absence notifier.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\attendance;
+namespace local_educheckoutsms_core\attendance;
 
-use local_educheckout_core\guardian\guardian_manager;
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\guardian\guardian_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Tests that guardian absence alerts fire once per absence mark and are gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\attendance\absence_notifier
+ * @covers     \local_educheckoutsms_core\attendance\absence_notifier
  */
 final class absence_notifier_test extends \advanced_testcase {
     /** A fixed base timestamp the session window is built from. */
@@ -53,9 +53,9 @@ final class absence_notifier_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('attendance_enabled', 1, 'local_educheckout_core');
-        set_config('guardians_enabled', 1, 'local_educheckout_core');
-        set_config('attendance_alerts_enabled', 1, 'local_educheckout_core');
+        set_config('attendance_enabled', 1, 'local_educheckoutsms_core');
+        set_config('guardians_enabled', 1, 'local_educheckoutsms_core');
+        set_config('attendance_alerts_enabled', 1, 'local_educheckoutsms_core');
 
         $this->learner  = $this->getDataGenerator()->create_user();
         $this->guardian = $this->getDataGenerator()->create_user();
@@ -112,7 +112,7 @@ final class absence_notifier_test extends \advanced_testcase {
         $this->assertSame(1, $this->count_alerts($sink->get_messages()));
         $this->assertEquals(
             1,
-            $DB->count_records('local_educheckout_core_absencealerts', [
+            $DB->count_records('local_educheckoutsms_core_absencealerts', [
                 'guardianid' => $this->guardian->id,
                 'learnerid'  => $this->learner->id,
             ])
@@ -164,7 +164,7 @@ final class absence_notifier_test extends \advanced_testcase {
      * @return void
      */
     public function test_pending_consent_blocks_until_granted(): void {
-        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        set_config('guardian_consent_required', 1, 'local_educheckoutsms_core');
         $learner = $this->getDataGenerator()->create_user();
         $guardian = $this->getDataGenerator()->create_user();
         $linkid = guardian_manager::link((int) $guardian->id, (int) $learner->id);
@@ -192,10 +192,10 @@ final class absence_notifier_test extends \advanced_testcase {
         $this->mark(attendance_manager::STATUS_ABSENT);
         $this->redirectMessages();
         absence_notifier::run();
-        $this->assertEquals(1, $DB->count_records('local_educheckout_core_absencealerts'));
+        $this->assertEquals(1, $DB->count_records('local_educheckoutsms_core_absencealerts'));
 
         schedule_manager::delete($this->sessionid);
-        $this->assertEquals(0, $DB->count_records('local_educheckout_core_absencealerts'));
+        $this->assertEquals(0, $DB->count_records('local_educheckoutsms_core_absencealerts'));
     }
 
     /**
@@ -204,7 +204,7 @@ final class absence_notifier_test extends \advanced_testcase {
      * @return void
      */
     public function test_disabled_is_noop(): void {
-        set_config('attendance_alerts_enabled', 0, 'local_educheckout_core');
+        set_config('attendance_alerts_enabled', 0, 'local_educheckoutsms_core');
         $this->mark(attendance_manager::STATUS_ABSENT);
 
         $sink = $this->redirectMessages();

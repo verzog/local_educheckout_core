@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Tax-invoice PDF renderer for the EduCheckout Platform.
+ * Tax-invoice PDF renderer for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\invoice;
+namespace local_educheckoutsms_core\invoice;
 
-use local_educheckout_core\certificate\builtin_engine;
+use local_educheckoutsms_core\certificate\builtin_engine;
 
 /**
  * Renders a tax invoice to PDF from a stored invoice record.
@@ -31,7 +31,7 @@ use local_educheckout_core\certificate\builtin_engine;
  * immutable snapshot, so a rendered invoice never changes with later settings
  * or profile edits. No network access or external service is involved.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -54,7 +54,7 @@ class engine {
      * @return string             HTML suitable for TCPDF writeHTML().
      */
     public static function build_html(\stdClass $invoice): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $lines = [];
         $lines[] = \html_writer::tag(
@@ -87,7 +87,7 @@ class engine {
      * @return string             The seller block HTML.
      */
     private static function seller_block(\stdClass $invoice): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $parts = [];
         $name = trim((string) ($invoice->sellername ?? ''));
@@ -123,7 +123,7 @@ class engine {
      * @return string             The metadata block HTML.
      */
     private static function meta_block(\stdClass $invoice): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $dateissued = userdate(
             (int) $invoice->timecreated,
@@ -148,7 +148,7 @@ class engine {
      * @return string             The buyer block HTML.
      */
     private static function buyer_block(\stdClass $invoice): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $parts = [];
         $parts[] = \html_writer::tag('strong', get_string('invoice_billto', $component));
@@ -181,7 +181,7 @@ class engine {
      * @return string             The table HTML.
      */
     private static function items_table(\stdClass $invoice): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $gross = round((float) $invoice->amount, 2);
         $gst = round((float) $invoice->gst, 2);

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Storage and resolution for certificate/transcript layout templates.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Reads, resolves, saves, and deletes admin-authored layout templates.
@@ -28,13 +28,13 @@ namespace local_educheckout_core\certificate;
  * engine falls back to its hard-coded layout so a template-free install renders
  * exactly as before.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class template_manager {
     /** Database table holding the templates. */
-    const TABLE = 'local_educheckout_core_certtemplates';
+    const TABLE = 'local_educheckoutsms_core_certtemplates';
 
     /** File area for images embedded in a template body. */
     const FILEAREA = 'template';
@@ -167,7 +167,7 @@ class template_manager {
 
         get_file_storage()->delete_area_files(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             self::FILEAREA,
             $id
         );

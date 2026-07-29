@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,14 +13,14 @@
 /**
  * Records and reads per-learner attendance against scheduled sessions.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\attendance;
+namespace local_educheckoutsms_core\attendance;
 
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Marks a learner present/absent/late/excused for a scheduled session.
@@ -33,16 +33,16 @@ use local_educheckout_core\timetabling\schedule_manager;
  * session is the caller's job; this manager only requires that the session
  * exists and the status is a known value.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class attendance_manager {
     /** The attendance table. */
-    const TABLE = 'local_educheckout_core_attendance';
+    const TABLE = 'local_educheckoutsms_core_attendance';
 
     /** Lock factory type for serialising marks of one learner/session. */
-    const LOCK_TYPE = 'local_educheckout_core_attendance';
+    const LOCK_TYPE = 'local_educheckoutsms_core_attendance';
 
     /** Seconds to wait for a mark lock before giving up. */
     const LOCK_TIMEOUT = 10;
@@ -74,7 +74,7 @@ class attendance_manager {
      * @return bool True when attendance is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'attendance_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'attendance_enabled') === '1';
     }
 
     /**

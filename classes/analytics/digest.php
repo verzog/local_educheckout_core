@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Scheduled outcome-analytics digest for the EduCheckout Platform.
+ * Scheduled outcome-analytics digest for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\analytics;
+namespace local_educheckoutsms_core\analytics;
 
-use local_educheckout_core\messenger;
+use local_educheckoutsms_core\messenger;
 
 /**
  * Composes and sends the periodic outcome-analytics digest to administrators.
@@ -35,7 +35,7 @@ use local_educheckout_core\messenger;
  * default, so enabling analytics never silently starts emailing), and — inside
  * the messenger — the communication kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -50,7 +50,7 @@ class digest {
      */
     public static function is_enabled(): bool {
         return analytics_manager::is_enabled()
-            && (string) get_config('local_educheckout_core', 'analytics_digest_enabled') === '1';
+            && (string) get_config('local_educheckoutsms_core', 'analytics_digest_enabled') === '1';
     }
 
     /**
@@ -66,7 +66,7 @@ class digest {
             return 0;
         }
 
-        $subject = get_string('analytics_digest_subject', 'local_educheckout_core');
+        $subject = get_string('analytics_digest_subject', 'local_educheckoutsms_core');
 
         return messenger::notify_admins('analytics_digest', $subject, self::body());
     }
@@ -87,10 +87,10 @@ class digest {
 
         $overview = analytics_manager::overview();
         $rate = $overview->attendance->rate === null
-            ? get_string('analytics_digest_rate_none', 'local_educheckout_core')
+            ? get_string('analytics_digest_rate_none', 'local_educheckoutsms_core')
             : $overview->attendance->rate . '%';
 
-        return get_string('analytics_digest_body', 'local_educheckout_core', (object) [
+        return get_string('analytics_digest_body', 'local_educheckoutsms_core', (object) [
             'site'            => format_string($SITE->fullname),
             'date'            => userdate(time(), get_string('strftimedaydate', 'langconfig')),
             'attendancerate'  => $rate,
@@ -98,7 +98,7 @@ class digest {
             'arrearsamount'   => format_float($overview->arrears->outstanding, 2),
             'certificates'    => $overview->certificates,
             'enrolments'      => $overview->enrolments,
-            'url'             => (new \moodle_url('/local/educheckout_core/analytics.php'))->out(false),
+            'url'             => (new \moodle_url('/local/educheckoutsms_core/analytics.php'))->out(false),
         ]);
     }
 }

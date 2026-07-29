@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Checkout flow orchestration for the EduCheckout Platform.
+ * Checkout flow orchestration for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Starts a hosted checkout for a payment.
@@ -29,7 +29,7 @@ namespace local_educheckout_core\payment;
  * redirect the customer to. Settlement is asynchronous — the webhook handler
  * (not the browser redirect) moves the ledger row to paid.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -60,7 +60,7 @@ class checkout {
         ?\moodle_url $cancelurl = null
     ): \moodle_url {
         if (!manager::is_enabled()) {
-            throw new \moodle_exception('error_payments_disabled', 'local_educheckout_core');
+            throw new \moodle_exception('error_payments_disabled', 'local_educheckoutsms_core');
         }
 
         if ($amount <= 0) {
@@ -69,15 +69,15 @@ class checkout {
 
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
-            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
+            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckoutsms_core');
         }
 
         $successurl = $successurl ?? new \moodle_url(
-            '/local/educheckout_core/payment_return.php',
+            '/local/educheckoutsms_core/payment_return.php',
             ['status' => 'success']
         );
         $cancelurl = $cancelurl ?? new \moodle_url(
-            '/local/educheckout_core/payment_return.php',
+            '/local/educheckoutsms_core/payment_return.php',
             ['status' => 'cancelled']
         );
 

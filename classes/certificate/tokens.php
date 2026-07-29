@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Placeholder tokens for admin-authored certificate templates.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Substitutes {{token}} placeholders in a template body with issue-time values.
@@ -27,7 +27,7 @@ namespace local_educheckout_core\certificate;
  * values carry user and course data captured at issue time, so every value is
  * escaped before substitution — exactly as the built-in fallback layout does.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */

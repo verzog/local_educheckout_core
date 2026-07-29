@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform timetable iCalendar renderer.
+ * Unit tests for the EducheckoutSMS Platform timetable iCalendar renderer.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\timetabling;
+namespace local_educheckoutsms_core\timetabling;
 
 /**
  * Tests iCalendar rendering of scheduled sessions.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\timetabling\ical
+ * @covers     \local_educheckoutsms_core\timetabling\ical
  */
 final class ical_test extends \advanced_testcase {
     /**

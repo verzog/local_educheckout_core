@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform refund service.
+ * Unit tests for the EducheckoutSMS Platform refund service.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Tests for refund request guards and gateway delegation.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\payment\refund_service
+ * @covers     \local_educheckoutsms_core\payment\refund_service
  */
 final class refund_service_test extends \advanced_testcase {
     /**
@@ -47,8 +47,8 @@ final class refund_service_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('payments_enabled', '1', 'local_educheckout_core');
-        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
     }
 
     /**
@@ -80,7 +80,7 @@ final class refund_service_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
         $payment = manager::record($user->id, 50.00);
         manager::mark_paid($payment->id, 'pi_blocked');
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
 
         $gateway = new fake_gateway();
         try {

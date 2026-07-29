@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,25 +11,25 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform attendance manager.
+ * Unit tests for the EducheckoutSMS Platform attendance manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\attendance;
+namespace local_educheckoutsms_core\attendance;
 
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Tests recording and reading per-learner session attendance.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\attendance\attendance_manager
+ * @covers     \local_educheckoutsms_core\attendance\attendance_manager
  */
 final class attendance_manager_test extends \advanced_testcase {
     /** A fixed base timestamp the session window is built from. */
@@ -50,7 +50,7 @@ final class attendance_manager_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('attendance_enabled', 1, 'local_educheckout_core');
+        set_config('attendance_enabled', 1, 'local_educheckoutsms_core');
 
         $this->roomid = resource_manager::save((object) ['type' => resource_manager::TYPE_ROOM, 'name' => 'A']);
         $this->sessionid = schedule_manager::book((object) [
@@ -186,7 +186,7 @@ final class attendance_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_mark_blocked_when_disabled(): void {
-        set_config('attendance_enabled', 0, 'local_educheckout_core');
+        set_config('attendance_enabled', 0, 'local_educheckoutsms_core');
         $user = $this->getDataGenerator()->create_user();
 
         $this->assertSame(

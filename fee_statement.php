@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -17,7 +17,7 @@
  * student's. It is regenerated on request from the charges ledger, so it always
  * reflects the current account. Nothing is stored — the PDF is streamed inline.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,7 +35,7 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
     require(__DIR__ . '/../../../config.php');
 }
 
-use local_educheckout_core\fee\statement;
+use local_educheckoutsms_core\fee\statement;
 
 // The send_file() helper lives in filelib.php, which the bare config.php
 // bootstrap does not load, so require it before streaming the generated PDF.
@@ -52,7 +52,7 @@ if ($userid <= 0) {
 // A student may fetch their own statement; anyone else's requires the fees
 // management capability.
 if ($userid !== (int) $USER->id) {
-    require_capability('local/educheckout_core:managefees', $context);
+    require_capability('local/educheckoutsms_core:managefees', $context);
 }
 
 $user = \core_user::get_user($userid);

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,18 +11,18 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Cross-domain analytics aggregation for the EduCheckout Platform.
+ * Cross-domain analytics aggregation for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\analytics;
+namespace local_educheckoutsms_core\analytics;
 
-use local_educheckout_core\attendance\attendance_manager;
-use local_educheckout_core\fee\charge_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
+use local_educheckoutsms_core\fee\charge_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Reads the platform's existing tables to derive outcome metrics.
@@ -33,7 +33,7 @@ use local_educheckout_core\timetabling\schedule_manager;
  * the queries here makes each one unit-testable. Gated by the analytics
  * kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -44,7 +44,7 @@ class analytics_manager {
      * @return bool True when analytics is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'analytics_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'analytics_enabled') === '1';
     }
 
     /**
@@ -100,7 +100,7 @@ class analytics_manager {
 
         $sql = "SELECT c.id, c.userid, c.amount, COALESCE(SUM(al.amount), 0) AS allocated
                   FROM {" . charge_manager::TABLE . "} c
-             LEFT JOIN {local_educheckout_core_allocations} al ON al.chargeid = c.id
+             LEFT JOIN {local_educheckoutsms_core_allocations} al ON al.chargeid = c.id
                  WHERE c.status = :outstanding
               GROUP BY c.id, c.userid, c.amount";
 
@@ -130,7 +130,7 @@ class analytics_manager {
     public static function certificates_issued(): int {
         global $DB;
 
-        return $DB->count_records('local_educheckout_core_certificates');
+        return $DB->count_records('local_educheckoutsms_core_certificates');
     }
 
     /**
@@ -141,7 +141,7 @@ class analytics_manager {
     public static function active_enrolments(): int {
         global $DB;
 
-        return $DB->count_records('local_educheckout_core_enrolments', ['status' => 0]);
+        return $DB->count_records('local_educheckoutsms_core_enrolments', ['status' => 0]);
     }
 
     /**
@@ -218,7 +218,7 @@ class analytics_manager {
         $trend = array_fill_keys($series['keys'], 0);
 
         $certificates = $DB->get_records_select(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             'timecreated >= :cutoff',
             ['cutoff' => $series['cutoff']],
             '',

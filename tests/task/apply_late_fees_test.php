@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,23 +13,23 @@
 /**
  * Unit tests for the late-fee scheduled task.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\fee\adjustment_rule_manager;
-use local_educheckout_core\fee\charge_manager;
+use local_educheckoutsms_core\fee\adjustment_rule_manager;
+use local_educheckoutsms_core\fee\charge_manager;
 
 /**
  * Tests that the task fines overdue charges and honours the kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\task\apply_late_fees
+ * @covers     \local_educheckoutsms_core\task\apply_late_fees
  */
 final class apply_late_fees_test extends \advanced_testcase {
     /**
@@ -67,7 +67,7 @@ final class apply_late_fees_test extends \advanced_testcase {
      * @return void
      */
     public function test_task_fines_overdue_charge(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $user = $this->getDataGenerator()->create_user();
         $this->fine_rule(10);
         charge_manager::assess($user->id, 100.00, 'Tuition', ['duedate' => time() - DAYSECS]);

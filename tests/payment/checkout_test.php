@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform checkout flow.
+ * Unit tests for the EducheckoutSMS Platform checkout flow.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Tests for the checkout orchestration.
@@ -26,11 +26,11 @@ namespace local_educheckout_core\payment;
  * The fake gateway fixture stands in for Stripe, so every path here runs with
  * no network access.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\payment\checkout
- * @covers     \local_educheckout_core\payment\stripe_gateway
+ * @covers     \local_educheckoutsms_core\payment\checkout
+ * @covers     \local_educheckoutsms_core\payment\stripe_gateway
  */
 final class checkout_test extends \advanced_testcase {
     /**
@@ -51,8 +51,8 @@ final class checkout_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('payments_enabled', '1', 'local_educheckout_core');
-        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('payments_enabled', '1', 'local_educheckoutsms_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
     }
 
     /**
@@ -93,7 +93,7 @@ final class checkout_test extends \advanced_testcase {
     public function test_start_refuses_when_payments_disabled(): void {
         global $DB;
 
-        set_config('payments_enabled', '0', 'local_educheckout_core');
+        set_config('payments_enabled', '0', 'local_educheckoutsms_core');
         $user = $this->getDataGenerator()->create_user();
 
         try {
@@ -179,14 +179,14 @@ final class checkout_test extends \advanced_testcase {
     public function test_stripe_gateway_is_configured(): void {
         $gateway = new stripe_gateway();
 
-        unset_config('stripe_key', 'local_educheckout_core');
-        unset_config('stripe_secret', 'local_educheckout_core');
+        unset_config('stripe_key', 'local_educheckoutsms_core');
+        unset_config('stripe_secret', 'local_educheckoutsms_core');
         $this->assertFalse($gateway->is_configured());
 
-        set_config('stripe_key', 'pk_test_123', 'local_educheckout_core');
+        set_config('stripe_key', 'pk_test_123', 'local_educheckoutsms_core');
         $this->assertFalse($gateway->is_configured());
 
-        set_config('stripe_secret', 'sk_test_123', 'local_educheckout_core');
+        set_config('stripe_secret', 'sk_test_123', 'local_educheckoutsms_core');
         $this->assertTrue($gateway->is_configured());
     }
 

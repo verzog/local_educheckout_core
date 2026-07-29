@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,18 +11,18 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Nightly enrolment-count and tier task for the EduCheckout Platform core plugin.
+ * Nightly enrolment-count and tier task for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\pathway_registry;
-use local_educheckout_core\base_provider;
-use local_educheckout_core\messenger;
+use local_educheckoutsms_core\pathway_registry;
+use local_educheckoutsms_core\base_provider;
+use local_educheckoutsms_core\messenger;
 
 /**
  * Nightly active enrolment count and tier enforcement task.
@@ -45,7 +45,7 @@ use local_educheckout_core\messenger;
  * Kill-switch: the 'enable_enrolment_count' config flag (General settings)
  * disables this task entirely without a code change — see CLAUDE.md §8.
  *
- * config_plugins keys written by this task (plugin = 'local_educheckout_core'):
+ * config_plugins keys written by this task (plugin = 'local_educheckoutsms_core'):
  *   active_enrolment_count  — int, total across all active pathways
  *   current_tier            — string, one of base_provider::TIER_* constants
  *   licensed_tier           — string, tier the site has paid for (set at purchase)
@@ -55,7 +55,7 @@ use local_educheckout_core\messenger;
  *   last_count_time         — int unix timestamp of last successful task run
  *   last_count_by_pathway   — JSON string, per-pathway breakdown for dashboard
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -70,7 +70,7 @@ class count_enrolments extends \core\task\scheduled_task
      * @return string Task name from lang string.
      */
     public function get_name(): string {
-        return get_string('task_count_enrolments', 'local_educheckout_core');
+        return get_string('task_count_enrolments', 'local_educheckoutsms_core');
     }
 
     /**
@@ -86,12 +86,12 @@ class count_enrolments extends \core\task\scheduled_task
         // General settings page without a code change, for when counts or
         // overage notices misfire in production. An unset value means enabled;
         // only an explicitly unticked checkbox disables the run.
-        if ((string) get_config('local_educheckout_core', 'enable_enrolment_count') === '0') {
-            mtrace('EduCheckout Platform: nightly enrolment count is disabled (kill-switch). Skipping.');
+        if ((string) get_config('local_educheckoutsms_core', 'enable_enrolment_count') === '0') {
+            mtrace('EducheckoutSMS Platform: nightly enrolment count is disabled (kill-switch). Skipping.');
             return;
         }
 
-        mtrace('EduCheckout Platform: starting nightly enrolment count.');
+        mtrace('EducheckoutSMS Platform: starting nightly enrolment count.');
 
         // Step 1 — Count active enrolments per pathway.
         $pathways       = pathway_registry::get_active_pathways();
@@ -123,7 +123,7 @@ class count_enrolments extends \core\task\scheduled_task
 
         // Step 2 — Determine current tier.
         $currenttier  = base_provider::get_tier_for_count($total);
-        $licensedtier = get_config('local_educheckout_core', 'licensed_tier');
+        $licensedtier = get_config('local_educheckoutsms_core', 'licensed_tier');
 
         // Default to community if never set (fresh install, no pathway purchased yet).
         if (empty($licensedtier)) {
@@ -141,14 +141,14 @@ class count_enrolments extends \core\task\scheduled_task
         $licensednumeric = base_provider::get_tier_rank($licensedtier);
         $overage = ($tiernumeric > $licensednumeric);
 
-        $gracestart   = (int) get_config('local_educheckout_core', 'grace_period_start');
+        $gracestart   = (int) get_config('local_educheckoutsms_core', 'grace_period_start');
         $graceexpired = 0;
 
         if ($overage) {
             if ($gracestart === 0) {
                 // Grace period begins now.
                 $gracestart = $now;
-                set_config('grace_period_start', $gracestart, 'local_educheckout_core');
+                set_config('grace_period_start', $gracestart, 'local_educheckoutsms_core');
                 mtrace(sprintf(
                     '  NOTICE: tier overage detected. Grace period started. ' .
                     'Upgrade required within 30 days. (Reporting will never be blocked.)'
@@ -178,22 +178,22 @@ class count_enrolments extends \core\task\scheduled_task
             // Within tier — clear any existing grace period.
             if ($gracestart !== 0) {
                 mtrace('  Tier overage resolved. Clearing grace period.');
-                set_config('grace_period_start', 0, 'local_educheckout_core');
-                set_config('grace_period_expired', 0, 'local_educheckout_core');
+                set_config('grace_period_start', 0, 'local_educheckoutsms_core');
+                set_config('grace_period_expired', 0, 'local_educheckoutsms_core');
             }
             $gracestart   = 0;
             $graceexpired = 0;
         }
 
         // Step 4 — Write results to config_plugins.
-        set_config('active_enrolment_count', $total, 'local_educheckout_core');
-        set_config('current_tier', $currenttier, 'local_educheckout_core');
-        set_config('tier_overage', (int) $overage, 'local_educheckout_core');
-        set_config('grace_period_expired', $graceexpired, 'local_educheckout_core');
-        set_config('last_count_time', $now, 'local_educheckout_core');
-        set_config('last_count_by_pathway', json_encode($breakdown), 'local_educheckout_core');
+        set_config('active_enrolment_count', $total, 'local_educheckoutsms_core');
+        set_config('current_tier', $currenttier, 'local_educheckoutsms_core');
+        set_config('tier_overage', (int) $overage, 'local_educheckoutsms_core');
+        set_config('grace_period_expired', $graceexpired, 'local_educheckoutsms_core');
+        set_config('last_count_time', $now, 'local_educheckoutsms_core');
+        set_config('last_count_by_pathway', json_encode($breakdown), 'local_educheckoutsms_core');
 
-        mtrace('EduCheckout Platform: enrolment count complete.');
+        mtrace('EducheckoutSMS Platform: enrolment count complete.');
     }
 
     // Private helpers.
@@ -218,14 +218,14 @@ class count_enrolments extends \core\task\scheduled_task
         bool $expired
     ): void {
         $subject = $expired
-            ? get_string('notification_overage_expired_subject', 'local_educheckout_core')
-            : get_string('notification_overage_subject', 'local_educheckout_core');
+            ? get_string('notification_overage_expired_subject', 'local_educheckoutsms_core')
+            : get_string('notification_overage_subject', 'local_educheckoutsms_core');
 
         $messagekey = $expired
             ? 'notification_overage_expired_body'
             : 'notification_overage_body';
 
-        $body = get_string($messagekey, 'local_educheckout_core', [
+        $body = get_string($messagekey, 'local_educheckoutsms_core', [
             'count'        => $count,
             'currenttier'  => base_provider::get_tier_label($currenttier),
             'licensedtier' => base_provider::get_tier_label($licensedtier),

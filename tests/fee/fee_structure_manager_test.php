@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform fee structure manager.
+ * Unit tests for the EducheckoutSMS Platform fee structure manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
 /**
  * Tests fee-structure storage, matching, and enrolment auto-assessment.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\fee\fee_structure_manager
+ * @covers     \local_educheckoutsms_core\fee\fee_structure_manager
  */
 final class fee_structure_manager_test extends \advanced_testcase {
     /**
@@ -103,7 +103,7 @@ final class fee_structure_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_delete_leaves_assessed_charges(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
         $structure = $this->make_structure(['courseid' => $course->id]);
@@ -157,7 +157,7 @@ final class fee_structure_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_assess_for_enrolment_creates_charge(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
         $structure = $this->make_structure(['amount' => 75.00, 'duedays' => 14]);
@@ -181,7 +181,7 @@ final class fee_structure_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_assess_for_enrolment_is_idempotent(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
         $this->make_structure();
@@ -215,7 +215,7 @@ final class fee_structure_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_assess_for_enrolment_without_duedays(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
         $this->make_structure(['duedays' => null]);
@@ -233,7 +233,7 @@ final class fee_structure_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_assess_for_enrolment_with_zero_duedays(): void {
-        set_config('fees_enabled', '1', 'local_educheckout_core');
+        set_config('fees_enabled', '1', 'local_educheckoutsms_core');
         $course = $this->getDataGenerator()->create_course();
         $user   = $this->getDataGenerator()->create_user();
         $this->make_structure(['duedays' => 0]);

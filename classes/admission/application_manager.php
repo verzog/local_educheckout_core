@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Course applications (admissions) for the EduCheckout Platform.
+ * Course applications (admissions) for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\admission;
+namespace local_educheckoutsms_core\admission;
 
 /**
  * Records course applications and moves them through the admissions workflow.
@@ -30,16 +30,16 @@ namespace local_educheckout_core\admission;
  * is allowed, so a double submission cannot open two. Gated by the admissions
  * kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class application_manager {
     /** The applications table. */
-    const TABLE = 'local_educheckout_core_applications';
+    const TABLE = 'local_educheckoutsms_core_applications';
 
     /** The per-course admissions capacity table. */
-    const TABLE_CAPS = 'local_educheckout_core_admissioncaps';
+    const TABLE_CAPS = 'local_educheckoutsms_core_admissioncaps';
 
     /** File area holding an applicant's supporting documents. */
     const FILEAREA = 'application';
@@ -120,10 +120,10 @@ class application_manager {
     ];
 
     /** Lock type serialising a learner's application creation. */
-    const LOCK_TYPE = 'local_educheckout_core_admissions';
+    const LOCK_TYPE = 'local_educheckoutsms_core_admissions';
 
     /** Lock type serialising a course's capacity/place decisions. */
-    const LOCK_TYPE_CAPACITY = 'local_educheckout_core_admissions_cap';
+    const LOCK_TYPE_CAPACITY = 'local_educheckoutsms_core_admissions_cap';
 
     /** Seconds to wait for the per-learner application lock. */
     const LOCK_TIMEOUT = 10;
@@ -137,7 +137,7 @@ class application_manager {
      * @return bool True when admissions are enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'admissions_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'admissions_enabled') === '1';
     }
 
     /**
@@ -199,7 +199,7 @@ class application_manager {
         global $DB, $CFG;
 
         if (!self::is_enabled()) {
-            throw new \moodle_exception('application_unavailable', 'local_educheckout_core');
+            throw new \moodle_exception('application_unavailable', 'local_educheckoutsms_core');
         }
 
         // Serialise per learner and course so two near-simultaneous submissions
@@ -207,7 +207,7 @@ class application_manager {
         $factory = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE);
         $lock = $factory->get_lock('apply_' . $userid . '_' . $courseid, self::LOCK_TIMEOUT);
         if (!$lock) {
-            throw new \moodle_exception('application_unavailable', 'local_educheckout_core');
+            throw new \moodle_exception('application_unavailable', 'local_educheckoutsms_core');
         }
 
         try {
@@ -251,7 +251,7 @@ class application_manager {
                 file_save_draft_area_files(
                     $draftitemid,
                     \context_system::instance()->id,
-                    'local_educheckout_core',
+                    'local_educheckoutsms_core',
                     self::FILEAREA,
                     $applicationid,
                     self::filemanager_options()
@@ -504,25 +504,25 @@ class application_manager {
             );
             $coursename = $course
                 ? format_string($course->fullname, true, ['context' => \context_system::instance()])
-                : get_string('application_course_deleted', 'local_educheckout_core');
+                : get_string('application_course_deleted', 'local_educheckoutsms_core');
 
             $statuskey = 'application_status_' . $application->status;
-            $statuslabel = get_string_manager()->string_exists($statuskey, 'local_educheckout_core')
-                ? get_string($statuskey, 'local_educheckout_core')
+            $statuslabel = get_string_manager()->string_exists($statuskey, 'local_educheckoutsms_core')
+                ? get_string($statuskey, 'local_educheckoutsms_core')
                 : $application->status;
 
             // The applicant, unless applicant notifications are switched off.
-            if ((string) get_config('local_educheckout_core', 'admissions_notify_applicant') !== '0') {
+            if ((string) get_config('local_educheckoutsms_core', 'admissions_notify_applicant') !== '0') {
                 $user = \core_user::get_user($application->userid);
                 if ($user) {
-                    $subject = get_string('application_notify_subject', 'local_educheckout_core', $coursename);
-                    $body = get_string('application_notify_body', 'local_educheckout_core', (object) [
+                    $subject = get_string('application_notify_subject', 'local_educheckoutsms_core', $coursename);
+                    $body = get_string('application_notify_body', 'local_educheckoutsms_core', (object) [
                         'course' => $coursename,
                         'status' => $statuslabel,
-                        'url'    => (new \moodle_url('/local/educheckout_core/myapplications.php'))->out(false),
+                        'url'    => (new \moodle_url('/local/educheckoutsms_core/myapplications.php'))->out(false),
                     ]);
 
-                    \local_educheckout_core\messenger::notify_user(
+                    \local_educheckoutsms_core\messenger::notify_user(
                         $user,
                         'application_status',
                         $subject,
@@ -535,7 +535,7 @@ class application_manager {
             self::notify_guardians_of_status($application, $coursename, $statuslabel);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: application status notification failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core: application status notification failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
@@ -559,14 +559,14 @@ class application_manager {
         string $coursename,
         string $statuslabel
     ): void {
-        if (!\local_educheckout_core\guardian\guardian_manager::is_enabled()) {
+        if (!\local_educheckoutsms_core\guardian\guardian_manager::is_enabled()) {
             return;
         }
-        if ((string) get_config('local_educheckout_core', 'guardian_alerts_enabled') !== '1') {
+        if ((string) get_config('local_educheckoutsms_core', 'guardian_alerts_enabled') !== '1') {
             return;
         }
 
-        $guardians = \local_educheckout_core\guardian\guardian_manager::get_guardian_users(
+        $guardians = \local_educheckoutsms_core\guardian\guardian_manager::get_guardian_users(
             (int) $application->userid
         );
         if (!$guardians) {
@@ -576,23 +576,23 @@ class application_manager {
         $learner = \core_user::get_user((int) $application->userid);
         $wardname = $learner
             ? fullname($learner)
-            : get_string('guardian_user_deleted', 'local_educheckout_core');
+            : get_string('guardian_user_deleted', 'local_educheckoutsms_core');
 
-        $subject = get_string('guardian_notify_application_subject', 'local_educheckout_core', $wardname);
-        $body = get_string('guardian_notify_application_body', 'local_educheckout_core', (object) [
+        $subject = get_string('guardian_notify_application_subject', 'local_educheckoutsms_core', $wardname);
+        $body = get_string('guardian_notify_application_body', 'local_educheckoutsms_core', (object) [
             'ward'   => $wardname,
             'course' => $coursename,
             'status' => $statuslabel,
             // Deep-link to the affected ward so a multi-ward guardian lands on
             // the right learner rather than the portal's default first ward.
             'url'    => (new \moodle_url(
-                '/local/educheckout_core/guardian.php',
+                '/local/educheckoutsms_core/guardian.php',
                 ['learnerid' => (int) $application->userid]
             ))->out(false),
         ]);
 
         foreach ($guardians as $guardian) {
-            \local_educheckout_core\messenger::notify_user(
+            \local_educheckoutsms_core\messenger::notify_user(
                 $guardian,
                 'guardian_alert',
                 $subject,
@@ -614,7 +614,7 @@ class application_manager {
     private static function maybe_enrol_on_accept(\stdClass $application): void {
         global $CFG, $DB;
 
-        if ((string) get_config('local_educheckout_core', 'admissions_enrol_on_accept') !== '1') {
+        if ((string) get_config('local_educheckoutsms_core', 'admissions_enrol_on_accept') !== '1') {
             return;
         }
 
@@ -681,7 +681,7 @@ class application_manager {
             );
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: enrolment on acceptance failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core: enrolment on acceptance failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
@@ -702,7 +702,7 @@ class application_manager {
     private static function suspend_enrolment(\stdClass $application): void {
         global $CFG, $DB;
 
-        if ((string) get_config('local_educheckout_core', 'admissions_enrol_on_accept') !== '1') {
+        if ((string) get_config('local_educheckoutsms_core', 'admissions_enrol_on_accept') !== '1') {
             return;
         }
 
@@ -736,7 +736,7 @@ class application_manager {
             }
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: enrolment suspension failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core: enrolment suspension failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/educheckout_core/db" VERSION="20260626" COMMENT="EduCheckout Platform core schema.
-    Tables are prefixed mdl_local_educheckout_core_* per project naming conventions.
+<XMLDB PATH="local/educheckoutsms_core/db" VERSION="20260626" COMMENT="EducheckoutSMS Platform core schema.
+    Tables are prefixed mdl_local_educheckoutsms_core_* per project naming conventions.
     Add tables here in priority order: users → enrolments → payments → certificates.
     Run db/upgrade.php savepoints whenever this file changes."
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -10,13 +10,13 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_users
+    local_educheckoutsms_core_users
     =========================================================================
-    Extends the standard Moodle user with EduCheckout identity fields.
-    One row per Moodle user who has interacted with EduCheckout Platform.
+    Extends the standard Moodle user with EducheckoutSMS identity fields.
+    One row per Moodle user who has interacted with EducheckoutSMS Platform.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_users" COMMENT="EduCheckout Platform extended user identity.">
+    <TABLE NAME="local_educheckoutsms_core_users" COMMENT="EducheckoutSMS Platform extended user identity.">
       <FIELDS>
         <FIELD NAME="id"          TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"
                                   COMMENT="Surrogate primary key."/>
@@ -35,20 +35,20 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="idx_userid"       UNIQUE="true" FIELDS="userid"
-                                       COMMENT="One EduCheckout record per Moodle user."/>
+                                       COMMENT="One EducheckoutSMS record per Moodle user."/>
         <INDEX NAME="idx_pathway"      UNIQUE="false" FIELDS="pathway"/>
       </INDEXES>
     </TABLE>
 
     <!--
     =========================================================================
-    local_educheckout_core_enrolments
+    local_educheckoutsms_core_enrolments
     =========================================================================
     Generic enrolment framework record. Pathway-specific fields live in
     each pathway plugin's own tables; this table owns the shared envelope.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_enrolments" COMMENT="EduCheckout Platform enrolment envelope.">
+    <TABLE NAME="local_educheckoutsms_core_enrolments" COMMENT="EducheckoutSMS Platform enrolment envelope.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"
                                    COMMENT="Surrogate primary key."/>
@@ -81,12 +81,12 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_payments
+    local_educheckoutsms_core_payments
     =========================================================================
     Stripe Connect transaction ledger. One row per payment attempt.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_payments" COMMENT="EduCheckout Platform Stripe payment ledger.">
+    <TABLE NAME="local_educheckoutsms_core_payments" COMMENT="EducheckoutSMS Platform Stripe payment ledger.">
       <FIELDS>
         <FIELD NAME="id"                TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"            TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
@@ -121,13 +121,13 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_stripe_events
+    local_educheckoutsms_core_stripe_events
     =========================================================================
     Processed Stripe webhook events: deduplication and audit trail.
     One row per event that changed the payment ledger.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_stripe_events" COMMENT="Processed Stripe webhook events (deduplication and audit).">
+    <TABLE NAME="local_educheckoutsms_core_stripe_events" COMMENT="Processed Stripe webhook events (deduplication and audit).">
       <FIELDS>
         <FIELD NAME="id"          TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="eventid"     TYPE="char" LENGTH="255" NOTNULL="true"
@@ -140,7 +140,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"      TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
+        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckoutsms_core_payments" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="idx_eventid" UNIQUE="true" FIELDS="eventid"
@@ -150,12 +150,12 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_certificates
+    local_educheckoutsms_core_certificates
     =========================================================================
     Certificate issuance log. Template content stored separately.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_certificates" COMMENT="EduCheckout Platform certificate issuance log.">
+    <TABLE NAME="local_educheckoutsms_core_certificates" COMMENT="EducheckoutSMS Platform certificate issuance log.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"       TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"
@@ -194,7 +194,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_certtemplates
+    local_educheckoutsms_core_certtemplates
     =========================================================================
     Admin-authored certificate (and, later, transcript) layouts. The document
     body carries {{token}} placeholders and @@PLUGINFILE@@ image references;
@@ -202,7 +202,7 @@
     site configuration authored by managers, not learner personal data.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_certtemplates" COMMENT="EduCheckout Platform certificate/transcript layout templates.">
+    <TABLE NAME="local_educheckoutsms_core_certtemplates" COMMENT="EducheckoutSMS Platform certificate/transcript layout templates.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="name"         TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="Untitled"
@@ -236,7 +236,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_invoices
+    local_educheckoutsms_core_invoices
     =========================================================================
     Tax invoices generated from settled payments. One row per settled payment
     (idempotent — a unique index on paymentid). Buyer and seller identity and
@@ -246,11 +246,11 @@
     in the 'invoice' file area keyed by id.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_invoices" COMMENT="EduCheckout Platform tax invoices for settled payments.">
+    <TABLE NAME="local_educheckoutsms_core_invoices" COMMENT="EducheckoutSMS Platform tax invoices for settled payments.">
       <FIELDS>
         <FIELD NAME="id"            TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="paymentid"     TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
-                                    COMMENT="FK → local_educheckout_core_payments.id (the settled payment invoiced)."/>
+                                    COMMENT="FK → local_educheckoutsms_core_payments.id (the settled payment invoiced)."/>
         <FIELD NAME="userid"        TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
                                     COMMENT="FK → mdl_user.id (the buyer)."/>
         <FIELD NAME="sequence"      TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
@@ -283,7 +283,7 @@
         <!-- foreign-unique gives both the FK index and the "one invoice per
              payment" uniqueness; a separate idx_paymentid index would collide
              with this key (XMLDB rejects a key and index on identical fields). -->
-        <KEY NAME="fk_paymentid" TYPE="foreign-unique" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
+        <KEY NAME="fk_paymentid" TYPE="foreign-unique" FIELDS="paymentid" REFTABLE="local_educheckoutsms_core_payments" REFFIELDS="id"/>
         <KEY NAME="fk_userid"    TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
@@ -296,7 +296,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_charges
+    local_educheckoutsms_core_charges
     =========================================================================
     A student's fee charges (dues) — what the learner owes. A charge is
     outstanding until a payment is allocated to cover it (see the allocations
@@ -305,7 +305,7 @@
     unallocated remainder across their outstanding charges.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_charges" COMMENT="EduCheckout Platform fee charges (student dues ledger).">
+    <TABLE NAME="local_educheckoutsms_core_charges" COMMENT="EducheckoutSMS Platform fee charges (student dues ledger).">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"       TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
@@ -348,7 +348,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_allocations
+    local_educheckoutsms_core_allocations
     =========================================================================
     Applies a settled payment to a charge. A payment may be split across
     several charges (partial payments and one-payment-many-charges), so this is
@@ -356,21 +356,21 @@
     per (payment, charge) pair.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_allocations" COMMENT="EduCheckout Platform payment-to-charge allocations.">
+    <TABLE NAME="local_educheckoutsms_core_allocations" COMMENT="EducheckoutSMS Platform payment-to-charge allocations.">
       <FIELDS>
         <FIELD NAME="id"          TYPE="int"    LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="paymentid"   TYPE="int"    LENGTH="10" NOTNULL="true" DEFAULT="0"
-                                  COMMENT="FK → local_educheckout_core_payments.id (the paying transaction)."/>
+                                  COMMENT="FK → local_educheckoutsms_core_payments.id (the paying transaction)."/>
         <FIELD NAME="chargeid"    TYPE="int"    LENGTH="10" NOTNULL="true" DEFAULT="0"
-                                  COMMENT="FK → local_educheckout_core_charges.id (the charge being paid down)."/>
+                                  COMMENT="FK → local_educheckoutsms_core_charges.id (the charge being paid down)."/>
         <FIELD NAME="amount"      TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" DECIMALS="2"
                                   COMMENT="Portion of the payment applied to this charge."/>
         <FIELD NAME="timecreated" TYPE="int"    LENGTH="10" NOTNULL="true" DEFAULT="0"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"     TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckout_core_payments" REFFIELDS="id"/>
-        <KEY NAME="fk_chargeid"  TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckout_core_charges" REFFIELDS="id"/>
+        <KEY NAME="fk_paymentid" TYPE="foreign" FIELDS="paymentid" REFTABLE="local_educheckoutsms_core_payments" REFFIELDS="id"/>
+        <KEY NAME="fk_chargeid"  TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckoutsms_core_charges" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <!-- A payment applies to a given charge at most once. Composite, so it
@@ -381,7 +381,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_feestructures
+    local_educheckoutsms_core_feestructures
     =========================================================================
     Configurable rules that assess a charge automatically. An 'enrolment'
     structure creates a charge when a student enrols into a matching course /
@@ -390,7 +390,7 @@
     authored by managers, not learner personal data.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_feestructures" COMMENT="EduCheckout Platform fee structures (charge assessment rules).">
+    <TABLE NAME="local_educheckoutsms_core_feestructures" COMMENT="EducheckoutSMS Platform fee structures (charge assessment rules).">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="name"         TYPE="char"   LENGTH="255" NOTNULL="true" DEFAULT="Untitled"
@@ -428,7 +428,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_adjustrules
+    local_educheckoutsms_core_adjustrules
     =========================================================================
     Configurable account-adjustment rules. A 'discount' or 'scholarship' rule
     reduces a matching charge when it is assessed; a 'fine' rule assesses a late
@@ -437,7 +437,7 @@
     configuration authored by managers, not learner personal data.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_adjustrules" COMMENT="EduCheckout Platform account-adjustment rules.">
+    <TABLE NAME="local_educheckoutsms_core_adjustrules" COMMENT="EducheckoutSMS Platform account-adjustment rules.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="name"         TYPE="char"   LENGTH="255" NOTNULL="true" DEFAULT="Untitled"
@@ -473,7 +473,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_adjustments
+    local_educheckoutsms_core_adjustments
     =========================================================================
     Records an adjustment applied to a charge — the reduction a discount or
     scholarship made, or the late fee a fine rule raised. Keeps the audit trail
@@ -481,11 +481,11 @@
     rule). One row per applied adjustment.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_adjustments" COMMENT="EduCheckout Platform applied account adjustments.">
+    <TABLE NAME="local_educheckoutsms_core_adjustments" COMMENT="EducheckoutSMS Platform applied account adjustments.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"    LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="chargeid"     TYPE="int"    LENGTH="10"  NOTNULL="true" DEFAULT="0"
-                                   COMMENT="FK → local_educheckout_core_charges.id the adjustment applies to."/>
+                                   COMMENT="FK → local_educheckoutsms_core_charges.id the adjustment applies to."/>
         <FIELD NAME="ruleid"       TYPE="int"    LENGTH="10"  NOTNULL="false"
                                    COMMENT="The adjustrule that raised it, if any. NULL once a rule is deleted."/>
         <FIELD NAME="type"         TYPE="char"   LENGTH="20"  NOTNULL="true" DEFAULT="discount"
@@ -498,7 +498,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"    TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_chargeid" TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckout_core_charges" REFFIELDS="id"/>
+        <KEY NAME="fk_chargeid" TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckoutsms_core_charges" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <!-- The late-fee task checks whether a charge was already fined by a
@@ -510,14 +510,14 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_applications
+    local_educheckoutsms_core_applications
     =========================================================================
     A learner's application to enrol in a course. Captures the applicant, the
     course applied to (and detected pathway), a supporting statement, and the
     admissions workflow status. This is the applicant's personal data.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_applications" COMMENT="EduCheckout Platform course applications.">
+    <TABLE NAME="local_educheckoutsms_core_applications" COMMENT="EducheckoutSMS Platform course applications.">
       <FIELDS>
         <FIELD NAME="id"            TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"        TYPE="int"  LENGTH="10"  NOTNULL="true"
@@ -555,7 +555,7 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_admissioncaps
+    local_educheckoutsms_core_admissioncaps
     =========================================================================
     The admissions capacity (number of accepted places) for a course. When a
     course reaches its capacity, further acceptances are waitlisted; a freed
@@ -563,7 +563,7 @@
     capacity 0 means no cap. This is site configuration, not learner data.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_admissioncaps" COMMENT="EduCheckout Platform admissions capacity per course.">
+    <TABLE NAME="local_educheckoutsms_core_admissioncaps" COMMENT="EducheckoutSMS Platform admissions capacity per course.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid"     TYPE="int"  LENGTH="10" NOTNULL="true"
@@ -585,14 +585,14 @@
 
     <!--
     =========================================================================
-    local_educheckout_core_guardians
+    local_educheckoutsms_core_guardians
     =========================================================================
     A guardian↔learner relationship: one row links a guardian user to a learner
     user they may follow (fees, applications, results). Both users are personal
     data. One link per pair. Populated by an admin holding manageguardians.
     =========================================================================
     -->
-    <TABLE NAME="local_educheckout_core_guardians" COMMENT="EduCheckout Platform guardian-to-learner links.">
+    <TABLE NAME="local_educheckoutsms_core_guardians" COMMENT="EducheckoutSMS Platform guardian-to-learner links.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="guardianid"   TYPE="int"  LENGTH="10" NOTNULL="true"
@@ -621,7 +621,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_guardianalerts" COMMENT="EduCheckout Platform log of guardian arrears alerts already sent.">
+    <TABLE NAME="local_educheckoutsms_core_guardianalerts" COMMENT="EducheckoutSMS Platform log of guardian arrears alerts already sent.">
       <FIELDS>
         <FIELD NAME="id"          TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="guardianid"  TYPE="int" LENGTH="10" NOTNULL="true"
@@ -636,7 +636,7 @@
         <KEY NAME="primary"       TYPE="primary" FIELDS="id"/>
         <KEY NAME="fk_guardianid" TYPE="foreign" FIELDS="guardianid" REFTABLE="user" REFFIELDS="id"/>
         <KEY NAME="fk_learnerid"  TYPE="foreign" FIELDS="learnerid" REFTABLE="user" REFFIELDS="id"/>
-        <KEY NAME="fk_chargeid"   TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckout_core_charges" REFFIELDS="id"/>
+        <KEY NAME="fk_chargeid"   TYPE="foreign" FIELDS="chargeid" REFTABLE="local_educheckoutsms_core_charges" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <!-- One arrears alert per guardian per charge. Composite, so it does not
@@ -645,7 +645,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_resources" COMMENT="EduCheckout Platform bookable timetabling resources (rooms, equipment, faculty).">
+    <TABLE NAME="local_educheckoutsms_core_resources" COMMENT="EducheckoutSMS Platform bookable timetabling resources (rooms, equipment, faculty).">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="type"         TYPE="char" LENGTH="16"  NOTNULL="true"
@@ -673,7 +673,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_sessions" COMMENT="EduCheckout Platform scheduled sessions booked against a resource.">
+    <TABLE NAME="local_educheckoutsms_core_sessions" COMMENT="EducheckoutSMS Platform scheduled sessions booked against a resource.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="resourceid"   TYPE="int"  LENGTH="10"  NOTNULL="true"
@@ -697,7 +697,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_resourceid"   TYPE="foreign" FIELDS="resourceid" REFTABLE="local_educheckout_core_resources" REFFIELDS="id"/>
+        <KEY NAME="fk_resourceid"   TYPE="foreign" FIELDS="resourceid" REFTABLE="local_educheckoutsms_core_resources" REFFIELDS="id"/>
         <KEY NAME="fk_courseid"     TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
         <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
@@ -710,7 +710,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_attendance" COMMENT="EduCheckout Platform per-learner attendance marks against a scheduled session.">
+    <TABLE NAME="local_educheckoutsms_core_attendance" COMMENT="EducheckoutSMS Platform per-learner attendance marks against a scheduled session.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="sessionid"    TYPE="int"  LENGTH="10" NOTNULL="true"
@@ -728,7 +728,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
-        <KEY NAME="fk_sessionid"    TYPE="foreign" FIELDS="sessionid" REFTABLE="local_educheckout_core_sessions" REFFIELDS="id"/>
+        <KEY NAME="fk_sessionid"    TYPE="foreign" FIELDS="sessionid" REFTABLE="local_educheckoutsms_core_sessions" REFFIELDS="id"/>
         <KEY NAME="fk_userid"       TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
         <KEY NAME="fk_usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
@@ -739,7 +739,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_absencealerts" COMMENT="EduCheckout Platform log of guardian absence alerts already sent.">
+    <TABLE NAME="local_educheckoutsms_core_absencealerts" COMMENT="EducheckoutSMS Platform log of guardian absence alerts already sent.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="guardianid"   TYPE="int" LENGTH="10" NOTNULL="true"
@@ -754,7 +754,7 @@
         <KEY NAME="primary"         TYPE="primary" FIELDS="id"/>
         <KEY NAME="fk_guardianid"   TYPE="foreign" FIELDS="guardianid" REFTABLE="user" REFFIELDS="id"/>
         <KEY NAME="fk_learnerid"    TYPE="foreign" FIELDS="learnerid" REFTABLE="user" REFFIELDS="id"/>
-        <KEY NAME="fk_attendanceid" TYPE="foreign" FIELDS="attendanceid" REFTABLE="local_educheckout_core_attendance" REFFIELDS="id"/>
+        <KEY NAME="fk_attendanceid" TYPE="foreign" FIELDS="attendanceid" REFTABLE="local_educheckoutsms_core_attendance" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <!-- One absence alert per guardian per attendance mark. Composite, so it
@@ -763,7 +763,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_welfare" COMMENT="EduCheckout Platform per-learner welfare profile: emergency contacts and medical/dietary needs. Sensitive (special-category) personal data.">
+    <TABLE NAME="local_educheckoutsms_core_welfare" COMMENT="EducheckoutSMS Platform per-learner welfare profile: emergency contacts and medical/dietary needs. Sensitive (special-category) personal data.">
       <FIELDS>
         <FIELD NAME="id"                TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"            TYPE="int"  LENGTH="10"  NOTNULL="true"
@@ -804,7 +804,7 @@
       </KEYS>
     </TABLE>
 
-    <TABLE NAME="local_educheckout_core_documents" COMMENT="EduCheckout Platform document vault: metadata for a learner's inbound documents (IDs, prior transcripts). The file itself lives in the welfaredocument file area keyed by this row's id. Sensitive personal data.">
+    <TABLE NAME="local_educheckoutsms_core_documents" COMMENT="EducheckoutSMS Platform document vault: metadata for a learner's inbound documents (IDs, prior transcripts). The file itself lives in the welfaredocument file area keyed by this row's id. Sensitive personal data.">
       <FIELDS>
         <FIELD NAME="id"           TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid"       TYPE="int"  LENGTH="10"  NOTNULL="true"

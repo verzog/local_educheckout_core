@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,20 +11,20 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Extended user identity manager for the EduCheckout Platform core plugin.
+ * Extended user identity manager for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Owns reads and writes to the extended user identity table.
  *
- * One row in mdl_local_educheckout_core_users exists per Moodle user who has
- * interacted with EduCheckout Platform. The row carries the user's originating
+ * One row in mdl_local_educheckoutsms_core_users exists per Moodle user who has
+ * interacted with EducheckoutSMS Platform. The row carries the user's originating
  * pathway (the first pathway that ever claimed an enrolment or purchase for
  * that user) plus timestamps. Pathway plugins store their own sector-specific
  * fields (USI, CHESSN, member type, and so on) in their own tables — this
@@ -42,14 +42,14 @@ namespace local_educheckout_core;
  *   // Read the originating pathway:
  *   $pathway = user_manager::get_pathway($userid);
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class user_manager
 {
     /** Name of the database table that backs this manager. */
-    const TABLE = 'local_educheckout_core_users';
+    const TABLE = 'local_educheckoutsms_core_users';
 
     // Public API.
 

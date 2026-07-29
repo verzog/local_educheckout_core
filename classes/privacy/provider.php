@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Privacy API provider for the EduCheckout Platform core plugin.
+ * Privacy API provider for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\privacy;
+namespace local_educheckoutsms_core\privacy;
 
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
@@ -28,27 +28,27 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy API provider for EduCheckout Platform core.
+ * Privacy API provider for EducheckoutSMS Platform core.
  *
  * Implements the full Moodle Privacy API to comply with the
  * Australian Privacy Principles (APP) and GDPR.
  *
  * Tables in scope:
- *   - mdl_local_educheckout_core_users     (extended identity fields)
- *   - mdl_local_educheckout_core_enrolments (enrolment envelope records)
- *   - mdl_local_educheckout_core_payments   (Stripe transaction ledger)
- *   - mdl_local_educheckout_core_invoices   (tax invoices for settled payments)
- *   - mdl_local_educheckout_core_charges    (student fee charges / dues)
- *   - mdl_local_educheckout_core_allocations (payments applied to a student's charges)
- *   - mdl_local_educheckout_core_certificates (certificate issuance log)
- *   - mdl_local_educheckout_core_certtemplates (only the authoring admin's
+ *   - mdl_local_educheckoutsms_core_users     (extended identity fields)
+ *   - mdl_local_educheckoutsms_core_enrolments (enrolment envelope records)
+ *   - mdl_local_educheckoutsms_core_payments   (Stripe transaction ledger)
+ *   - mdl_local_educheckoutsms_core_invoices   (tax invoices for settled payments)
+ *   - mdl_local_educheckoutsms_core_charges    (student fee charges / dues)
+ *   - mdl_local_educheckoutsms_core_allocations (payments applied to a student's charges)
+ *   - mdl_local_educheckoutsms_core_certificates (certificate issuance log)
+ *   - mdl_local_educheckoutsms_core_certtemplates (only the authoring admin's
  *     usermodified reference; the template content itself is site configuration)
- *   - mdl_local_educheckout_core_applications (course applications; the
+ *   - mdl_local_educheckoutsms_core_applications (course applications; the
  *     applicant's data by userid, plus the reviewing actor's usermodified)
- *   - mdl_local_educheckout_core_welfare (a learner's welfare profile —
+ *   - mdl_local_educheckoutsms_core_welfare (a learner's welfare profile —
  *     emergency contacts and medical/dietary needs; sensitive
  *     special-category data by userid, plus the editing actor's usermodified)
- *   - mdl_local_educheckout_core_documents (metadata for a learner's inbound
+ *   - mdl_local_educheckoutsms_core_documents (metadata for a learner's inbound
  *     vault documents by userid, plus the uploading actor's usermodified; the
  *     stored files live in the welfaredocument file area)
  *
@@ -60,7 +60,7 @@ use core_privacy\local\request\writer;
  * metadata item — there is nothing to export or delete for a user (their
  * underlying marks, charges, and enrolments are already covered above).
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -79,197 +79,197 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table(
-            'local_educheckout_core_users',
+            'local_educheckoutsms_core_users',
             [
-                'userid'       => 'privacy:metadata:educheckout_core_users:userid',
-                'pathway'      => 'privacy:metadata:educheckout_core_users:pathway',
-                'timecreated'  => 'privacy:metadata:educheckout_core_users:created',
-                'timemodified' => 'privacy:metadata:educheckout_core_users:modified',
+                'userid'       => 'privacy:metadata:educheckoutsms_core_users:userid',
+                'pathway'      => 'privacy:metadata:educheckoutsms_core_users:pathway',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_users:created',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_users:modified',
             ],
-            'privacy:metadata:educheckout_core_users'
+            'privacy:metadata:educheckoutsms_core_users'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_payments',
+            'local_educheckoutsms_core_payments',
             [
-                'userid'            => 'privacy:metadata:educheckout_core_payments:userid',
-                'stripe_payment_id' => 'privacy:metadata:educheckout_core_payments:stripe_payment_id',
-                'amount'            => 'privacy:metadata:educheckout_core_payments:amount',
-                'gst'               => 'privacy:metadata:educheckout_core_payments:gst',
-                'currency'          => 'privacy:metadata:educheckout_core_payments:currency',
-                'status'            => 'privacy:metadata:educheckout_core_payments:status',
-                'pathway'           => 'privacy:metadata:educheckout_core_payments:pathway',
-                'purpose'           => 'privacy:metadata:educheckout_core_payments:purpose',
-                'timecreated'       => 'privacy:metadata:educheckout_core_payments:timecreated',
-                'timemodified'      => 'privacy:metadata:educheckout_core_payments:timemodified',
+                'userid'            => 'privacy:metadata:educheckoutsms_core_payments:userid',
+                'stripe_payment_id' => 'privacy:metadata:educheckoutsms_core_payments:stripe_payment_id',
+                'amount'            => 'privacy:metadata:educheckoutsms_core_payments:amount',
+                'gst'               => 'privacy:metadata:educheckoutsms_core_payments:gst',
+                'currency'          => 'privacy:metadata:educheckoutsms_core_payments:currency',
+                'status'            => 'privacy:metadata:educheckoutsms_core_payments:status',
+                'pathway'           => 'privacy:metadata:educheckoutsms_core_payments:pathway',
+                'purpose'           => 'privacy:metadata:educheckoutsms_core_payments:purpose',
+                'timecreated'       => 'privacy:metadata:educheckoutsms_core_payments:timecreated',
+                'timemodified'      => 'privacy:metadata:educheckoutsms_core_payments:timemodified',
             ],
-            'privacy:metadata:educheckout_core_payments'
+            'privacy:metadata:educheckoutsms_core_payments'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_invoices',
+            'local_educheckoutsms_core_invoices',
             [
-                'userid'        => 'privacy:metadata:educheckout_core_invoices:userid',
-                'paymentid'     => 'privacy:metadata:educheckout_core_invoices:paymentid',
-                'invoicenumber' => 'privacy:metadata:educheckout_core_invoices:invoicenumber',
-                'buyername'     => 'privacy:metadata:educheckout_core_invoices:buyername',
-                'buyeremail'    => 'privacy:metadata:educheckout_core_invoices:buyeremail',
-                'amount'        => 'privacy:metadata:educheckout_core_invoices:amount',
-                'gst'           => 'privacy:metadata:educheckout_core_invoices:gst',
-                'currency'      => 'privacy:metadata:educheckout_core_invoices:currency',
-                'pathway'       => 'privacy:metadata:educheckout_core_invoices:pathway',
-                'timecreated'   => 'privacy:metadata:educheckout_core_invoices:timecreated',
+                'userid'        => 'privacy:metadata:educheckoutsms_core_invoices:userid',
+                'paymentid'     => 'privacy:metadata:educheckoutsms_core_invoices:paymentid',
+                'invoicenumber' => 'privacy:metadata:educheckoutsms_core_invoices:invoicenumber',
+                'buyername'     => 'privacy:metadata:educheckoutsms_core_invoices:buyername',
+                'buyeremail'    => 'privacy:metadata:educheckoutsms_core_invoices:buyeremail',
+                'amount'        => 'privacy:metadata:educheckoutsms_core_invoices:amount',
+                'gst'           => 'privacy:metadata:educheckoutsms_core_invoices:gst',
+                'currency'      => 'privacy:metadata:educheckoutsms_core_invoices:currency',
+                'pathway'       => 'privacy:metadata:educheckoutsms_core_invoices:pathway',
+                'timecreated'   => 'privacy:metadata:educheckoutsms_core_invoices:timecreated',
             ],
-            'privacy:metadata:educheckout_core_invoices'
+            'privacy:metadata:educheckoutsms_core_invoices'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_charges',
+            'local_educheckoutsms_core_charges',
             [
-                'userid'       => 'privacy:metadata:educheckout_core_charges:userid',
-                'amount'       => 'privacy:metadata:educheckout_core_charges:amount',
-                'description'  => 'privacy:metadata:educheckout_core_charges:description',
-                'pathway'      => 'privacy:metadata:educheckout_core_charges:pathway',
-                'courseid'     => 'privacy:metadata:educheckout_core_charges:courseid',
-                'feestructureid' => 'privacy:metadata:educheckout_core_charges:feestructureid',
-                'duedate'      => 'privacy:metadata:educheckout_core_charges:duedate',
-                'status'       => 'privacy:metadata:educheckout_core_charges:status',
-                'timecreated'  => 'privacy:metadata:educheckout_core_charges:timecreated',
-                'timemodified' => 'privacy:metadata:educheckout_core_charges:timemodified',
-                'usermodified' => 'privacy:metadata:educheckout_core_charges:usermodified',
+                'userid'       => 'privacy:metadata:educheckoutsms_core_charges:userid',
+                'amount'       => 'privacy:metadata:educheckoutsms_core_charges:amount',
+                'description'  => 'privacy:metadata:educheckoutsms_core_charges:description',
+                'pathway'      => 'privacy:metadata:educheckoutsms_core_charges:pathway',
+                'courseid'     => 'privacy:metadata:educheckoutsms_core_charges:courseid',
+                'feestructureid' => 'privacy:metadata:educheckoutsms_core_charges:feestructureid',
+                'duedate'      => 'privacy:metadata:educheckoutsms_core_charges:duedate',
+                'status'       => 'privacy:metadata:educheckoutsms_core_charges:status',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_charges:timecreated',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_charges:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_charges:usermodified',
             ],
-            'privacy:metadata:educheckout_core_charges'
+            'privacy:metadata:educheckoutsms_core_charges'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_allocations',
+            'local_educheckoutsms_core_allocations',
             [
-                'paymentid'   => 'privacy:metadata:educheckout_core_allocations:paymentid',
-                'chargeid'    => 'privacy:metadata:educheckout_core_allocations:chargeid',
-                'amount'      => 'privacy:metadata:educheckout_core_allocations:amount',
-                'timecreated' => 'privacy:metadata:educheckout_core_allocations:timecreated',
+                'paymentid'   => 'privacy:metadata:educheckoutsms_core_allocations:paymentid',
+                'chargeid'    => 'privacy:metadata:educheckoutsms_core_allocations:chargeid',
+                'amount'      => 'privacy:metadata:educheckoutsms_core_allocations:amount',
+                'timecreated' => 'privacy:metadata:educheckoutsms_core_allocations:timecreated',
             ],
-            'privacy:metadata:educheckout_core_allocations'
+            'privacy:metadata:educheckoutsms_core_allocations'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_stripe_events',
+            'local_educheckoutsms_core_stripe_events',
             [
-                'eventid'     => 'privacy:metadata:educheckout_core_stripe_events:eventid',
-                'eventtype'   => 'privacy:metadata:educheckout_core_stripe_events:eventtype',
-                'paymentid'   => 'privacy:metadata:educheckout_core_stripe_events:paymentid',
-                'timecreated' => 'privacy:metadata:educheckout_core_stripe_events:timecreated',
+                'eventid'     => 'privacy:metadata:educheckoutsms_core_stripe_events:eventid',
+                'eventtype'   => 'privacy:metadata:educheckoutsms_core_stripe_events:eventtype',
+                'paymentid'   => 'privacy:metadata:educheckoutsms_core_stripe_events:paymentid',
+                'timecreated' => 'privacy:metadata:educheckoutsms_core_stripe_events:timecreated',
             ],
-            'privacy:metadata:educheckout_core_stripe_events'
+            'privacy:metadata:educheckoutsms_core_stripe_events'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_enrolments',
+            'local_educheckoutsms_core_enrolments',
             [
-                'userid'       => 'privacy:metadata:educheckout_core_enrolments:userid',
-                'courseid'     => 'privacy:metadata:educheckout_core_enrolments:courseid',
-                'pathway'      => 'privacy:metadata:educheckout_core_enrolments:pathway',
-                'status'       => 'privacy:metadata:educheckout_core_enrolments:status',
-                'timestart'    => 'privacy:metadata:educheckout_core_enrolments:timestart',
-                'timeend'      => 'privacy:metadata:educheckout_core_enrolments:timeend',
-                'timecreated'  => 'privacy:metadata:educheckout_core_enrolments:timecreated',
-                'timemodified' => 'privacy:metadata:educheckout_core_enrolments:timemodified',
+                'userid'       => 'privacy:metadata:educheckoutsms_core_enrolments:userid',
+                'courseid'     => 'privacy:metadata:educheckoutsms_core_enrolments:courseid',
+                'pathway'      => 'privacy:metadata:educheckoutsms_core_enrolments:pathway',
+                'status'       => 'privacy:metadata:educheckoutsms_core_enrolments:status',
+                'timestart'    => 'privacy:metadata:educheckoutsms_core_enrolments:timestart',
+                'timeend'      => 'privacy:metadata:educheckoutsms_core_enrolments:timeend',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_enrolments:timecreated',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_enrolments:timemodified',
             ],
-            'privacy:metadata:educheckout_core_enrolments'
+            'privacy:metadata:educheckoutsms_core_enrolments'
         );
 
         $collection->add_database_table(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             [
-                'userid'      => 'privacy:metadata:educheckout_core_certificates:userid',
-                'courseid'    => 'privacy:metadata:educheckout_core_certificates:courseid',
-                'pathway'     => 'privacy:metadata:educheckout_core_certificates:pathway',
-                'templateid'  => 'privacy:metadata:educheckout_core_certificates:templateid',
-                'code'        => 'privacy:metadata:educheckout_core_certificates:code',
-                'timecreated' => 'privacy:metadata:educheckout_core_certificates:timecreated',
-                'timeexpiry'  => 'privacy:metadata:educheckout_core_certificates:timeexpiry',
+                'userid'      => 'privacy:metadata:educheckoutsms_core_certificates:userid',
+                'courseid'    => 'privacy:metadata:educheckoutsms_core_certificates:courseid',
+                'pathway'     => 'privacy:metadata:educheckoutsms_core_certificates:pathway',
+                'templateid'  => 'privacy:metadata:educheckoutsms_core_certificates:templateid',
+                'code'        => 'privacy:metadata:educheckoutsms_core_certificates:code',
+                'timecreated' => 'privacy:metadata:educheckoutsms_core_certificates:timecreated',
+                'timeexpiry'  => 'privacy:metadata:educheckoutsms_core_certificates:timeexpiry',
             ],
-            'privacy:metadata:educheckout_core_certificates'
+            'privacy:metadata:educheckoutsms_core_certificates'
         );
 
         // Only the authoring admin's identity is personal data here; the
         // template body and styling are site configuration, not user data.
         $collection->add_database_table(
-            'local_educheckout_core_certtemplates',
+            'local_educheckoutsms_core_certtemplates',
             [
-                'usermodified' => 'privacy:metadata:educheckout_core_certtemplates:usermodified',
-                'timemodified' => 'privacy:metadata:educheckout_core_certtemplates:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_certtemplates:usermodified',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_certtemplates:timemodified',
             ],
-            'privacy:metadata:educheckout_core_certtemplates'
+            'privacy:metadata:educheckoutsms_core_certtemplates'
         );
 
         // Only the authoring admin's identity is personal data here; the fee
         // structure itself is site configuration, not learner data.
         $collection->add_database_table(
-            'local_educheckout_core_feestructures',
+            'local_educheckoutsms_core_feestructures',
             [
-                'usermodified' => 'privacy:metadata:educheckout_core_feestructures:usermodified',
-                'timemodified' => 'privacy:metadata:educheckout_core_feestructures:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_feestructures:usermodified',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_feestructures:timemodified',
             ],
-            'privacy:metadata:educheckout_core_feestructures'
+            'privacy:metadata:educheckoutsms_core_feestructures'
         );
 
         // A bookable resource is site configuration; only the authoring
         // reference (usermodified) is personal data.
         $collection->add_database_table(
-            'local_educheckout_core_resources',
+            'local_educheckoutsms_core_resources',
             [
-                'usermodified' => 'privacy:metadata:educheckout_core_resources:usermodified',
-                'timemodified' => 'privacy:metadata:educheckout_core_resources:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_resources:usermodified',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_resources:timemodified',
             ],
-            'privacy:metadata:educheckout_core_resources'
+            'privacy:metadata:educheckoutsms_core_resources'
         );
 
         // A scheduled session is timetable configuration (resource + time), not
         // learner data; only the authoring reference is personal data.
         $collection->add_database_table(
-            'local_educheckout_core_sessions',
+            'local_educheckoutsms_core_sessions',
             [
-                'usermodified' => 'privacy:metadata:educheckout_core_sessions:usermodified',
-                'timemodified' => 'privacy:metadata:educheckout_core_sessions:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_sessions:usermodified',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_sessions:timemodified',
             ],
-            'privacy:metadata:educheckout_core_sessions'
+            'privacy:metadata:educheckoutsms_core_sessions'
         );
 
         // An applied adjustment records a reduction or fee on a student's
         // charge, so it is that student's financial data (linked by chargeid).
         $collection->add_database_table(
-            'local_educheckout_core_adjustments',
+            'local_educheckoutsms_core_adjustments',
             [
-                'chargeid'     => 'privacy:metadata:educheckout_core_adjustments:chargeid',
-                'type'         => 'privacy:metadata:educheckout_core_adjustments:type',
-                'amount'       => 'privacy:metadata:educheckout_core_adjustments:amount',
-                'timecreated'  => 'privacy:metadata:educheckout_core_adjustments:timecreated',
-                'usermodified' => 'privacy:metadata:educheckout_core_adjustments:usermodified',
+                'chargeid'     => 'privacy:metadata:educheckoutsms_core_adjustments:chargeid',
+                'type'         => 'privacy:metadata:educheckoutsms_core_adjustments:type',
+                'amount'       => 'privacy:metadata:educheckoutsms_core_adjustments:amount',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_adjustments:timecreated',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_adjustments:usermodified',
             ],
-            'privacy:metadata:educheckout_core_adjustments'
+            'privacy:metadata:educheckoutsms_core_adjustments'
         );
 
         // Only the authoring admin's identity is personal data here; the rule
         // itself is site configuration, not learner data.
         $collection->add_database_table(
-            'local_educheckout_core_adjustrules',
+            'local_educheckoutsms_core_adjustrules',
             [
-                'usermodified' => 'privacy:metadata:educheckout_core_adjustrules:usermodified',
-                'timemodified' => 'privacy:metadata:educheckout_core_adjustrules:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_adjustrules:usermodified',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_adjustrules:timemodified',
             ],
-            'privacy:metadata:educheckout_core_adjustrules'
+            'privacy:metadata:educheckoutsms_core_adjustrules'
         );
 
         // Only the setting admin's identity is personal data here; the course
         // capacity itself is site configuration, not learner data.
         $collection->add_database_table(
-            'local_educheckout_core_admissioncaps',
+            'local_educheckoutsms_core_admissioncaps',
             [
-                'usermodified' => 'privacy:metadata:educheckout_core_admissioncaps:usermodified',
-                'timemodified' => 'privacy:metadata:educheckout_core_admissioncaps:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_admissioncaps:usermodified',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_admissioncaps:timemodified',
             ],
-            'privacy:metadata:educheckout_core_admissioncaps'
+            'privacy:metadata:educheckoutsms_core_admissioncaps'
         );
 
         // An application is the applicant's own request to enrol, so it is that
@@ -277,81 +277,81 @@ class provider implements
         // changed the workflow status — the applicant on a self-withdrawal, or a
         // reviewer acting on someone else's application.
         $collection->add_database_table(
-            'local_educheckout_core_applications',
+            'local_educheckoutsms_core_applications',
             [
-                'userid'        => 'privacy:metadata:educheckout_core_applications:userid',
-                'courseid'      => 'privacy:metadata:educheckout_core_applications:courseid',
-                'pathway'       => 'privacy:metadata:educheckout_core_applications:pathway',
-                'status'        => 'privacy:metadata:educheckout_core_applications:status',
-                'message'       => 'privacy:metadata:educheckout_core_applications:message',
-                'timecreated'   => 'privacy:metadata:educheckout_core_applications:timecreated',
-                'timemodified'  => 'privacy:metadata:educheckout_core_applications:timemodified',
-                'timesubmitted' => 'privacy:metadata:educheckout_core_applications:timesubmitted',
-                'usermodified'  => 'privacy:metadata:educheckout_core_applications:usermodified',
+                'userid'        => 'privacy:metadata:educheckoutsms_core_applications:userid',
+                'courseid'      => 'privacy:metadata:educheckoutsms_core_applications:courseid',
+                'pathway'       => 'privacy:metadata:educheckoutsms_core_applications:pathway',
+                'status'        => 'privacy:metadata:educheckoutsms_core_applications:status',
+                'message'       => 'privacy:metadata:educheckoutsms_core_applications:message',
+                'timecreated'   => 'privacy:metadata:educheckoutsms_core_applications:timecreated',
+                'timemodified'  => 'privacy:metadata:educheckoutsms_core_applications:timemodified',
+                'timesubmitted' => 'privacy:metadata:educheckoutsms_core_applications:timesubmitted',
+                'usermodified'  => 'privacy:metadata:educheckoutsms_core_applications:usermodified',
             ],
-            'privacy:metadata:educheckout_core_applications'
+            'privacy:metadata:educheckoutsms_core_applications'
         );
 
         // A guardian link joins two users — the guardian and the learner they
         // follow — so it is personal data for both. The usermodified is the
         // admin who created or last changed the link.
         $collection->add_database_table(
-            'local_educheckout_core_guardians',
+            'local_educheckoutsms_core_guardians',
             [
-                'guardianid'    => 'privacy:metadata:educheckout_core_guardians:guardianid',
-                'learnerid'     => 'privacy:metadata:educheckout_core_guardians:learnerid',
-                'relationship'  => 'privacy:metadata:educheckout_core_guardians:relationship',
-                'consentstatus' => 'privacy:metadata:educheckout_core_guardians:consentstatus',
-                'timecreated'   => 'privacy:metadata:educheckout_core_guardians:timecreated',
-                'timemodified'  => 'privacy:metadata:educheckout_core_guardians:timemodified',
-                'usermodified'  => 'privacy:metadata:educheckout_core_guardians:usermodified',
+                'guardianid'    => 'privacy:metadata:educheckoutsms_core_guardians:guardianid',
+                'learnerid'     => 'privacy:metadata:educheckoutsms_core_guardians:learnerid',
+                'relationship'  => 'privacy:metadata:educheckoutsms_core_guardians:relationship',
+                'consentstatus' => 'privacy:metadata:educheckoutsms_core_guardians:consentstatus',
+                'timecreated'   => 'privacy:metadata:educheckoutsms_core_guardians:timecreated',
+                'timemodified'  => 'privacy:metadata:educheckoutsms_core_guardians:timemodified',
+                'usermodified'  => 'privacy:metadata:educheckoutsms_core_guardians:usermodified',
             ],
-            'privacy:metadata:educheckout_core_guardians'
+            'privacy:metadata:educheckoutsms_core_guardians'
         );
 
         // A guardian arrears alert records that a guardian was notified about a
         // learner's overdue charge — personal data for both the guardian named
         // in it and the learner it is about.
         $collection->add_database_table(
-            'local_educheckout_core_guardianalerts',
+            'local_educheckoutsms_core_guardianalerts',
             [
-                'guardianid'  => 'privacy:metadata:educheckout_core_guardianalerts:guardianid',
-                'learnerid'   => 'privacy:metadata:educheckout_core_guardianalerts:learnerid',
-                'chargeid'    => 'privacy:metadata:educheckout_core_guardianalerts:chargeid',
-                'timecreated' => 'privacy:metadata:educheckout_core_guardianalerts:timecreated',
+                'guardianid'  => 'privacy:metadata:educheckoutsms_core_guardianalerts:guardianid',
+                'learnerid'   => 'privacy:metadata:educheckoutsms_core_guardianalerts:learnerid',
+                'chargeid'    => 'privacy:metadata:educheckoutsms_core_guardianalerts:chargeid',
+                'timecreated' => 'privacy:metadata:educheckoutsms_core_guardianalerts:timecreated',
             ],
-            'privacy:metadata:educheckout_core_guardianalerts'
+            'privacy:metadata:educheckoutsms_core_guardianalerts'
         );
 
         // An attendance mark records whether a learner attended a session, so it
         // is that learner's personal data (userid). The usermodified is whoever
         // took or last changed the mark.
         $collection->add_database_table(
-            'local_educheckout_core_attendance',
+            'local_educheckoutsms_core_attendance',
             [
-                'sessionid'    => 'privacy:metadata:educheckout_core_attendance:sessionid',
-                'userid'       => 'privacy:metadata:educheckout_core_attendance:userid',
-                'status'       => 'privacy:metadata:educheckout_core_attendance:status',
-                'remarks'      => 'privacy:metadata:educheckout_core_attendance:remarks',
-                'timecreated'  => 'privacy:metadata:educheckout_core_attendance:timecreated',
-                'timemodified' => 'privacy:metadata:educheckout_core_attendance:timemodified',
-                'usermodified' => 'privacy:metadata:educheckout_core_attendance:usermodified',
+                'sessionid'    => 'privacy:metadata:educheckoutsms_core_attendance:sessionid',
+                'userid'       => 'privacy:metadata:educheckoutsms_core_attendance:userid',
+                'status'       => 'privacy:metadata:educheckoutsms_core_attendance:status',
+                'remarks'      => 'privacy:metadata:educheckoutsms_core_attendance:remarks',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_attendance:timecreated',
+                'timemodified' => 'privacy:metadata:educheckoutsms_core_attendance:timemodified',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_attendance:usermodified',
             ],
-            'privacy:metadata:educheckout_core_attendance'
+            'privacy:metadata:educheckoutsms_core_attendance'
         );
 
         // An absence alert records that a guardian was notified about a
         // learner's absence — personal data for both the guardian named in it
         // and the learner it is about.
         $collection->add_database_table(
-            'local_educheckout_core_absencealerts',
+            'local_educheckoutsms_core_absencealerts',
             [
-                'guardianid'   => 'privacy:metadata:educheckout_core_absencealerts:guardianid',
-                'learnerid'    => 'privacy:metadata:educheckout_core_absencealerts:learnerid',
-                'attendanceid' => 'privacy:metadata:educheckout_core_absencealerts:attendanceid',
-                'timecreated'  => 'privacy:metadata:educheckout_core_absencealerts:timecreated',
+                'guardianid'   => 'privacy:metadata:educheckoutsms_core_absencealerts:guardianid',
+                'learnerid'    => 'privacy:metadata:educheckoutsms_core_absencealerts:learnerid',
+                'attendanceid' => 'privacy:metadata:educheckoutsms_core_absencealerts:attendanceid',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_absencealerts:timecreated',
             ],
-            'privacy:metadata:educheckout_core_absencealerts'
+            'privacy:metadata:educheckoutsms_core_absencealerts'
         );
 
         // A welfare profile holds a learner's emergency contacts and medical,
@@ -359,26 +359,26 @@ class provider implements
         // data about that learner (userid). The usermodified is whoever created
         // or last changed the profile (an admin, or the learner themselves).
         $collection->add_database_table(
-            'local_educheckout_core_welfare',
+            'local_educheckoutsms_core_welfare',
             [
-                'userid'            => 'privacy:metadata:educheckout_core_welfare:userid',
-                'emergencyname'     => 'privacy:metadata:educheckout_core_welfare:emergencyname',
-                'emergencyphone'    => 'privacy:metadata:educheckout_core_welfare:emergencyphone',
-                'emergencyrelation' => 'privacy:metadata:educheckout_core_welfare:emergencyrelation',
-                'altname'           => 'privacy:metadata:educheckout_core_welfare:altname',
-                'altphone'          => 'privacy:metadata:educheckout_core_welfare:altphone',
-                'altrelation'       => 'privacy:metadata:educheckout_core_welfare:altrelation',
-                'medical'           => 'privacy:metadata:educheckout_core_welfare:medical',
-                'allergies'         => 'privacy:metadata:educheckout_core_welfare:allergies',
-                'dietary'           => 'privacy:metadata:educheckout_core_welfare:dietary',
-                'doctorname'        => 'privacy:metadata:educheckout_core_welfare:doctorname',
-                'doctorphone'       => 'privacy:metadata:educheckout_core_welfare:doctorphone',
-                'notes'             => 'privacy:metadata:educheckout_core_welfare:notes',
-                'timecreated'       => 'privacy:metadata:educheckout_core_welfare:timecreated',
-                'timemodified'      => 'privacy:metadata:educheckout_core_welfare:timemodified',
-                'usermodified'      => 'privacy:metadata:educheckout_core_welfare:usermodified',
+                'userid'            => 'privacy:metadata:educheckoutsms_core_welfare:userid',
+                'emergencyname'     => 'privacy:metadata:educheckoutsms_core_welfare:emergencyname',
+                'emergencyphone'    => 'privacy:metadata:educheckoutsms_core_welfare:emergencyphone',
+                'emergencyrelation' => 'privacy:metadata:educheckoutsms_core_welfare:emergencyrelation',
+                'altname'           => 'privacy:metadata:educheckoutsms_core_welfare:altname',
+                'altphone'          => 'privacy:metadata:educheckoutsms_core_welfare:altphone',
+                'altrelation'       => 'privacy:metadata:educheckoutsms_core_welfare:altrelation',
+                'medical'           => 'privacy:metadata:educheckoutsms_core_welfare:medical',
+                'allergies'         => 'privacy:metadata:educheckoutsms_core_welfare:allergies',
+                'dietary'           => 'privacy:metadata:educheckoutsms_core_welfare:dietary',
+                'doctorname'        => 'privacy:metadata:educheckoutsms_core_welfare:doctorname',
+                'doctorphone'       => 'privacy:metadata:educheckoutsms_core_welfare:doctorphone',
+                'notes'             => 'privacy:metadata:educheckoutsms_core_welfare:notes',
+                'timecreated'       => 'privacy:metadata:educheckoutsms_core_welfare:timecreated',
+                'timemodified'      => 'privacy:metadata:educheckoutsms_core_welfare:timemodified',
+                'usermodified'      => 'privacy:metadata:educheckoutsms_core_welfare:usermodified',
             ],
-            'privacy:metadata:educheckout_core_welfare'
+            'privacy:metadata:educheckoutsms_core_welfare'
         );
 
         // A vault document is a file a learner supplied (an ID, a prior
@@ -387,16 +387,16 @@ class provider implements
         // file itself is held in the welfaredocument file area. Sensitive
         // personal data; the uploader is recorded in usermodified.
         $collection->add_database_table(
-            'local_educheckout_core_documents',
+            'local_educheckoutsms_core_documents',
             [
-                'userid'       => 'privacy:metadata:educheckout_core_documents:userid',
-                'doctype'      => 'privacy:metadata:educheckout_core_documents:doctype',
-                'filename'     => 'privacy:metadata:educheckout_core_documents:filename',
-                'description'  => 'privacy:metadata:educheckout_core_documents:description',
-                'timecreated'  => 'privacy:metadata:educheckout_core_documents:timecreated',
-                'usermodified' => 'privacy:metadata:educheckout_core_documents:usermodified',
+                'userid'       => 'privacy:metadata:educheckoutsms_core_documents:userid',
+                'doctype'      => 'privacy:metadata:educheckoutsms_core_documents:doctype',
+                'filename'     => 'privacy:metadata:educheckoutsms_core_documents:filename',
+                'description'  => 'privacy:metadata:educheckoutsms_core_documents:description',
+                'timecreated'  => 'privacy:metadata:educheckoutsms_core_documents:timecreated',
+                'usermodified' => 'privacy:metadata:educheckoutsms_core_documents:usermodified',
             ],
-            'privacy:metadata:educheckout_core_documents'
+            'privacy:metadata:educheckoutsms_core_documents'
         );
 
         // The outcome-analytics subsystem (dashboard, scheduled digest, CSV
@@ -412,7 +412,7 @@ class provider implements
     /**
      * Get the list of contexts that contain personal data for the given user.
      *
-     * EduCheckout Platform stores all data at CONTEXT_SYSTEM level.
+     * EducheckoutSMS Platform stores all data at CONTEXT_SYSTEM level.
      *
      * @param  int         $userid The Moodle user ID.
      * @return contextlist         The list of contexts.
@@ -420,40 +420,40 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
 
-        // All EduCheckout core data lives in the system context. A user has
+        // All EducheckoutSMS core data lives in the system context. A user has
         // data here if they appear in any of the plugin's backing tables.
         $sql = "SELECT ctx.id
                   FROM {context} ctx
                  WHERE ctx.contextlevel = :contextlevel
-                   AND (EXISTS (SELECT 1 FROM {local_educheckout_core_users} u WHERE u.userid = :userid1)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_enrolments} e WHERE e.userid = :userid2)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_payments} p WHERE p.userid = :userid3)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_invoices} i WHERE i.userid = :userid4)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_charges} ch WHERE ch.userid = :userid5)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_charges} chm WHERE chm.usermodified = :userid6)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certificates} c WHERE c.userid = :userid7)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_certtemplates} t WHERE t.usermodified = :userid8)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_feestructures} fs WHERE fs.usermodified = :userid9)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustrules} ar WHERE ar.usermodified = :userid10)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_adjustments} adj WHERE adj.usermodified = :userid11)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} ap WHERE ap.userid = :userid12)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_applications} apm WHERE apm.usermodified = :userid13)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_admissioncaps} cap WHERE cap.usermodified = :userid14)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gg WHERE gg.guardianid = :userid15)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gl WHERE gl.learnerid = :userid16)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardians} gm WHERE gm.usermodified = :userid17)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} ga WHERE ga.guardianid = :userid18)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_guardianalerts} gal WHERE gal.learnerid = :userid19)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_resources} res WHERE res.usermodified = :userid20)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_sessions} ses WHERE ses.usermodified = :userid21)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} att WHERE att.userid = :userid22)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_attendance} attm WHERE attm.usermodified = :userid23)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} aba WHERE aba.guardianid = :userid24)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_absencealerts} abl WHERE abl.learnerid = :userid25)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wf WHERE wf.userid = :userid26)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_welfare} wfm WHERE wfm.usermodified = :userid27)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_documents} dc WHERE dc.userid = :userid28)
-                     OR EXISTS (SELECT 1 FROM {local_educheckout_core_documents} dcm WHERE dcm.usermodified = :userid29))";
+                   AND (EXISTS (SELECT 1 FROM {local_educheckoutsms_core_users} u WHERE u.userid = :userid1)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_enrolments} e WHERE e.userid = :userid2)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_payments} p WHERE p.userid = :userid3)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_invoices} i WHERE i.userid = :userid4)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_charges} ch WHERE ch.userid = :userid5)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_charges} chm WHERE chm.usermodified = :userid6)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_certificates} c WHERE c.userid = :userid7)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_certtemplates} t WHERE t.usermodified = :userid8)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_feestructures} fs WHERE fs.usermodified = :userid9)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_adjustrules} ar WHERE ar.usermodified = :userid10)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_adjustments} adj WHERE adj.usermodified = :userid11)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_applications} ap WHERE ap.userid = :userid12)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_applications} apm WHERE apm.usermodified = :userid13)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_admissioncaps} cap WHERE cap.usermodified = :userid14)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_guardians} gg WHERE gg.guardianid = :userid15)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_guardians} gl WHERE gl.learnerid = :userid16)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_guardians} gm WHERE gm.usermodified = :userid17)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_guardianalerts} ga WHERE ga.guardianid = :userid18)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_guardianalerts} gal WHERE gal.learnerid = :userid19)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_resources} res WHERE res.usermodified = :userid20)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_sessions} ses WHERE ses.usermodified = :userid21)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_attendance} att WHERE att.userid = :userid22)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_attendance} attm WHERE attm.usermodified = :userid23)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_absencealerts} aba WHERE aba.guardianid = :userid24)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_absencealerts} abl WHERE abl.learnerid = :userid25)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_welfare} wf WHERE wf.userid = :userid26)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_welfare} wfm WHERE wfm.usermodified = :userid27)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_documents} dc WHERE dc.userid = :userid28)
+                     OR EXISTS (SELECT 1 FROM {local_educheckoutsms_core_documents} dcm WHERE dcm.usermodified = :userid29))";
 
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
@@ -503,114 +503,114 @@ class provider implements
             return;
         }
 
-        $sql = "SELECT userid FROM {local_educheckout_core_users}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_users}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT userid FROM {local_educheckout_core_enrolments}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_enrolments}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT userid FROM {local_educheckout_core_payments}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_payments}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT userid FROM {local_educheckout_core_invoices}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_invoices}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT userid FROM {local_educheckout_core_charges}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_charges}";
         $userlist->add_from_sql('userid', $sql, []);
 
         // Admins who assessed or changed another student's charge appear via
         // usermodified; skip the 0 placeholder used when none is recorded.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_charges} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_charges} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
-        $sql = "SELECT userid FROM {local_educheckout_core_certificates}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_certificates}";
         $userlist->add_from_sql('userid', $sql, []);
 
         // Admins who authored a template appear via usermodified; skip the
         // 0 placeholder used when no author is recorded.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_certtemplates} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_certtemplates} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Admins who authored a fee structure appear via usermodified too.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_feestructures} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_feestructures} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Admins who authored an adjustment rule appear via usermodified too.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_adjustrules} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_adjustrules} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Admins who applied an adjustment to a student's charge appear via
         // usermodified too; the automated late-fee task records 0, which is skipped.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_adjustments} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_adjustments} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Applicants appear by userid; reviewers who acted on someone else's
         // application appear via usermodified (the 0 placeholder is skipped).
-        $sql = "SELECT userid FROM {local_educheckout_core_applications}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_applications}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT usermodified FROM {local_educheckout_core_applications} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_applications} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Admins who set a course's admissions capacity appear via usermodified.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_admissioncaps} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_admissioncaps} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // A guardian link names both parties, plus the admin who created it.
-        $sql = "SELECT guardianid FROM {local_educheckout_core_guardians}";
+        $sql = "SELECT guardianid FROM {local_educheckoutsms_core_guardians}";
         $userlist->add_from_sql('guardianid', $sql, []);
 
-        $sql = "SELECT learnerid FROM {local_educheckout_core_guardians}";
+        $sql = "SELECT learnerid FROM {local_educheckoutsms_core_guardians}";
         $userlist->add_from_sql('learnerid', $sql, []);
 
-        $sql = "SELECT usermodified FROM {local_educheckout_core_guardians} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_guardians} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // A guardian arrears alert names the guardian notified and the learner
         // in arrears.
-        $sql = "SELECT guardianid FROM {local_educheckout_core_guardianalerts}";
+        $sql = "SELECT guardianid FROM {local_educheckoutsms_core_guardianalerts}";
         $userlist->add_from_sql('guardianid', $sql, []);
 
-        $sql = "SELECT learnerid FROM {local_educheckout_core_guardianalerts}";
+        $sql = "SELECT learnerid FROM {local_educheckoutsms_core_guardianalerts}";
         $userlist->add_from_sql('learnerid', $sql, []);
 
         // Admins who created or last changed a bookable resource.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_resources} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_resources} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Admins who created or last changed a scheduled session.
-        $sql = "SELECT usermodified FROM {local_educheckout_core_sessions} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_sessions} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Learners appear by userid on their attendance marks; whoever took a
         // mark appears via usermodified (the 0 placeholder is skipped).
-        $sql = "SELECT userid FROM {local_educheckout_core_attendance}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_attendance}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT usermodified FROM {local_educheckout_core_attendance} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_attendance} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // An absence alert names the guardian notified and the absent learner.
-        $sql = "SELECT guardianid FROM {local_educheckout_core_absencealerts}";
+        $sql = "SELECT guardianid FROM {local_educheckoutsms_core_absencealerts}";
         $userlist->add_from_sql('guardianid', $sql, []);
 
-        $sql = "SELECT learnerid FROM {local_educheckout_core_absencealerts}";
+        $sql = "SELECT learnerid FROM {local_educheckoutsms_core_absencealerts}";
         $userlist->add_from_sql('learnerid', $sql, []);
 
         // Learners appear by userid on their welfare profile; whoever created or
         // last edited a profile appears via usermodified (0 placeholder skipped).
-        $sql = "SELECT userid FROM {local_educheckout_core_welfare}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_welfare}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT usermodified FROM {local_educheckout_core_welfare} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_welfare} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
 
         // Learners appear by userid on their vault documents; whoever uploaded a
         // document appears via usermodified (0 placeholder skipped).
-        $sql = "SELECT userid FROM {local_educheckout_core_documents}";
+        $sql = "SELECT userid FROM {local_educheckoutsms_core_documents}";
         $userlist->add_from_sql('userid', $sql, []);
 
-        $sql = "SELECT usermodified FROM {local_educheckout_core_documents} WHERE usermodified <> 0";
+        $sql = "SELECT usermodified FROM {local_educheckoutsms_core_documents} WHERE usermodified <> 0";
         $userlist->add_from_sql('usermodified', $sql, []);
     }
 
@@ -632,27 +632,27 @@ class provider implements
             }
 
             // Export extended user record.
-            $records = $DB->get_records('local_educheckout_core_users', ['userid' => $userid]);
+            $records = $DB->get_records('local_educheckoutsms_core_users', ['userid' => $userid]);
             if ($records) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'User identity'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'User identity'],
                     (object) ['records' => array_values($records)]
                 );
             }
 
             // Export payment records.
-            $payments = $DB->get_records('local_educheckout_core_payments', ['userid' => $userid]);
+            $payments = $DB->get_records('local_educheckoutsms_core_payments', ['userid' => $userid]);
             if ($payments) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Payments'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Payments'],
                     (object) ['records' => array_values($payments)]
                 );
             }
 
             // Export tax invoices and their generated documents.
-            $invoices = $DB->get_records('local_educheckout_core_invoices', ['userid' => $userid]);
+            $invoices = $DB->get_records('local_educheckoutsms_core_invoices', ['userid' => $userid]);
             if ($invoices) {
-                $invoicesubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Invoices'];
+                $invoicesubcontext = [get_string('pluginname', 'local_educheckoutsms_core'), 'Invoices'];
                 writer::with_context($context)->export_data(
                     $invoicesubcontext,
                     (object) ['records' => array_values($invoices)]
@@ -660,54 +660,54 @@ class provider implements
                 foreach ($invoices as $invoice) {
                     writer::with_context($context)->export_area_files(
                         $invoicesubcontext,
-                        'local_educheckout_core',
-                        \local_educheckout_core\invoice\manager::FILEAREA,
+                        'local_educheckoutsms_core',
+                        \local_educheckoutsms_core\invoice\manager::FILEAREA,
                         $invoice->id
                     );
                 }
             }
 
             // Export fee charges and the payment allocations recorded against them.
-            $charges = $DB->get_records('local_educheckout_core_charges', ['userid' => $userid]);
+            $charges = $DB->get_records('local_educheckoutsms_core_charges', ['userid' => $userid]);
             if ($charges) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Fee charges'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Fee charges'],
                     (object) ['records' => array_values($charges)]
                 );
 
                 $allocations = $DB->get_records_sql(
                     'SELECT a.*
-                       FROM {local_educheckout_core_allocations} a
+                       FROM {local_educheckoutsms_core_allocations} a
                       WHERE a.chargeid IN (
-                                SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                                SELECT id FROM {local_educheckoutsms_core_charges} WHERE userid = :userid)',
                     ['userid' => $userid]
                 );
                 if ($allocations) {
                     writer::with_context($context)->export_data(
-                        [get_string('pluginname', 'local_educheckout_core'), 'Fee payment allocations'],
+                        [get_string('pluginname', 'local_educheckoutsms_core'), 'Fee payment allocations'],
                         (object) ['records' => array_values($allocations)]
                     );
                 }
 
                 $adjustments = $DB->get_records_sql(
                     'SELECT a.*
-                       FROM {local_educheckout_core_adjustments} a
+                       FROM {local_educheckoutsms_core_adjustments} a
                       WHERE a.chargeid IN (
-                                SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                                SELECT id FROM {local_educheckoutsms_core_charges} WHERE userid = :userid)',
                     ['userid' => $userid]
                 );
                 if ($adjustments) {
                     writer::with_context($context)->export_data(
-                        [get_string('pluginname', 'local_educheckout_core'), 'Account adjustments'],
+                        [get_string('pluginname', 'local_educheckoutsms_core'), 'Account adjustments'],
                         (object) ['records' => array_values($adjustments)]
                     );
                 }
             }
 
             // Export certificate records and their issued documents.
-            $certs = $DB->get_records('local_educheckout_core_certificates', ['userid' => $userid]);
+            $certs = $DB->get_records('local_educheckoutsms_core_certificates', ['userid' => $userid]);
             if ($certs) {
-                $certsubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Certificates'];
+                $certsubcontext = [get_string('pluginname', 'local_educheckoutsms_core'), 'Certificates'];
                 writer::with_context($context)->export_data(
                     $certsubcontext,
                     (object) ['records' => array_values($certs)]
@@ -715,8 +715,8 @@ class provider implements
                 foreach ($certs as $cert) {
                     writer::with_context($context)->export_area_files(
                         $certsubcontext,
-                        'local_educheckout_core',
-                        \local_educheckout_core\certificate\manager::FILEAREA,
+                        'local_educheckoutsms_core',
+                        \local_educheckoutsms_core\certificate\manager::FILEAREA,
                         $cert->id
                     );
                 }
@@ -725,12 +725,12 @@ class provider implements
             // Export any certificate templates this user authored. The content
             // is site configuration; the user's link to it is the usermodified.
             $templates = $DB->get_records(
-                'local_educheckout_core_certtemplates',
+                'local_educheckoutsms_core_certtemplates',
                 ['usermodified' => $userid]
             );
             if ($templates) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Certificate templates'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Certificate templates'],
                     (object) ['records' => array_values($templates)]
                 );
             }
@@ -738,12 +738,12 @@ class provider implements
             // Export any fee structures this user authored. Like templates, the
             // rule itself is site configuration; the user's link is usermodified.
             $structures = $DB->get_records(
-                'local_educheckout_core_feestructures',
+                'local_educheckoutsms_core_feestructures',
                 ['usermodified' => $userid]
             );
             if ($structures) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Fee structures'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Fee structures'],
                     (object) ['records' => array_values($structures)]
                 );
             }
@@ -751,12 +751,12 @@ class provider implements
             // Export any bookable resources this user authored. The resource is
             // site configuration; the user's link is usermodified.
             $resources = $DB->get_records(
-                'local_educheckout_core_resources',
+                'local_educheckoutsms_core_resources',
                 ['usermodified' => $userid]
             );
             if ($resources) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Timetabling resources'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Timetabling resources'],
                     (object) ['records' => array_values($resources)]
                 );
             }
@@ -764,12 +764,12 @@ class provider implements
             // Export any scheduled sessions this user authored. The session is
             // timetable configuration; the user's link is usermodified.
             $sessions = $DB->get_records(
-                'local_educheckout_core_sessions',
+                'local_educheckoutsms_core_sessions',
                 ['usermodified' => $userid]
             );
             if ($sessions) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Scheduled sessions'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Scheduled sessions'],
                     (object) ['records' => array_values($sessions)]
                 );
             }
@@ -777,24 +777,24 @@ class provider implements
             // Export any adjustment rules this user authored. Like the fee
             // structures, the rule is site configuration; the link is usermodified.
             $adjustrules = $DB->get_records(
-                'local_educheckout_core_adjustrules',
+                'local_educheckoutsms_core_adjustrules',
                 ['usermodified' => $userid]
             );
             if ($adjustrules) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Adjustment rules'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Adjustment rules'],
                     (object) ['records' => array_values($adjustrules)]
                 );
             }
 
             // Export any adjustments this user applied to a student's charge.
             $appliedadjustments = $DB->get_records(
-                'local_educheckout_core_adjustments',
+                'local_educheckoutsms_core_adjustments',
                 ['usermodified' => $userid]
             );
             if ($appliedadjustments) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Adjustments applied'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Adjustments applied'],
                     (object) ['records' => array_values($appliedadjustments)]
                 );
             }
@@ -802,11 +802,11 @@ class provider implements
             // Export this learner's own course applications and any supporting
             // documents they uploaded with them.
             $applications = $DB->get_records(
-                'local_educheckout_core_applications',
+                'local_educheckoutsms_core_applications',
                 ['userid' => $userid]
             );
             if ($applications) {
-                $applicationsubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Course applications'];
+                $applicationsubcontext = [get_string('pluginname', 'local_educheckoutsms_core'), 'Course applications'];
                 writer::with_context($context)->export_data(
                     $applicationsubcontext,
                     (object) ['records' => array_values($applications)]
@@ -814,8 +814,8 @@ class provider implements
                 foreach ($applications as $application) {
                     writer::with_context($context)->export_area_files(
                         $applicationsubcontext,
-                        'local_educheckout_core',
-                        \local_educheckout_core\admission\application_manager::FILEAREA,
+                        'local_educheckoutsms_core',
+                        \local_educheckoutsms_core\admission\application_manager::FILEAREA,
                         $application->id
                     );
                 }
@@ -828,7 +828,7 @@ class provider implements
             // learner's personal data, not the reviewer's, so a reviewer's export
             // must never leak another applicant's admissions statement.
             $reviewedapplications = $DB->get_records(
-                'local_educheckout_core_applications',
+                'local_educheckoutsms_core_applications',
                 ['usermodified' => $userid]
             );
             if ($reviewedapplications) {
@@ -840,7 +840,7 @@ class provider implements
                     ];
                 }, array_values($reviewedapplications));
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Applications reviewed'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Applications reviewed'],
                     (object) ['records' => $auditrecords]
                 );
             }
@@ -849,12 +849,12 @@ class provider implements
             // structures, the capacity is site configuration; the link is
             // usermodified.
             $capacities = $DB->get_records(
-                'local_educheckout_core_admissioncaps',
+                'local_educheckoutsms_core_admissioncaps',
                 ['usermodified' => $userid]
             );
             if ($capacities) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Admissions capacities'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Admissions capacities'],
                     (object) ['records' => array_values($capacities)]
                 );
             }
@@ -864,14 +864,14 @@ class provider implements
             // relationship data.
             $guardianlinks = $DB->get_records_sql(
                 'SELECT g.*
-                   FROM {local_educheckout_core_guardians} g
+                   FROM {local_educheckoutsms_core_guardians} g
                   WHERE g.guardianid = :guardianid
                      OR g.learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
             if ($guardianlinks) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Guardian links'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Guardian links'],
                     (object) ['records' => array_values($guardianlinks)]
                 );
             }
@@ -882,7 +882,7 @@ class provider implements
             // admin's, so an actor-only export must not disclose the relationship.
             $createdlinks = $DB->get_records_sql(
                 'SELECT g.*
-                   FROM {local_educheckout_core_guardians} g
+                   FROM {local_educheckoutsms_core_guardians} g
                   WHERE g.usermodified = :usermodified
                     AND g.guardianid <> :guardianid
                     AND g.learnerid <> :learnerid',
@@ -897,7 +897,7 @@ class provider implements
                     ];
                 }, array_values($createdlinks));
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Guardian links created'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Guardian links created'],
                     (object) ['records' => $auditlinks]
                 );
             }
@@ -907,26 +907,26 @@ class provider implements
             // are principals of the alert, so each sees the full row.
             $arrearsalerts = $DB->get_records_sql(
                 'SELECT a.*
-                   FROM {local_educheckout_core_guardianalerts} a
+                   FROM {local_educheckoutsms_core_guardianalerts} a
                   WHERE a.guardianid = :guardianid
                      OR a.learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
             if ($arrearsalerts) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Guardian arrears alerts'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Guardian arrears alerts'],
                     (object) ['records' => array_values($arrearsalerts)]
                 );
             }
 
             // Export this learner's own attendance marks.
             $attendance = $DB->get_records(
-                'local_educheckout_core_attendance',
+                'local_educheckoutsms_core_attendance',
                 ['userid' => $userid]
             );
             if ($attendance) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Attendance'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Attendance'],
                     (object) ['records' => array_values($attendance)]
                 );
             }
@@ -937,7 +937,7 @@ class provider implements
             // and attendance status are that learner's personal data, so a
             // marker's export must not disclose who else was present or absent.
             $markstaken = $DB->get_records_select(
-                'local_educheckout_core_attendance',
+                'local_educheckoutsms_core_attendance',
                 'usermodified = :usermodified AND userid <> :userid',
                 ['usermodified' => $userid, 'userid' => $userid]
             );
@@ -950,7 +950,7 @@ class provider implements
                     ];
                 }, array_values($markstaken));
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Attendance marks taken'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Attendance marks taken'],
                     (object) ['records' => $markaudit]
                 );
             }
@@ -960,23 +960,23 @@ class provider implements
             // are principals of the alert, so each sees the full row.
             $absencealerts = $DB->get_records_sql(
                 'SELECT a.*
-                   FROM {local_educheckout_core_absencealerts} a
+                   FROM {local_educheckoutsms_core_absencealerts} a
                   WHERE a.guardianid = :guardianid
                      OR a.learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
             if ($absencealerts) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Attendance absence alerts'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Attendance absence alerts'],
                     (object) ['records' => array_values($absencealerts)]
                 );
             }
 
             // Export this learner's own welfare profile.
-            $welfare = $DB->get_records('local_educheckout_core_welfare', ['userid' => $userid]);
+            $welfare = $DB->get_records('local_educheckoutsms_core_welfare', ['userid' => $userid]);
             if ($welfare) {
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Welfare'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Welfare'],
                     (object) ['records' => array_values($welfare)]
                 );
             }
@@ -987,7 +987,7 @@ class provider implements
             // medical and contact details are that learner's personal data, so an
             // editor's export must not disclose them.
             $welfareedited = $DB->get_records_select(
-                'local_educheckout_core_welfare',
+                'local_educheckoutsms_core_welfare',
                 'usermodified = :usermodified AND userid <> :userid',
                 ['usermodified' => $userid, 'userid' => $userid]
             );
@@ -999,15 +999,15 @@ class provider implements
                     ];
                 }, array_values($welfareedited));
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Welfare profiles edited'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Welfare profiles edited'],
                     (object) ['records' => $welfareaudit]
                 );
             }
 
             // Export this learner's own vault documents and their stored files.
-            $documents = $DB->get_records('local_educheckout_core_documents', ['userid' => $userid]);
+            $documents = $DB->get_records('local_educheckoutsms_core_documents', ['userid' => $userid]);
             if ($documents) {
-                $documentsubcontext = [get_string('pluginname', 'local_educheckout_core'), 'Documents'];
+                $documentsubcontext = [get_string('pluginname', 'local_educheckoutsms_core'), 'Documents'];
                 writer::with_context($context)->export_data(
                     $documentsubcontext,
                     (object) ['records' => array_values($documents)]
@@ -1015,8 +1015,8 @@ class provider implements
                 foreach ($documents as $document) {
                     writer::with_context($context)->export_area_files(
                         $documentsubcontext,
-                        'local_educheckout_core',
-                        \local_educheckout_core\welfare\document_manager::FILEAREA,
+                        'local_educheckoutsms_core',
+                        \local_educheckoutsms_core\welfare\document_manager::FILEAREA,
                         $document->id
                     );
                 }
@@ -1028,7 +1028,7 @@ class provider implements
             // the owning learner — since another learner's document is that
             // learner's personal data.
             $documentsuploaded = $DB->get_records_select(
-                'local_educheckout_core_documents',
+                'local_educheckoutsms_core_documents',
                 'usermodified = :usermodified AND userid <> :userid',
                 ['usermodified' => $userid, 'userid' => $userid]
             );
@@ -1040,7 +1040,7 @@ class provider implements
                     ];
                 }, array_values($documentsuploaded));
                 writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'local_educheckout_core'), 'Documents uploaded'],
+                    [get_string('pluginname', 'local_educheckoutsms_core'), 'Documents uploaded'],
                     (object) ['records' => $documentaudit]
                 );
             }
@@ -1063,88 +1063,88 @@ class provider implements
 
         // Remove the issued certificate documents before their rows.
         self::delete_certificate_files(
-            $DB->get_fieldset_select('local_educheckout_core_certificates', 'id', '')
+            $DB->get_fieldset_select('local_educheckoutsms_core_certificates', 'id', '')
         );
 
         // Invoices hold personal financial data and reference payments, so
         // their documents and rows go before the payment rows.
         self::delete_invoice_files(
-            $DB->get_fieldset_select('local_educheckout_core_invoices', 'id', '')
+            $DB->get_fieldset_select('local_educheckoutsms_core_invoices', 'id', '')
         );
 
         // Remove every application's supporting documents before their rows.
         self::delete_application_files(
-            $DB->get_fieldset_select('local_educheckout_core_applications', 'id', '')
+            $DB->get_fieldset_select('local_educheckoutsms_core_applications', 'id', '')
         );
 
         // Remove every vault document's stored file before its metadata row.
         self::delete_document_files(
-            $DB->get_fieldset_select('local_educheckout_core_documents', 'id', '')
+            $DB->get_fieldset_select('local_educheckoutsms_core_documents', 'id', '')
         );
 
-        $DB->delete_records('local_educheckout_core_users');
+        $DB->delete_records('local_educheckoutsms_core_users');
         // Absence alerts reference attendance marks, so they go before the
         // marks. Both are per-learner data with no further dependants.
-        $DB->delete_records('local_educheckout_core_absencealerts');
-        $DB->delete_records('local_educheckout_core_attendance');
+        $DB->delete_records('local_educheckoutsms_core_absencealerts');
+        $DB->delete_records('local_educheckoutsms_core_attendance');
         // Invoice, allocation, adjustment, and webhook-event rows reference
         // payments or charges, so they go before those tables.
-        $DB->delete_records('local_educheckout_core_invoices');
-        $DB->delete_records('local_educheckout_core_allocations');
-        $DB->delete_records('local_educheckout_core_adjustments');
+        $DB->delete_records('local_educheckoutsms_core_invoices');
+        $DB->delete_records('local_educheckoutsms_core_allocations');
+        $DB->delete_records('local_educheckoutsms_core_adjustments');
         // Arrears alerts reference charges, so they go before the charge rows.
-        $DB->delete_records('local_educheckout_core_guardianalerts');
-        $DB->delete_records('local_educheckout_core_charges');
-        $DB->delete_records('local_educheckout_core_stripe_events');
-        $DB->delete_records('local_educheckout_core_payments');
-        $DB->delete_records('local_educheckout_core_certificates');
-        $DB->delete_records('local_educheckout_core_enrolments');
-        $DB->delete_records('local_educheckout_core_applications');
-        $DB->delete_records('local_educheckout_core_guardians');
+        $DB->delete_records('local_educheckoutsms_core_guardianalerts');
+        $DB->delete_records('local_educheckoutsms_core_charges');
+        $DB->delete_records('local_educheckoutsms_core_stripe_events');
+        $DB->delete_records('local_educheckoutsms_core_payments');
+        $DB->delete_records('local_educheckoutsms_core_certificates');
+        $DB->delete_records('local_educheckoutsms_core_enrolments');
+        $DB->delete_records('local_educheckoutsms_core_applications');
+        $DB->delete_records('local_educheckoutsms_core_guardians');
         // Welfare profiles are per-learner rows with no dependants.
-        $DB->delete_records('local_educheckout_core_welfare');
+        $DB->delete_records('local_educheckoutsms_core_welfare');
         // Vault document files were removed above; drop their metadata rows.
-        $DB->delete_records('local_educheckout_core_documents');
+        $DB->delete_records('local_educheckoutsms_core_documents');
 
         // Templates and fee structures are shared configuration, not per-user
         // rows; anonymise the authoring reference rather than deleting them.
         $DB->set_field_select(
-            'local_educheckout_core_certtemplates',
+            'local_educheckoutsms_core_certtemplates',
             'usermodified',
             0,
             'usermodified <> ?',
             [0]
         );
         $DB->set_field_select(
-            'local_educheckout_core_feestructures',
+            'local_educheckoutsms_core_feestructures',
             'usermodified',
             0,
             'usermodified <> ?',
             [0]
         );
         $DB->set_field_select(
-            'local_educheckout_core_adjustrules',
+            'local_educheckoutsms_core_adjustrules',
             'usermodified',
             0,
             'usermodified <> ?',
             [0]
         );
         $DB->set_field_select(
-            'local_educheckout_core_admissioncaps',
+            'local_educheckoutsms_core_admissioncaps',
             'usermodified',
             0,
             'usermodified <> ?',
             [0]
         );
         $DB->set_field_select(
-            'local_educheckout_core_resources',
+            'local_educheckoutsms_core_resources',
             'usermodified',
             0,
             'usermodified <> ?',
             [0]
         );
         $DB->set_field_select(
-            'local_educheckout_core_sessions',
+            'local_educheckoutsms_core_sessions',
             'usermodified',
             0,
             'usermodified <> ?',
@@ -1170,7 +1170,7 @@ class provider implements
             // Remove the issued certificate documents before their rows.
             self::delete_certificate_files(
                 $DB->get_fieldset_select(
-                    'local_educheckout_core_certificates',
+                    'local_educheckoutsms_core_certificates',
                     'id',
                     'userid = :userid',
                     ['userid' => $userid]
@@ -1180,7 +1180,7 @@ class provider implements
             // Remove this user's invoice documents before their rows.
             self::delete_invoice_files(
                 $DB->get_fieldset_select(
-                    'local_educheckout_core_invoices',
+                    'local_educheckoutsms_core_invoices',
                     'id',
                     'userid = :userid',
                     ['userid' => $userid]
@@ -1190,7 +1190,7 @@ class provider implements
             // Remove this applicant's supporting documents before their rows.
             self::delete_application_files(
                 $DB->get_fieldset_select(
-                    'local_educheckout_core_applications',
+                    'local_educheckoutsms_core_applications',
                     'id',
                     'userid = :userid',
                     ['userid' => $userid]
@@ -1200,78 +1200,78 @@ class provider implements
             // Remove this learner's vault document files before their rows.
             self::delete_document_files(
                 $DB->get_fieldset_select(
-                    'local_educheckout_core_documents',
+                    'local_educheckoutsms_core_documents',
                     'id',
                     'userid = :userid',
                     ['userid' => $userid]
                 )
             );
 
-            $DB->delete_records('local_educheckout_core_users', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_users', ['userid' => $userid]);
             // Absence alerts naming this user as either party — the notified
             // guardian or the absent learner — go before the attendance marks
             // they reference (an alert about this learner points at a mark of
             // theirs, deleted next).
             $DB->delete_records_select(
-                'local_educheckout_core_absencealerts',
+                'local_educheckoutsms_core_absencealerts',
                 'guardianid = :guardianid OR learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
             // This learner's own attendance marks go; this user's authorship of
             // another learner's marks is anonymised below, not deleted.
-            $DB->delete_records('local_educheckout_core_attendance', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_attendance', ['userid' => $userid]);
             // This learner's own welfare profile goes; this user's authorship of
             // another learner's profile is anonymised below, not deleted.
-            $DB->delete_records('local_educheckout_core_welfare', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_welfare', ['userid' => $userid]);
             // This learner's own vault documents go (files removed above); this
             // user's uploads for other learners are anonymised below, not deleted.
-            $DB->delete_records('local_educheckout_core_documents', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_documents', ['userid' => $userid]);
             // Invoice, allocation, and webhook-event rows reference payments (and
             // allocations reference charges), so they go before those tables.
-            $DB->delete_records('local_educheckout_core_invoices', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_invoices', ['userid' => $userid]);
             $DB->delete_records_select(
-                'local_educheckout_core_allocations',
-                'chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                'local_educheckoutsms_core_allocations',
+                'chargeid IN (SELECT id FROM {local_educheckoutsms_core_charges} WHERE userid = :userid)',
                 ['userid' => $userid]
             );
             $DB->delete_records_select(
-                'local_educheckout_core_adjustments',
-                'chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid = :userid)',
+                'local_educheckoutsms_core_adjustments',
+                'chargeid IN (SELECT id FROM {local_educheckoutsms_core_charges} WHERE userid = :userid)',
                 ['userid' => $userid]
             );
             // Arrears alerts naming this user as either party — the notified
             // guardian or the learner in arrears — go before the charge rows,
             // since an alert references a charge.
             $DB->delete_records_select(
-                'local_educheckout_core_guardianalerts',
+                'local_educheckoutsms_core_guardianalerts',
                 'guardianid = :guardianid OR learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
-            $DB->delete_records('local_educheckout_core_charges', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_charges', ['userid' => $userid]);
             // Anonymise this admin's authorship of any other student's charge.
             $DB->set_field(
-                'local_educheckout_core_charges',
+                'local_educheckoutsms_core_charges',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
             );
             $DB->delete_records_select(
-                'local_educheckout_core_stripe_events',
-                'paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid = :userid)',
+                'local_educheckoutsms_core_stripe_events',
+                'paymentid IN (SELECT id FROM {local_educheckoutsms_core_payments} WHERE userid = :userid)',
                 ['userid' => $userid]
             );
-            $DB->delete_records('local_educheckout_core_payments', ['userid' => $userid]);
-            $DB->delete_records('local_educheckout_core_certificates', ['userid' => $userid]);
-            $DB->delete_records('local_educheckout_core_enrolments', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_payments', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_certificates', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_enrolments', ['userid' => $userid]);
             // The learner's own applications go; a reviewer's authorship of any
             // other student's application is anonymised below, not deleted.
-            $DB->delete_records('local_educheckout_core_applications', ['userid' => $userid]);
+            $DB->delete_records('local_educheckoutsms_core_applications', ['userid' => $userid]);
             // A guardian link is personal data for both parties, so a link where
             // the user is the guardian or the followed learner is removed; a link
             // between two other users that this user merely created is anonymised
             // below.
             $DB->delete_records_select(
-                'local_educheckout_core_guardians',
+                'local_educheckoutsms_core_guardians',
                 'guardianid = :guardianid OR learnerid = :learnerid',
                 ['guardianid' => $userid, 'learnerid' => $userid]
             );
@@ -1279,19 +1279,19 @@ class provider implements
             // Anonymise this admin's authorship of any shared template or
             // fee structure.
             $DB->set_field(
-                'local_educheckout_core_certtemplates',
+                'local_educheckoutsms_core_certtemplates',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
             );
             $DB->set_field(
-                'local_educheckout_core_feestructures',
+                'local_educheckoutsms_core_feestructures',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
             );
             $DB->set_field(
-                'local_educheckout_core_adjustrules',
+                'local_educheckoutsms_core_adjustrules',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1299,7 +1299,7 @@ class provider implements
             // Anonymise this admin's authorship of an adjustment applied to
             // another student's charge (their own charges' adjustments are gone).
             $DB->set_field(
-                'local_educheckout_core_adjustments',
+                'local_educheckoutsms_core_adjustments',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1307,14 +1307,14 @@ class provider implements
             // Anonymise this reviewer's authorship of any other student's
             // application (their own applications are already deleted above).
             $DB->set_field(
-                'local_educheckout_core_applications',
+                'local_educheckoutsms_core_applications',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
             );
             // Anonymise this admin's authorship of any course capacity.
             $DB->set_field(
-                'local_educheckout_core_admissioncaps',
+                'local_educheckoutsms_core_admissioncaps',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1322,21 +1322,21 @@ class provider implements
             // Anonymise this admin's authorship of a guardian link between two
             // other users (links naming this user as a party are deleted above).
             $DB->set_field(
-                'local_educheckout_core_guardians',
+                'local_educheckoutsms_core_guardians',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
             );
             // Anonymise this admin's authorship of any bookable resource.
             $DB->set_field(
-                'local_educheckout_core_resources',
+                'local_educheckoutsms_core_resources',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
             );
             // Anonymise this admin's authorship of any scheduled session.
             $DB->set_field(
-                'local_educheckout_core_sessions',
+                'local_educheckoutsms_core_sessions',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1344,7 +1344,7 @@ class provider implements
             // Anonymise this user's authorship of another learner's attendance
             // mark (their own marks are already deleted above).
             $DB->set_field(
-                'local_educheckout_core_attendance',
+                'local_educheckoutsms_core_attendance',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1352,7 +1352,7 @@ class provider implements
             // Anonymise this user's authorship of another learner's welfare
             // profile (their own profile is already deleted above).
             $DB->set_field(
-                'local_educheckout_core_welfare',
+                'local_educheckoutsms_core_welfare',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1360,7 +1360,7 @@ class provider implements
             // Anonymise this user's upload of another learner's vault document
             // (their own documents are already deleted above).
             $DB->set_field(
-                'local_educheckout_core_documents',
+                'local_educheckoutsms_core_documents',
                 'usermodified',
                 0,
                 ['usermodified' => $userid]
@@ -1392,55 +1392,55 @@ class provider implements
 
         // Remove the issued certificate documents before their rows.
         self::delete_certificate_files(
-            $DB->get_fieldset_select('local_educheckout_core_certificates', 'id', "userid $insql", $inparams)
+            $DB->get_fieldset_select('local_educheckoutsms_core_certificates', 'id', "userid $insql", $inparams)
         );
 
         // Remove these users' invoice documents before their rows.
         self::delete_invoice_files(
-            $DB->get_fieldset_select('local_educheckout_core_invoices', 'id', "userid $insql", $inparams)
+            $DB->get_fieldset_select('local_educheckoutsms_core_invoices', 'id', "userid $insql", $inparams)
         );
 
         // Remove these applicants' supporting documents before their rows.
         self::delete_application_files(
-            $DB->get_fieldset_select('local_educheckout_core_applications', 'id', "userid $insql", $inparams)
+            $DB->get_fieldset_select('local_educheckoutsms_core_applications', 'id', "userid $insql", $inparams)
         );
 
         // Remove these learners' vault document files before their rows.
         self::delete_document_files(
-            $DB->get_fieldset_select('local_educheckout_core_documents', 'id', "userid $insql", $inparams)
+            $DB->get_fieldset_select('local_educheckoutsms_core_documents', 'id', "userid $insql", $inparams)
         );
 
-        $DB->delete_records_select('local_educheckout_core_users', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_users', "userid $insql", $inparams);
         // Absence alerts naming any of these users as a party go before the
         // attendance marks they reference. Distinct parameter sets so the two IN
         // clauses do not collide.
         [$abgsql, $abgparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'abgpn');
         [$ablsql, $ablparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'ablpn');
         $DB->delete_records_select(
-            'local_educheckout_core_absencealerts',
+            'local_educheckoutsms_core_absencealerts',
             "guardianid $abgsql OR learnerid $ablsql",
             array_merge($abgparams, $ablparams)
         );
         // These learners' own attendance marks go; their authorship of another
         // learner's marks is anonymised below, not deleted.
-        $DB->delete_records_select('local_educheckout_core_attendance', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_attendance', "userid $insql", $inparams);
         // These learners' own welfare profiles go; their authorship of another
         // learner's profile is anonymised below, not deleted.
-        $DB->delete_records_select('local_educheckout_core_welfare', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_welfare', "userid $insql", $inparams);
         // These learners' own vault documents go (files removed above); their
         // uploads for other learners are anonymised below, not deleted.
-        $DB->delete_records_select('local_educheckout_core_documents', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_documents', "userid $insql", $inparams);
         // Invoice, allocation, and webhook-event rows reference payments (and
         // allocations reference charges), so they go before those tables.
-        $DB->delete_records_select('local_educheckout_core_invoices', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_invoices', "userid $insql", $inparams);
         $DB->delete_records_select(
-            'local_educheckout_core_allocations',
-            "chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid $insql)",
+            'local_educheckoutsms_core_allocations',
+            "chargeid IN (SELECT id FROM {local_educheckoutsms_core_charges} WHERE userid $insql)",
             $inparams
         );
         $DB->delete_records_select(
-            'local_educheckout_core_adjustments',
-            "chargeid IN (SELECT id FROM {local_educheckout_core_charges} WHERE userid $insql)",
+            'local_educheckoutsms_core_adjustments',
+            "chargeid IN (SELECT id FROM {local_educheckoutsms_core_charges} WHERE userid $insql)",
             $inparams
         );
         // Arrears alerts naming any of these users as a party go before the
@@ -1449,37 +1449,37 @@ class provider implements
         [$gasql, $gaparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'gapn');
         [$lasql, $laparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'lapn');
         $DB->delete_records_select(
-            'local_educheckout_core_guardianalerts',
+            'local_educheckoutsms_core_guardianalerts',
             "guardianid $gasql OR learnerid $lasql",
             array_merge($gaparams, $laparams)
         );
-        $DB->delete_records_select('local_educheckout_core_charges', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_charges', "userid $insql", $inparams);
         // Anonymise these admins' authorship of any other student's charge.
         $DB->set_field_select(
-            'local_educheckout_core_charges',
+            'local_educheckoutsms_core_charges',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->delete_records_select(
-            'local_educheckout_core_stripe_events',
-            "paymentid IN (SELECT id FROM {local_educheckout_core_payments} WHERE userid $insql)",
+            'local_educheckoutsms_core_stripe_events',
+            "paymentid IN (SELECT id FROM {local_educheckoutsms_core_payments} WHERE userid $insql)",
             $inparams
         );
-        $DB->delete_records_select('local_educheckout_core_payments', "userid $insql", $inparams);
-        $DB->delete_records_select('local_educheckout_core_certificates', "userid $insql", $inparams);
-        $DB->delete_records_select('local_educheckout_core_enrolments', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_payments', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_certificates', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_enrolments', "userid $insql", $inparams);
         // The applicants' own applications go; a reviewer's authorship of any
         // other student's application is anonymised below, not deleted.
-        $DB->delete_records_select('local_educheckout_core_applications', "userid $insql", $inparams);
+        $DB->delete_records_select('local_educheckoutsms_core_applications', "userid $insql", $inparams);
         // Guardian links naming any of these users as a party are removed; links
         // they merely created between other users are anonymised below. Distinct
         // parameter sets so the two IN clauses do not reuse the same placeholders.
         [$gsql, $gparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'gpn');
         [$lsql, $lparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'lpn');
         $DB->delete_records_select(
-            'local_educheckout_core_guardians',
+            'local_educheckoutsms_core_guardians',
             "guardianid $gsql OR learnerid $lsql",
             array_merge($gparams, $lparams)
         );
@@ -1487,63 +1487,63 @@ class provider implements
         // Anonymise these admins' authorship of any shared template or
         // fee structure.
         $DB->set_field_select(
-            'local_educheckout_core_certtemplates',
+            'local_educheckoutsms_core_certtemplates',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_feestructures',
+            'local_educheckoutsms_core_feestructures',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_adjustrules',
+            'local_educheckoutsms_core_adjustrules',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_adjustments',
+            'local_educheckoutsms_core_adjustments',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_applications',
+            'local_educheckoutsms_core_applications',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_admissioncaps',
+            'local_educheckoutsms_core_admissioncaps',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_resources',
+            'local_educheckoutsms_core_resources',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_sessions',
+            'local_educheckoutsms_core_sessions',
             'usermodified',
             0,
             "usermodified $insql",
             $inparams
         );
         $DB->set_field_select(
-            'local_educheckout_core_guardians',
+            'local_educheckoutsms_core_guardians',
             'usermodified',
             0,
             "usermodified $insql",
@@ -1552,7 +1552,7 @@ class provider implements
         // Anonymise these users' authorship of another learner's attendance
         // marks (their own marks are already deleted above).
         $DB->set_field_select(
-            'local_educheckout_core_attendance',
+            'local_educheckoutsms_core_attendance',
             'usermodified',
             0,
             "usermodified $insql",
@@ -1561,7 +1561,7 @@ class provider implements
         // Anonymise these users' authorship of another learner's welfare profile
         // (their own profiles are already deleted above).
         $DB->set_field_select(
-            'local_educheckout_core_welfare',
+            'local_educheckoutsms_core_welfare',
             'usermodified',
             0,
             "usermodified $insql",
@@ -1570,7 +1570,7 @@ class provider implements
         // Anonymise these users' upload of another learner's vault document
         // (their own documents are already deleted above).
         $DB->set_field_select(
-            'local_educheckout_core_documents',
+            'local_educheckoutsms_core_documents',
             'usermodified',
             0,
             "usermodified $insql",
@@ -1598,8 +1598,8 @@ class provider implements
         foreach ($certids as $certid) {
             $fs->delete_area_files(
                 $systemcontextid,
-                'local_educheckout_core',
-                \local_educheckout_core\certificate\manager::FILEAREA,
+                'local_educheckoutsms_core',
+                \local_educheckoutsms_core\certificate\manager::FILEAREA,
                 (int) $certid
             );
         }
@@ -1625,8 +1625,8 @@ class provider implements
         foreach ($invoiceids as $invoiceid) {
             $fs->delete_area_files(
                 $systemcontextid,
-                'local_educheckout_core',
-                \local_educheckout_core\invoice\manager::FILEAREA,
+                'local_educheckoutsms_core',
+                \local_educheckoutsms_core\invoice\manager::FILEAREA,
                 (int) $invoiceid
             );
         }
@@ -1652,8 +1652,8 @@ class provider implements
         foreach ($applicationids as $applicationid) {
             $fs->delete_area_files(
                 $systemcontextid,
-                'local_educheckout_core',
-                \local_educheckout_core\admission\application_manager::FILEAREA,
+                'local_educheckoutsms_core',
+                \local_educheckoutsms_core\admission\application_manager::FILEAREA,
                 (int) $applicationid
             );
         }
@@ -1680,8 +1680,8 @@ class provider implements
         foreach ($documentids as $documentid) {
             $fs->delete_area_files(
                 $systemcontextid,
-                'local_educheckout_core',
-                \local_educheckout_core\welfare\document_manager::FILEAREA,
+                'local_educheckoutsms_core',
+                \local_educheckoutsms_core\welfare\document_manager::FILEAREA,
                 (int) $documentid
             );
         }

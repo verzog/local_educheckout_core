@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Create and edit certificate templates for the EduCheckout Platform.
+ * Create and edit certificate templates for the EducheckoutSMS Platform.
  *
  * The body is authored in a WYSIWYG editor whose file area (system context,
  * itemid = template id) holds embedded images. A new template is inserted
  * first so its id is available to key that file area, then the processed body
  * (with @@PLUGINFILE@@ references) is saved.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -38,17 +38,17 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
 
-use local_educheckout_core\certificate\template_manager;
-use local_educheckout_core\form\template_form;
+use local_educheckoutsms_core\certificate\template_manager;
+use local_educheckoutsms_core\form\template_form;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_templates');
+admin_externalpage_setup('local_educheckoutsms_core_templates');
 
 $id        = optional_param('id', 0, PARAM_INT);
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$listurl   = new moodle_url('/local/educheckout_core/templates.php');
-$editurl   = new moodle_url('/local/educheckout_core/template_edit.php', ['id' => $id]);
+$listurl   = new moodle_url('/local/educheckoutsms_core/templates.php');
+$editurl   = new moodle_url('/local/educheckoutsms_core/template_edit.php', ['id' => $id]);
 $PAGE->set_url($editurl);
 
 $editoroptions = [
@@ -159,7 +159,7 @@ echo $OUTPUT->heading(get_string($id ? 'template_edit' : 'template_add', $compon
 if ($id) {
     echo html_writer::div(
         html_writer::link(
-            new moodle_url('/local/educheckout_core/template_preview.php', ['id' => $id]),
+            new moodle_url('/local/educheckoutsms_core/template_preview.php', ['id' => $id]),
             get_string('template_preview', $component),
             ['class' => 'btn btn-secondary', 'target' => '_blank']
         )

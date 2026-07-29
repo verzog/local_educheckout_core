@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,14 +13,14 @@
 /**
  * Form a learner uses to apply to enrol in a course.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\admission\form;
+namespace local_educheckoutsms_core\admission\form;
 
-use local_educheckout_core\admission\application_manager;
+use local_educheckoutsms_core\admission\application_manager;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -29,7 +29,7 @@ require_once($CFG->libdir . '/formslib.php');
 /**
  * Apply form: pick a course and add a supporting statement.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -41,7 +41,7 @@ class apply_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         // Course to apply to: the standard course picker, but never the front
         // page and not limited to courses the learner is already enrolled in —
@@ -95,7 +95,7 @@ class apply_form extends \moodleform {
             $courseid > 0
             && application_manager::has_active_application((int) $USER->id, $courseid)
         ) {
-            $errors['courseid'] = get_string('application_duplicate', 'local_educheckout_core');
+            $errors['courseid'] = get_string('application_duplicate', 'local_educheckoutsms_core');
         }
 
         return $errors;

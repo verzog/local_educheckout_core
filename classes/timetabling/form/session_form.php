@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,19 +13,19 @@
 /**
  * Add / edit form for a scheduled session.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\timetabling\form;
+namespace local_educheckoutsms_core\timetabling\form;
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Captures a session's resource, course, title, and time window.
@@ -34,7 +34,7 @@ use local_educheckout_core\timetabling\schedule_manager;
  * double-books the chosen resource, so the friendly error appears inline; the
  * schedule manager still re-checks under a lock as the authoritative guard.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -46,7 +46,7 @@ class session_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $mform->addElement('hidden', 'id', 0);
         $mform->setType('id', PARAM_INT);
@@ -114,14 +114,14 @@ class session_form extends \moodleform {
         $start = (int) ($data['starttime'] ?? 0);
         $end = (int) ($data['endtime'] ?? 0);
         if ($end <= $start) {
-            $errors['endtime'] = get_string('session_time_invalid', 'local_educheckout_core');
+            $errors['endtime'] = get_string('session_time_invalid', 'local_educheckoutsms_core');
             return $errors;
         }
 
         $resourceid = (int) ($data['resourceid'] ?? 0);
         $excludeid = (int) ($data['id'] ?? 0);
         if ($resourceid > 0 && schedule_manager::has_conflict($resourceid, $start, $end, $excludeid)) {
-            $errors['starttime'] = get_string('session_conflict', 'local_educheckout_core');
+            $errors['starttime'] = get_string('session_conflict', 'local_educheckoutsms_core');
         }
 
         return $errors;

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform guardian manager.
+ * Unit tests for the EducheckoutSMS Platform guardian manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\guardian;
+namespace local_educheckoutsms_core\guardian;
 
 /**
  * Tests guardian-to-learner link storage and lookups.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\guardian\guardian_manager
+ * @covers     \local_educheckoutsms_core\guardian\guardian_manager
  */
 final class guardian_manager_test extends \advanced_testcase {
     /** @var \stdClass The guardian user. */
@@ -183,7 +183,7 @@ final class guardian_manager_test extends \advanced_testcase {
             guardian_manager::get($granted)->consentstatus
         );
 
-        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        set_config('guardian_consent_required', 1, 'local_educheckoutsms_core');
         $other = $this->getDataGenerator()->create_user();
         $pending = guardian_manager::link((int) $this->guardian->id, (int) $other->id);
         $this->assertSame(
@@ -198,7 +198,7 @@ final class guardian_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_pending_link_withholds_access(): void {
-        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        set_config('guardian_consent_required', 1, 'local_educheckoutsms_core');
         $id = guardian_manager::link((int) $this->guardian->id, (int) $this->learner->id);
 
         // While pending, the guardian sees nothing...
@@ -225,7 +225,7 @@ final class guardian_manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_grant_consent_is_scoped(): void {
-        set_config('guardian_consent_required', 1, 'local_educheckout_core');
+        set_config('guardian_consent_required', 1, 'local_educheckoutsms_core');
         $id = guardian_manager::link((int) $this->guardian->id, (int) $this->learner->id);
 
         $other = $this->getDataGenerator()->create_user();
@@ -259,10 +259,10 @@ final class guardian_manager_test extends \advanced_testcase {
     public function test_is_enabled_kill_switch(): void {
         $this->assertFalse(guardian_manager::is_enabled());
 
-        set_config('guardians_enabled', 1, 'local_educheckout_core');
+        set_config('guardians_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(guardian_manager::is_enabled());
 
-        set_config('guardians_enabled', 0, 'local_educheckout_core');
+        set_config('guardians_enabled', 0, 'local_educheckoutsms_core');
         $this->assertFalse(guardian_manager::is_enabled());
     }
 }

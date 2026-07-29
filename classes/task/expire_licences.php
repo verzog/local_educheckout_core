@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,16 +13,16 @@
 /**
  * Expiry sweep for purchased term pathway licences.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\licence_manager;
-use local_educheckout_core\messenger;
-use local_educheckout_core\pathway_registry;
+use local_educheckoutsms_core\licence_manager;
+use local_educheckoutsms_core\messenger;
+use local_educheckoutsms_core\pathway_registry;
 
 /**
  * Warns about, then revokes, purchased term pathway licences.
@@ -37,7 +37,7 @@ use local_educheckout_core\pathway_registry;
  * check, the licensed state stays consistent for every reader until the sweep
  * runs; a lapsed licence keeps working for at most a day.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -48,7 +48,7 @@ class expire_licences extends \core\task\scheduled_task {
      * @return string The localised task name.
      */
     public function get_name(): string {
-        return get_string('task_expire_licences', 'local_educheckout_core');
+        return get_string('task_expire_licences', 'local_educheckoutsms_core');
     }
 
     /**
@@ -59,8 +59,8 @@ class expire_licences extends \core\task\scheduled_task {
     public function execute(): void {
         // Kill-switch (CLAUDE.md §8): unticking pauses both the warning and the
         // revocation, for example during a billing dispute, without a code change.
-        if ((string) get_config('local_educheckout_core', 'enable_licence_expiry') === '0') {
-            mtrace('local_educheckout_core: licence expiry sweep is disabled; skipping.');
+        if ((string) get_config('local_educheckoutsms_core', 'enable_licence_expiry') === '0') {
+            mtrace('local_educheckoutsms_core: licence expiry sweep is disabled; skipping.');
             return;
         }
 
@@ -85,7 +85,7 @@ class expire_licences extends \core\task\scheduled_task {
             if ($expiry <= $now) {
                 licence_manager::revoke_pathway($pathway);
                 $expired++;
-                mtrace('local_educheckout_core: revoked expired licence for pathway "' . $pathway . '".');
+                mtrace('local_educheckoutsms_core: revoked expired licence for pathway "' . $pathway . '".');
             } else if ($expiry <= $now + $warnwindow) {
                 // Within the warning window. Warn once per term, and only while
                 // notifications are enabled: gating the warned flag on the
@@ -97,12 +97,12 @@ class expire_licences extends \core\task\scheduled_task {
                     $this->warn_admins($pathway, $expiry);
                     licence_manager::mark_expiry_warned($pathway, $expiry);
                     $warned++;
-                    mtrace('local_educheckout_core: warned about the soon-to-lapse licence for pathway "' . $pathway . '".');
+                    mtrace('local_educheckoutsms_core: warned about the soon-to-lapse licence for pathway "' . $pathway . '".');
                 }
             }
         }
 
-        mtrace('local_educheckout_core: warned ' . $warned . ' and expired ' . $expired . ' term licence(s).');
+        mtrace('local_educheckoutsms_core: warned ' . $warned . ' and expired ' . $expired . ' term licence(s).');
     }
 
     /**
@@ -122,8 +122,8 @@ class expire_licences extends \core\task\scheduled_task {
             'days'    => max(0, (int) ceil(($expiry - time()) / DAYSECS)),
         ];
 
-        $subject = get_string('notification_licence_expiry_subject', 'local_educheckout_core', $data);
-        $body = get_string('notification_licence_expiry_body', 'local_educheckout_core', $data);
+        $subject = get_string('notification_licence_expiry_subject', 'local_educheckoutsms_core', $data);
+        $body = get_string('notification_licence_expiry_body', 'local_educheckoutsms_core', $data);
 
         messenger::notify_admins('licence_expiry', $subject, $body);
     }
@@ -140,8 +140,8 @@ class expire_licences extends \core\task\scheduled_task {
     private function pathway_label(string $pathway): string {
         $key = 'pathway_' . $pathway;
 
-        if (get_string_manager()->string_exists($key, 'local_educheckout_core')) {
-            return get_string($key, 'local_educheckout_core');
+        if (get_string_manager()->string_exists($key, 'local_educheckoutsms_core')) {
+            return get_string($key, 'local_educheckoutsms_core');
         }
 
         return $pathway;

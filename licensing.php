@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,7 +11,7 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Licence and tier management page for the EduCheckout Platform.
+ * Licence and tier management page for the EducheckoutSMS Platform.
  *
  * Sets the site's licensed billing tier and grants or revokes per-pathway
  * activation licences. All writes go through licence_manager; this page is
@@ -19,7 +19,7 @@
  * this page remains the manual path for offline sales, complimentary grants,
  * and revocation.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -39,16 +39,16 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
 
-use local_educheckout_core\base_provider;
-use local_educheckout_core\licence_manager;
-use local_educheckout_core\pathway_registry;
-use local_educheckout_core\payment\purchase;
-use local_educheckout_core\form\licence_tier_form;
+use local_educheckoutsms_core\base_provider;
+use local_educheckoutsms_core\licence_manager;
+use local_educheckoutsms_core\pathway_registry;
+use local_educheckoutsms_core\payment\purchase;
+use local_educheckoutsms_core\form\licence_tier_form;
 
-admin_externalpage_setup('local_educheckout_core_licensing');
+admin_externalpage_setup('local_educheckoutsms_core_licensing');
 
-$component = 'local_educheckout_core';
-$pageurl   = new moodle_url('/local/educheckout_core/licensing.php');
+$component = 'local_educheckoutsms_core';
+$pageurl   = new moodle_url('/local/educheckoutsms_core/licensing.php');
 
 $action  = optional_param('action', '', PARAM_ALPHA);
 $pathway = optional_param('pathway', '', PARAM_ALPHANUMEXT);

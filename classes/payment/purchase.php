@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,17 +11,17 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Payment-driven pathway licence purchases for the EduCheckout Platform.
+ * Payment-driven pathway licence purchases for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
-use local_educheckout_core\licence_manager;
-use local_educheckout_core\pathway_registry;
+use local_educheckoutsms_core\licence_manager;
+use local_educheckoutsms_core\pathway_registry;
 
 /**
  * Turns a settled Stripe payment into a term pathway licence.
@@ -38,7 +38,7 @@ use local_educheckout_core\pathway_registry;
  * only new trust surface is reading the price back before recording, and
  * granting a licence keyed to the paying ledger row so redelivery is a no-op.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -71,7 +71,7 @@ class purchase {
      * @return string          The configured price id, trimmed, or ''.
      */
     public static function price_id(string $pathway): string {
-        $priceid = get_config('local_educheckout_core', self::CONFIG_PRICE_PREFIX . $pathway);
+        $priceid = get_config('local_educheckoutsms_core', self::CONFIG_PRICE_PREFIX . $pathway);
 
         return is_string($priceid) ? trim($priceid) : '';
     }
@@ -82,7 +82,7 @@ class purchase {
      * @return int The term length in months (at least 1).
      */
     public static function term_months(): int {
-        $months = (int) get_config('local_educheckout_core', self::CONFIG_TERM_MONTHS);
+        $months = (int) get_config('local_educheckoutsms_core', self::CONFIG_TERM_MONTHS);
 
         return $months > 0 ? $months : self::DEFAULT_TERM_MONTHS;
     }
@@ -163,16 +163,16 @@ class purchase {
         ?\moodle_url $cancelurl = null
     ): \moodle_url {
         if (!manager::is_enabled()) {
-            throw new \moodle_exception('error_payments_disabled', 'local_educheckout_core');
+            throw new \moodle_exception('error_payments_disabled', 'local_educheckoutsms_core');
         }
 
         if (!pathway_registry::is_known($pathway)) {
-            throw new \moodle_exception('error_pathway_not_found', 'local_educheckout_core');
+            throw new \moodle_exception('error_pathway_not_found', 'local_educheckoutsms_core');
         }
 
         $priceid = self::price_id($pathway);
         if ($priceid === '') {
-            throw new \moodle_exception('error_licence_not_purchasable', 'local_educheckout_core');
+            throw new \moodle_exception('error_licence_not_purchasable', 'local_educheckoutsms_core');
         }
 
         // Refuse a redundant purchase for a pathway that is already actively
@@ -184,20 +184,20 @@ class purchase {
         $currentexpiry = licence_manager::get_pathway_expiry($pathway);
         $active = licence_manager::is_pathway_licensed($pathway) && ($currentexpiry === 0 || $currentexpiry > time());
         if ($active && !self::within_renewal_window($currentexpiry)) {
-            throw new \moodle_exception('error_licence_already_active', 'local_educheckout_core');
+            throw new \moodle_exception('error_licence_already_active', 'local_educheckoutsms_core');
         }
 
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
-            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
+            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckoutsms_core');
         }
 
         $successurl = $successurl ?? new \moodle_url(
-            '/local/educheckout_core/payment_return.php',
+            '/local/educheckoutsms_core/payment_return.php',
             ['status' => 'success']
         );
         $cancelurl = $cancelurl ?? new \moodle_url(
-            '/local/educheckout_core/payment_return.php',
+            '/local/educheckoutsms_core/payment_return.php',
             ['status' => 'cancelled']
         );
 
@@ -213,7 +213,7 @@ class purchase {
             'pathway' => self::pathway_label($pathway),
             'months'  => $termmonths,
         ];
-        $description = get_string('licence_purchase_desc', 'local_educheckout_core', $descdata);
+        $description = get_string('licence_purchase_desc', 'local_educheckoutsms_core', $descdata);
 
         // In-flight lock: refuse a second licence checkout for this pathway while
         // one is still awaiting settlement, so a double-click, back-submit, or a
@@ -222,22 +222,22 @@ class purchase {
         // and the record() below one critical section, so two concurrent
         // submissions cannot both pass the check before either inserts its row;
         // failing to acquire it means another checkout for this pathway is live.
-        $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckout_core');
+        $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckoutsms_core');
         $lock = $lockfactory->get_lock('licence_purchase_' . $pathway, 10);
         if (!$lock) {
-            throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckout_core');
+            throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckoutsms_core');
         }
 
         try {
             if (manager::has_recent_pending(manager::PURPOSE_LICENCE, $pathway)) {
-                throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckout_core');
+                throw new \moodle_exception('error_licence_purchase_in_flight', 'local_educheckoutsms_core');
             }
 
             $price = $gateway->retrieve_price($priceid);
             if (strtoupper((string) $price->currency) !== manager::get_currency()) {
                 throw new \moodle_exception(
                     'error_price_currency_mismatch',
-                    'local_educheckout_core',
+                    'local_educheckoutsms_core',
                     '',
                     manager::get_currency()
                 );
@@ -310,7 +310,7 @@ class purchase {
         $reference = (string) ($session->client_reference_id ?? '');
         if ($pathway === '' || $reference === '' || !ctype_digit($reference) || !pathway_registry::is_known($pathway)) {
             debugging(
-                'local_educheckout_core: licence purchase settled without a resolvable pathway or payment',
+                'local_educheckoutsms_core: licence purchase settled without a resolvable pathway or payment',
                 DEBUG_DEVELOPER
             );
             return;
@@ -324,7 +324,7 @@ class purchase {
         $payment = manager::get((int) $reference);
         if (!$payment || $payment->status !== manager::STATUS_PAID || (string) $payment->pathway !== $pathway) {
             debugging(
-                'local_educheckout_core: licence purchase settlement did not match a paid ledger row',
+                'local_educheckoutsms_core: licence purchase settlement did not match a paid ledger row',
                 DEBUG_DEVELOPER
             );
             return;
@@ -367,7 +367,7 @@ class purchase {
             licence_manager::license_pathway($pathway, $token, $expires !== false ? (int) $expires : 0);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: licence fulfilment failed: ' . get_class($e),
+                'local_educheckoutsms_core: licence fulfilment failed: ' . get_class($e),
                 DEBUG_DEVELOPER
             );
         }
@@ -397,7 +397,7 @@ class purchase {
             }
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: licence refund revocation failed: ' . get_class($e),
+                'local_educheckoutsms_core: licence refund revocation failed: ' . get_class($e),
                 DEBUG_DEVELOPER
             );
         }
@@ -415,8 +415,8 @@ class purchase {
     private static function pathway_label(string $pathway): string {
         $key = 'pathway_' . $pathway;
 
-        if (get_string_manager()->string_exists($key, 'local_educheckout_core')) {
-            return get_string($key, 'local_educheckout_core');
+        if (get_string_manager()->string_exists($key, 'local_educheckoutsms_core')) {
+            return get_string($key, 'local_educheckoutsms_core');
         }
 
         return $pathway;

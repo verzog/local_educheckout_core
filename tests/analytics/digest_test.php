@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,27 +11,27 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform outcome-analytics digest.
+ * Unit tests for the EducheckoutSMS Platform outcome-analytics digest.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\analytics;
+namespace local_educheckoutsms_core\analytics;
 
-use local_educheckout_core\attendance\attendance_manager;
-use local_educheckout_core\fee\charge_manager;
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
+use local_educheckoutsms_core\fee\charge_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Tests the digest's gating, composed body, and admin delivery.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\analytics\digest
+ * @covers     \local_educheckoutsms_core\analytics\digest
  */
 final class digest_test extends \advanced_testcase {
     /**
@@ -43,8 +43,8 @@ final class digest_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('attendance_enabled', 1, 'local_educheckout_core');
-        set_config('fees_enabled', 1, 'local_educheckout_core');
+        set_config('attendance_enabled', 1, 'local_educheckoutsms_core');
+        set_config('fees_enabled', 1, 'local_educheckoutsms_core');
     }
 
     /**
@@ -57,16 +57,16 @@ final class digest_test extends \advanced_testcase {
         $this->assertFalse(digest::is_enabled());
 
         // Analytics on, digest opt-in still off.
-        set_config('analytics_enabled', 1, 'local_educheckout_core');
+        set_config('analytics_enabled', 1, 'local_educheckoutsms_core');
         $this->assertFalse(digest::is_enabled());
 
         // Digest opt-in on but analytics off.
-        set_config('analytics_enabled', 0, 'local_educheckout_core');
-        set_config('analytics_digest_enabled', 1, 'local_educheckout_core');
+        set_config('analytics_enabled', 0, 'local_educheckoutsms_core');
+        set_config('analytics_digest_enabled', 1, 'local_educheckoutsms_core');
         $this->assertFalse(digest::is_enabled());
 
         // Both on.
-        set_config('analytics_enabled', 1, 'local_educheckout_core');
+        set_config('analytics_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(digest::is_enabled());
     }
 
@@ -98,7 +98,7 @@ final class digest_test extends \advanced_testcase {
 
         $this->assertStringContainsString('50%', $body);
         $this->assertStringContainsString('40.00', $body);
-        $this->assertStringContainsString('/local/educheckout_core/analytics.php', $body);
+        $this->assertStringContainsString('/local/educheckoutsms_core/analytics.php', $body);
     }
 
     /**
@@ -142,7 +142,7 @@ final class digest_test extends \advanced_testcase {
         $body = digest::body();
 
         $this->assertStringContainsString(
-            get_string('analytics_digest_rate_none', 'local_educheckout_core'),
+            get_string('analytics_digest_rate_none', 'local_educheckoutsms_core'),
             $body
         );
     }
@@ -153,8 +153,8 @@ final class digest_test extends \advanced_testcase {
      * @return void
      */
     public function test_run_notifies_admin(): void {
-        set_config('analytics_enabled', 1, 'local_educheckout_core');
-        set_config('analytics_digest_enabled', 1, 'local_educheckout_core');
+        set_config('analytics_enabled', 1, 'local_educheckoutsms_core');
+        set_config('analytics_digest_enabled', 1, 'local_educheckoutsms_core');
 
         $sink = $this->redirectMessages();
         $sent = digest::run();
@@ -169,7 +169,7 @@ final class digest_test extends \advanced_testcase {
      * @return void
      */
     public function test_run_noop_when_optin_off(): void {
-        set_config('analytics_enabled', 1, 'local_educheckout_core');
+        set_config('analytics_enabled', 1, 'local_educheckoutsms_core');
 
         $sink = $this->redirectMessages();
         $sent = digest::run();
@@ -184,9 +184,9 @@ final class digest_test extends \advanced_testcase {
      * @return void
      */
     public function test_run_respects_email_killswitch(): void {
-        set_config('analytics_enabled', 1, 'local_educheckout_core');
-        set_config('analytics_digest_enabled', 1, 'local_educheckout_core');
-        set_config('email_enabled', '0', 'local_educheckout_core');
+        set_config('analytics_enabled', 1, 'local_educheckoutsms_core');
+        set_config('analytics_digest_enabled', 1, 'local_educheckoutsms_core');
+        set_config('email_enabled', '0', 'local_educheckoutsms_core');
 
         $sink = $this->redirectMessages();
         $sent = digest::run();

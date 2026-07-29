@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform welfare-profile manager.
+ * Unit tests for the EducheckoutSMS Platform welfare-profile manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\welfare;
+namespace local_educheckoutsms_core\welfare;
 
 /**
  * Tests the per-learner welfare profile store.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\welfare\welfare_manager
+ * @covers     \local_educheckoutsms_core\welfare\welfare_manager
  */
 final class welfare_manager_test extends \advanced_testcase {
     /**
@@ -48,7 +48,7 @@ final class welfare_manager_test extends \advanced_testcase {
     public function test_is_enabled(): void {
         $this->assertFalse(welfare_manager::is_enabled());
 
-        set_config('welfare_enabled', 1, 'local_educheckout_core');
+        set_config('welfare_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(welfare_manager::is_enabled());
     }
 
@@ -63,10 +63,10 @@ final class welfare_manager_test extends \advanced_testcase {
 
         // The opt-in is its own flag; enabling the welfare surface alone does
         // not enable self-service.
-        set_config('welfare_enabled', 1, 'local_educheckout_core');
+        set_config('welfare_enabled', 1, 'local_educheckoutsms_core');
         $this->assertFalse(welfare_manager::self_service_enabled());
 
-        set_config('welfare_selfservice_enabled', 1, 'local_educheckout_core');
+        set_config('welfare_selfservice_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(welfare_manager::self_service_enabled());
     }
 

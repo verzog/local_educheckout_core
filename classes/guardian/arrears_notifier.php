@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,15 +13,15 @@
 /**
  * Alerts guardians when a linked learner has overdue fees.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\guardian;
+namespace local_educheckoutsms_core\guardian;
 
-use local_educheckout_core\fee\charge_manager;
-use local_educheckout_core\messenger;
+use local_educheckoutsms_core\fee\charge_manager;
+use local_educheckoutsms_core\messenger;
 
 /**
  * Sends a linked learner's guardians a one-off alert when the learner falls
@@ -37,13 +37,13 @@ use local_educheckout_core\messenger;
  * the application-status alert switch, since these are financial notices), and
  * — inside the messenger — the communication kill-switch.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class arrears_notifier {
     /** The alert-log table used for once-per-charge idempotency. */
-    const TABLE = 'local_educheckout_core_guardianalerts';
+    const TABLE = 'local_educheckoutsms_core_guardianalerts';
 
     /** Maximum overdue charges to process per run, so a backlog cannot starve cron. */
     const BATCH = 200;
@@ -62,7 +62,7 @@ class arrears_notifier {
     public static function is_enabled(): bool {
         return charge_manager::is_enabled()
             && guardian_manager::is_enabled()
-            && (string) get_config('local_educheckout_core', 'guardian_arrears_enabled') === '1';
+            && (string) get_config('local_educheckoutsms_core', 'guardian_arrears_enabled') === '1';
     }
 
     /**
@@ -168,7 +168,7 @@ class arrears_notifier {
                    AND c.duedate < :now
                    AND EXISTS (
                            SELECT 1
-                             FROM {local_educheckout_core_guardians} g
+                             FROM {local_educheckoutsms_core_guardians} g
                             WHERE g.learnerid = c.userid
                               AND g.consentstatus = :granted
                               AND NOT EXISTS (
@@ -215,14 +215,14 @@ class arrears_notifier {
         $learner = \core_user::get_user($learnerid);
         $wardname = $learner
             ? fullname($learner)
-            : get_string('guardian_user_deleted', 'local_educheckout_core');
+            : get_string('guardian_user_deleted', 'local_educheckoutsms_core');
 
-        $subject = get_string('guardian_arrears_subject', 'local_educheckout_core', $wardname);
-        $body = get_string('guardian_arrears_body', 'local_educheckout_core', (object) [
+        $subject = get_string('guardian_arrears_subject', 'local_educheckoutsms_core', $wardname);
+        $body = get_string('guardian_arrears_body', 'local_educheckoutsms_core', (object) [
             'ward'    => $wardname,
             'balance' => format_float(charge_manager::balance($learnerid), 2),
             'url'     => (new \moodle_url(
-                '/local/educheckout_core/guardian.php',
+                '/local/educheckoutsms_core/guardian.php',
                 ['learnerid' => $learnerid]
             ))->out(false),
         ]);

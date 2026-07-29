@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Built-in (on-site) PDF certificate engine for the EduCheckout Platform.
+ * Built-in (on-site) PDF certificate engine for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Renders certificates to PDF on this site using Moodle's bundled TCPDF.
@@ -27,7 +27,7 @@ namespace local_educheckout_core\certificate;
  * translatable language strings) and written to a landscape A4 page. No
  * network access or external service is involved.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -132,7 +132,7 @@ class builtin_engine implements engine {
 
         $files = get_file_storage()->get_area_files(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             template_manager::FILEAREA,
             $templateid,
             'filepath, filename',
@@ -160,7 +160,7 @@ class builtin_engine implements engine {
      * @return string          HTML suitable for TCPDF writeHTML().
      */
     private function build_html(\stdClass $data): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $dateissued = userdate($data->timecreated, get_string('strftimedaydate', 'langconfig'));
 

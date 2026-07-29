@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,20 +11,20 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Upgrade steps for the EduCheckout Platform core plugin.
+ * Upgrade steps for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
 /**
- * Runs the upgrade steps for local_educheckout_core.
+ * Runs the upgrade steps for local_educheckoutsms_core.
  *
  * @param  int  $oldversion The version number we are upgrading from.
  * @return bool             True on success.
  */
-function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
+function xmldb_local_educheckoutsms_core_upgrade(int $oldversion): bool {
     global $DB;
 
     $dbman = $DB->get_manager();
@@ -35,7 +35,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // pathway. The original NOT NULL constraint made those inserts throw,
         // and the observer swallowed the error, so the enrolment table stayed
         // empty on any site with no pathway licensed yet.
-        $table = new xmldb_table('local_educheckout_core_enrolments');
+        $table = new xmldb_table('local_educheckoutsms_core_enrolments');
         $field = new xmldb_field(
             'pathway',
             XMLDB_TYPE_CHAR,
@@ -51,8 +51,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->change_field_notnull($table, $field);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026062600, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026062600, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026062903) {
@@ -61,7 +61,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // cannot make it disagree with the immutable issued document. The columns
         // are nullable with no default: XMLDB rejects a CHAR NOT NULL column with
         // an empty-string default, and existing rows have no name to backfill.
-        $table = new xmldb_table('local_educheckout_core_certificates');
+        $table = new xmldb_table('local_educheckoutsms_core_certificates');
 
         $holdername = new xmldb_field('holdername', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'code');
         if (!$dbman->field_exists($table, $holdername)) {
@@ -73,15 +73,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->add_field($table, $coursename);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026062903, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026062903, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026070901) {
         // Add the processed-Stripe-events table: the webhook handler records
         // each event that changed the ledger, giving replay deduplication and
         // an audit trail of what settled or refunded each payment.
-        $table = new xmldb_table('local_educheckout_core_stripe_events');
+        $table = new xmldb_table('local_educheckoutsms_core_stripe_events');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('eventid', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
@@ -94,7 +94,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_paymentid',
             XMLDB_KEY_FOREIGN,
             ['paymentid'],
-            'local_educheckout_core_payments',
+            'local_educheckoutsms_core_payments',
             ['id']
         );
 
@@ -104,8 +104,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($table);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026070901, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026070901, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071006) {
@@ -113,7 +113,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // distinguishable from course payments. The checkout in-flight lock uses
         // it to refuse a second licence checkout for a pathway while one is still
         // pending. Existing rows default to 'course'.
-        $table = new xmldb_table('local_educheckout_core_payments');
+        $table = new xmldb_table('local_educheckoutsms_core_payments');
         $field = new xmldb_field(
             'purpose',
             XMLDB_TYPE_CHAR,
@@ -129,8 +129,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->add_field($table, $field);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071006, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071006, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071100) {
@@ -138,7 +138,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // here; the built-in engine resolves and renders them, falling back to
         // the hard-coded layout when none applies. Templates are site
         // configuration, so the table stays out of the learner Privacy provider.
-        $table = new xmldb_table('local_educheckout_core_certtemplates');
+        $table = new xmldb_table('local_educheckoutsms_core_certtemplates');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, 'Untitled');
@@ -162,8 +162,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($table);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071100, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071100, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071200) {
@@ -171,7 +171,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // invoice (unique paymentid); the buyer/seller identity and amounts are
         // snapshotted so the issued invoice is an immutable legal record. The
         // rendered PDF lives in the 'invoice' file area keyed by row id.
-        $table = new xmldb_table('local_educheckout_core_invoices');
+        $table = new xmldb_table('local_educheckoutsms_core_invoices');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('paymentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
@@ -198,7 +198,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_paymentid',
             XMLDB_KEY_FOREIGN_UNIQUE,
             ['paymentid'],
-            'local_educheckout_core_payments',
+            'local_educheckoutsms_core_payments',
             ['id']
         );
         $table->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
@@ -212,8 +212,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($table);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071200, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071200, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071203) {
@@ -222,7 +222,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // foreign keys use foreign-unique and composite indexes avoid the
         // key/index collision that breaks the upgrade path (a single-field index
         // duplicating a foreign key's fields is rejected).
-        $charges = new xmldb_table('local_educheckout_core_charges');
+        $charges = new xmldb_table('local_educheckoutsms_core_charges');
 
         $charges->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $charges->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
@@ -249,7 +249,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($charges);
         }
 
-        $allocations = new xmldb_table('local_educheckout_core_allocations');
+        $allocations = new xmldb_table('local_educheckoutsms_core_allocations');
 
         $allocations->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $allocations->add_field('paymentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
@@ -262,14 +262,14 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_paymentid',
             XMLDB_KEY_FOREIGN,
             ['paymentid'],
-            'local_educheckout_core_payments',
+            'local_educheckoutsms_core_payments',
             ['id']
         );
         $allocations->add_key(
             'fk_chargeid',
             XMLDB_KEY_FOREIGN,
             ['chargeid'],
-            'local_educheckout_core_charges',
+            'local_educheckoutsms_core_charges',
             ['id']
         );
 
@@ -279,8 +279,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($allocations);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071203, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071203, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071205) {
@@ -288,7 +288,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // auto-assessed charge back to the structure that created it, so a
         // re-enrolment does not charge the same fee twice. Composite indexes
         // only, so the upgrade path has no key/index collision.
-        $charges = new xmldb_table('local_educheckout_core_charges');
+        $charges = new xmldb_table('local_educheckoutsms_core_charges');
         $feestructureid = new xmldb_field(
             'feestructureid',
             XMLDB_TYPE_INTEGER,
@@ -308,7 +308,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->add_index($charges, $index);
         }
 
-        $structures = new xmldb_table('local_educheckout_core_feestructures');
+        $structures = new xmldb_table('local_educheckoutsms_core_feestructures');
 
         $structures->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $structures->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, 'Untitled');
@@ -334,15 +334,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($structures);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071205, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071205, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071209) {
         // Add account-adjustment rules (discounts, scholarships, fines) and the
         // log of adjustments they apply to charges. Composite indexes only, so
         // the upgrade path has no key/index collision.
-        $rules = new xmldb_table('local_educheckout_core_adjustrules');
+        $rules = new xmldb_table('local_educheckoutsms_core_adjustrules');
 
         $rules->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $rules->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, 'Untitled');
@@ -367,7 +367,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($rules);
         }
 
-        $adjustments = new xmldb_table('local_educheckout_core_adjustments');
+        $adjustments = new xmldb_table('local_educheckoutsms_core_adjustments');
 
         $adjustments->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $adjustments->add_field('chargeid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
@@ -382,7 +382,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_chargeid',
             XMLDB_KEY_FOREIGN,
             ['chargeid'],
-            'local_educheckout_core_charges',
+            'local_educheckoutsms_core_charges',
             ['id']
         );
 
@@ -392,14 +392,14 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($adjustments);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071209, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071209, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071211) {
         // Add course applications (the admissions foundation). Composite index
         // only, so the upgrade path has no key/index collision.
-        $applications = new xmldb_table('local_educheckout_core_applications');
+        $applications = new xmldb_table('local_educheckoutsms_core_applications');
 
         $applications->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $applications->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -424,15 +424,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($applications);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071211, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071211, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071214) {
         // Add the per-course admissions capacity (the waitlist foundation). A
         // unique foreign key on courseid doubles as the lookup index, so there
         // is no separate single-field index to collide with it.
-        $caps = new xmldb_table('local_educheckout_core_admissioncaps');
+        $caps = new xmldb_table('local_educheckoutsms_core_admissioncaps');
 
         $caps->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $caps->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -448,15 +448,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($caps);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071214, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071214, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071215) {
         // Add guardian↔learner links (the guardian-portal foundation). A unique
         // composite index guarantees one link per pair; it does not collide with
         // the single-field foreign keys.
-        $guardians = new xmldb_table('local_educheckout_core_guardians');
+        $guardians = new xmldb_table('local_educheckoutsms_core_guardians');
 
         $guardians->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $guardians->add_field('guardianid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -477,8 +477,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($guardians);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071215, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071215, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071218) {
@@ -486,7 +486,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // (guardianid, chargeid) keeps alerts idempotent — one per guardian per
         // overdue charge — and does not collide with the single-field foreign
         // keys.
-        $alerts = new xmldb_table('local_educheckout_core_guardianalerts');
+        $alerts = new xmldb_table('local_educheckoutsms_core_guardianalerts');
 
         $alerts->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $alerts->add_field('guardianid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -501,7 +501,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_chargeid',
             XMLDB_KEY_FOREIGN,
             ['chargeid'],
-            'local_educheckout_core_charges',
+            'local_educheckoutsms_core_charges',
             ['id']
         );
 
@@ -511,15 +511,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($alerts);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071218, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071218, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071220) {
         // Add a consent state to guardian links. A default of 'granted' means
         // every existing link stays active (grandfathered) — only new links
         // created while consent is required start 'pending'.
-        $guardians = new xmldb_table('local_educheckout_core_guardians');
+        $guardians = new xmldb_table('local_educheckoutsms_core_guardians');
         $field = new xmldb_field(
             'consentstatus',
             XMLDB_TYPE_CHAR,
@@ -535,15 +535,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->add_field($guardians, $field);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071220, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071220, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071221) {
         // Add bookable timetabling resources (rooms, equipment, faculty). A
         // shared-configuration table, so only the authoring reference is
         // per-user; an index on type keeps the by-kind listings quick.
-        $resources = new xmldb_table('local_educheckout_core_resources');
+        $resources = new xmldb_table('local_educheckoutsms_core_resources');
 
         $resources->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $resources->add_field('type', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, null);
@@ -564,8 +564,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($resources);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071221, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071221, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071222) {
@@ -573,7 +573,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // on (resourceid, starttime) serves both the conflict check and the
         // per-resource timetable listing; it is distinct from the single-field
         // foreign keys.
-        $sessions = new xmldb_table('local_educheckout_core_sessions');
+        $sessions = new xmldb_table('local_educheckoutsms_core_sessions');
 
         $sessions->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $sessions->add_field('resourceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -591,7 +591,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_resourceid',
             XMLDB_KEY_FOREIGN,
             ['resourceid'],
-            'local_educheckout_core_resources',
+            'local_educheckoutsms_core_resources',
             ['id']
         );
         $sessions->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
@@ -603,15 +603,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($sessions);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071222, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071222, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071224) {
         // Distinguish exams from classes on a session. A default of 'class'
         // classifies every existing session, so the exam clash report can filter
         // to exams without a data backfill.
-        $sessions = new xmldb_table('local_educheckout_core_sessions');
+        $sessions = new xmldb_table('local_educheckoutsms_core_sessions');
         $field = new xmldb_field(
             'sessiontype',
             XMLDB_TYPE_CHAR,
@@ -627,15 +627,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->add_field($sessions, $field);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071224, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071224, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071300) {
         // Add per-learner attendance marks against a scheduled session. The
         // composite unique index on (sessionid, userid) enforces one mark per
         // learner per session and is distinct from the single-field foreign keys.
-        $attendance = new xmldb_table('local_educheckout_core_attendance');
+        $attendance = new xmldb_table('local_educheckoutsms_core_attendance');
 
         $attendance->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $attendance->add_field('sessionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -651,7 +651,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_sessionid',
             XMLDB_KEY_FOREIGN,
             ['sessionid'],
-            'local_educheckout_core_sessions',
+            'local_educheckoutsms_core_sessions',
             ['id']
         );
         $attendance->add_key('fk_userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
@@ -663,15 +663,15 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($attendance);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071300, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071300, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071303) {
         // Add the guardian absence-alert log. The composite unique index on
         // (guardianid, attendanceid) keeps alerts idempotent — one per guardian
         // per absence mark — and is distinct from the single-field foreign keys.
-        $alerts = new xmldb_table('local_educheckout_core_absencealerts');
+        $alerts = new xmldb_table('local_educheckoutsms_core_absencealerts');
 
         $alerts->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $alerts->add_field('guardianid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -686,7 +686,7 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             'fk_attendanceid',
             XMLDB_KEY_FOREIGN,
             ['attendanceid'],
-            'local_educheckout_core_attendance',
+            'local_educheckoutsms_core_attendance',
             ['id']
         );
 
@@ -696,8 +696,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($alerts);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071303, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071303, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071307) {
@@ -705,26 +705,26 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
         // range-scan sessions by starttime and certificates by timecreated
         // without a leading-column predicate to ride the existing composite
         // index.
-        $sessions = new xmldb_table('local_educheckout_core_sessions');
+        $sessions = new xmldb_table('local_educheckoutsms_core_sessions');
         $sessionstart = new xmldb_index('idx_session_start', XMLDB_INDEX_NOTUNIQUE, ['starttime']);
         if (!$dbman->index_exists($sessions, $sessionstart)) {
             $dbman->add_index($sessions, $sessionstart);
         }
 
-        $certificates = new xmldb_table('local_educheckout_core_certificates');
+        $certificates = new xmldb_table('local_educheckoutsms_core_certificates');
         $certtime = new xmldb_index('idx_timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
         if (!$dbman->index_exists($certificates, $certtime)) {
             $dbman->add_index($certificates, $certtime);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071307, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071307, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071309) {
         // Per-learner welfare profile: emergency contacts and medical/dietary
         // needs. Sensitive personal data; one row per learner.
-        $table = new xmldb_table('local_educheckout_core_welfare');
+        $table = new xmldb_table('local_educheckoutsms_core_welfare');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -758,14 +758,14 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($table);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071309, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071309, 'local', 'educheckoutsms_core');
     }
 
     if ($oldversion < 2026071310) {
         // Document vault: metadata for a learner's inbound documents. The file
         // itself lives in the welfaredocument file area keyed by this row's id.
-        $table = new xmldb_table('local_educheckout_core_documents');
+        $table = new xmldb_table('local_educheckoutsms_core_documents');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -784,8 +784,8 @@ function xmldb_local_educheckout_core_upgrade(int $oldversion): bool {
             $dbman->create_table($table);
         }
 
-        // EduCheckout Platform savepoint reached.
-        upgrade_plugin_savepoint(true, 2026071310, 'local', 'educheckout_core');
+        // EducheckoutSMS Platform savepoint reached.
+        upgrade_plugin_savepoint(true, 2026071310, 'local', 'educheckoutsms_core');
     }
 
     return true;

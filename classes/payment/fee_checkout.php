@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,17 +11,17 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Learner-facing "pay my fees" checkout for the EduCheckout Platform.
+ * Learner-facing "pay my fees" checkout for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
-use local_educheckout_core\fee\allocator;
-use local_educheckout_core\fee\charge_manager;
+use local_educheckoutsms_core\fee\allocator;
+use local_educheckoutsms_core\fee\charge_manager;
 
 /**
  * Starts a hosted checkout that pays down a student's outstanding fee balance.
@@ -36,7 +36,7 @@ use local_educheckout_core\fee\charge_manager;
  * URL); the only fee-specific surface is reading the live balance and a
  * per-student in-flight lock so a double-click cannot open two charges.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -87,20 +87,20 @@ class fee_checkout {
         ?\moodle_url $cancelurl = null
     ): \moodle_url {
         if (!manager::is_enabled() || !charge_manager::is_enabled()) {
-            throw new \moodle_exception('error_payments_disabled', 'local_educheckout_core');
+            throw new \moodle_exception('error_payments_disabled', 'local_educheckoutsms_core');
         }
 
         $gateway = $gateway ?? new stripe_gateway();
         if (!$gateway->is_configured()) {
-            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckout_core');
+            throw new \moodle_exception('error_stripe_not_configured', 'local_educheckoutsms_core');
         }
 
         $successurl = $successurl ?? new \moodle_url(
-            '/local/educheckout_core/payment_return.php',
+            '/local/educheckoutsms_core/payment_return.php',
             ['status' => 'success']
         );
         $cancelurl = $cancelurl ?? new \moodle_url(
-            '/local/educheckout_core/payment_return.php',
+            '/local/educheckoutsms_core/payment_return.php',
             ['status' => 'cancelled']
         );
 
@@ -112,7 +112,7 @@ class fee_checkout {
         // for this student.
         $lock = allocator::acquire_user_lock($userid);
         if (!$lock) {
-            throw new \moodle_exception('error_fee_checkout_in_flight', 'local_educheckout_core');
+            throw new \moodle_exception('error_fee_checkout_in_flight', 'local_educheckoutsms_core');
         }
 
         try {
@@ -121,12 +121,12 @@ class fee_checkout {
             // payment whose allocation has not run yet — because a second checkout
             // would charge a balance that is already being paid.
             if (self::has_payment_in_progress($userid)) {
-                throw new \moodle_exception('error_fee_checkout_in_flight', 'local_educheckout_core');
+                throw new \moodle_exception('error_fee_checkout_in_flight', 'local_educheckoutsms_core');
             }
 
             $amount = charge_manager::balance($userid);
             if ($amount <= 0) {
-                throw new \moodle_exception('error_fee_nothing_owing', 'local_educheckout_core');
+                throw new \moodle_exception('error_fee_nothing_owing', 'local_educheckoutsms_core');
             }
 
             // Tag the ledger row with the fee purpose so the settlement webhook
@@ -143,7 +143,7 @@ class fee_checkout {
             $lock->release();
         }
 
-        $description = get_string('fee_checkout_desc', 'local_educheckout_core');
+        $description = get_string('fee_checkout_desc', 'local_educheckoutsms_core');
 
         try {
             $session = $gateway->create_checkout_session($payment, $description, $successurl, $cancelurl);

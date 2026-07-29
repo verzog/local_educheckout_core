@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform invoice manager.
+ * Unit tests for the EducheckoutSMS Platform invoice manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\invoice;
+namespace local_educheckoutsms_core\invoice;
 
-use local_educheckout_core\payment\manager as payment_manager;
+use local_educheckoutsms_core\payment\manager as payment_manager;
 
 /**
  * Tests for invoice generation, numbering, snapshotting, and storage.
@@ -28,11 +28,11 @@ use local_educheckout_core\payment\manager as payment_manager;
  * generate_for_payment() renders through the invoice engine end to end, so
  * these tests also confirm a real PDF is produced and stored.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\invoice\manager
- * @covers     \local_educheckout_core\invoice\engine
+ * @covers     \local_educheckoutsms_core\invoice\manager
+ * @covers     \local_educheckoutsms_core\invoice\engine
  */
 final class manager_test extends \advanced_testcase {
     /**
@@ -43,10 +43,10 @@ final class manager_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
         // Generation requires a seller identity, so configure a minimal one.
-        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
-        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
+        set_config('invoice_business_name', 'Test Co', 'local_educheckoutsms_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckoutsms_core');
     }
 
     /**
@@ -173,7 +173,7 @@ final class manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_configured_prefix_used(): void {
-        set_config('invoice_number_prefix', 'TAX', 'local_educheckout_core');
+        set_config('invoice_number_prefix', 'TAX', 'local_educheckoutsms_core');
         $payment = $this->paid_payment();
 
         $invoice = manager::generate_for_payment($payment->id);
@@ -202,9 +202,9 @@ final class manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_buyer_and_seller_snapshotted(): void {
-        set_config('invoice_business_name', 'Acme Training Pty Ltd', 'local_educheckout_core');
-        set_config('invoice_business_abn', '12 345 678 901', 'local_educheckout_core');
-        set_config('invoice_business_address', "1 Example St\nSydney NSW 2000", 'local_educheckout_core');
+        set_config('invoice_business_name', 'Acme Training Pty Ltd', 'local_educheckoutsms_core');
+        set_config('invoice_business_abn', '12 345 678 901', 'local_educheckoutsms_core');
+        set_config('invoice_business_address', "1 Example St\nSydney NSW 2000", 'local_educheckoutsms_core');
 
         $user = $this->getDataGenerator()->create_user([
             'firstname' => 'Jamie',
@@ -228,14 +228,14 @@ final class manager_test extends \advanced_testcase {
      * @return void
      */
     public function test_settings_edit_does_not_change_issued_invoice(): void {
-        set_config('invoice_business_name', 'Original Name', 'local_educheckout_core');
+        set_config('invoice_business_name', 'Original Name', 'local_educheckoutsms_core');
         $payment = $this->paid_payment();
 
         $invoice = manager::generate_for_payment($payment->id);
         $before = manager::get_file($invoice->id)->get_content();
 
         // Change the business identity after the invoice was issued.
-        set_config('invoice_business_name', 'Renamed Business', 'local_educheckout_core');
+        set_config('invoice_business_name', 'Renamed Business', 'local_educheckoutsms_core');
 
         $stored = manager::get($invoice->id);
         $this->assertSame('Original Name', $stored->sellername);
@@ -253,8 +253,8 @@ final class manager_test extends \advanced_testcase {
 
         $invoice = manager::generate_for_payment($payment->id);
 
-        $this->assertStringContainsString(get_string('invoice_line_licence', 'local_educheckout_core'), $invoice->description);
-        $this->assertStringContainsString(get_string('pathway_vet', 'local_educheckout_core'), $invoice->description);
+        $this->assertStringContainsString(get_string('invoice_line_licence', 'local_educheckoutsms_core'), $invoice->description);
+        $this->assertStringContainsString(get_string('pathway_vet', 'local_educheckoutsms_core'), $invoice->description);
     }
 
     /**
@@ -291,7 +291,7 @@ final class manager_test extends \advanced_testcase {
      */
     public function test_is_enabled_reflects_setting(): void {
         $this->assertFalse(manager::is_enabled());
-        set_config('invoicing_enabled', '1', 'local_educheckout_core');
+        set_config('invoicing_enabled', '1', 'local_educheckoutsms_core');
         $this->assertTrue(manager::is_enabled());
     }
 
@@ -303,7 +303,7 @@ final class manager_test extends \advanced_testcase {
     public function test_is_configured_requires_name_and_abn(): void {
         $this->assertTrue(manager::is_configured());
 
-        unset_config('invoice_business_abn', 'local_educheckout_core');
+        unset_config('invoice_business_abn', 'local_educheckoutsms_core');
         $this->assertFalse(manager::is_configured());
     }
 
@@ -315,8 +315,8 @@ final class manager_test extends \advanced_testcase {
     public function test_refuses_when_seller_unconfigured(): void {
         global $DB;
 
-        unset_config('invoice_business_name', 'local_educheckout_core');
-        unset_config('invoice_business_abn', 'local_educheckout_core');
+        unset_config('invoice_business_name', 'local_educheckoutsms_core');
+        unset_config('invoice_business_abn', 'local_educheckoutsms_core');
         $payment = $this->paid_payment();
 
         $this->assertNull(manager::generate_for_payment($payment->id));
@@ -359,7 +359,7 @@ final class manager_test extends \advanced_testcase {
         $sink->close();
 
         // Toggle on: generating emails the invoice to the buyer.
-        set_config('email_invoice_on_issue', '1', 'local_educheckout_core');
+        set_config('email_invoice_on_issue', '1', 'local_educheckoutsms_core');
         $sink = $this->redirectEmails();
         manager::generate_for_payment($this->paid_payment()->id);
         $this->assertCount(1, $sink->get_messages());

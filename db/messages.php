@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Message provider definitions for the EduCheckout Platform core plugin.
+ * Message provider definitions for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-// Message provider definitions for local_educheckout_core.
+// Message provider definitions for local_educheckoutsms_core.
 //
 // Moodle requires every message type sent via message_send() to be declared
 // here before it will be delivered. Without this file the nightly task's
 // admin notifications silently fail.
 //
-// Each provider entry maps to lang strings in lang/en/local_educheckout_core.php:
+// Each provider entry maps to lang strings in lang/en/local_educheckoutsms_core.php:
 // messageprovider:{name}  — the human-readable provider label shown in
 // each user's notification preferences page.
 //

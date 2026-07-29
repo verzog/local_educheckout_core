@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Form for editing a learner's welfare profile.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\welfare\form;
+namespace local_educheckoutsms_core\welfare\form;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -28,7 +28,7 @@ require_once($CFG->libdir . '/formslib.php');
  * Welfare-profile form: pick a learner, then record emergency contacts and
  * medical, allergy, and dietary needs.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -40,7 +40,7 @@ class welfare_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         // The learner picker is shown on the admin page but hidden on the
         // learner's own self-service page, where the subject is always the

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Public certificate verification page for the EduCheckout Platform.
+ * Public certificate verification page for the EducheckoutSMS Platform.
  *
  * Anyone with a verification code can confirm a certificate is genuine and
  * current. Shows the holder, course, and dates for a valid code. The stored
  * PDF stays behind the access-controlled pluginfile callback — a download link
  * appears only for the holder or a certificate manager.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -47,9 +47,9 @@ if (\core_text::strlen($code) > 64) {
     $code = '';
 }
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = \context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/verify.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/verify.php');
 
 $PAGE->set_context($context);
 $PAGE->set_url($pageurl);
@@ -66,12 +66,12 @@ if (
     && $code !== ''
     && isloggedin()
     && !isguestuser()
-    && has_capability('local/educheckout_core:managecertificates', $context)
+    && has_capability('local/educheckoutsms_core:managecertificates', $context)
     && confirm_sesskey()
 ) {
-    $details = \local_educheckout_core\certificate\verifier::describe($code);
+    $details = \local_educheckoutsms_core\certificate\verifier::describe($code);
     $sent = $details
-        ? \local_educheckout_core\messenger::email_certificate((int) $details->id)
+        ? \local_educheckoutsms_core\messenger::email_certificate((int) $details->id)
         : false;
 
     if ($sent) {
@@ -114,7 +114,7 @@ echo html_writer::empty_tag('input', [
 echo html_writer::end_tag('form');
 
 if ($code !== '') {
-    $details = \local_educheckout_core\certificate\verifier::describe($code);
+    $details = \local_educheckoutsms_core\certificate\verifier::describe($code);
 
     if (!$details) {
         echo $OUTPUT->notification(get_string('verify_invalid', $component), 'error');
@@ -144,12 +144,12 @@ if ($code !== '') {
         echo html_writer::table($table);
 
         // Offer the stored document to the holder or a certificate manager only.
-        $canmanage = has_capability('local/educheckout_core:managecertificates', $context);
+        $canmanage = has_capability('local/educheckoutsms_core:managecertificates', $context);
         if (isloggedin() && !isguestuser() && ((int) $details->userid === (int) $USER->id || $canmanage)) {
             $fileurl = \moodle_url::make_pluginfile_url(
                 $context->id,
                 $component,
-                \local_educheckout_core\certificate\manager::FILEAREA,
+                \local_educheckoutsms_core\certificate\manager::FILEAREA,
                 $details->id,
                 '/',
                 'certificate-' . $details->code . '.pdf',
@@ -163,7 +163,7 @@ if ($code !== '') {
 
             // A manager can email the certificate to its recipient as a PDF,
             // but only when platform email is switched on.
-            if ($canmanage && \local_educheckout_core\messenger::is_enabled()) {
+            if ($canmanage && \local_educheckoutsms_core\messenger::is_enabled()) {
                 echo ' ';
                 echo $OUTPUT->single_button(
                     new moodle_url($pageurl, [

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Sample-data preview rendering for certificate templates.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Renders a certificate template with placeholder data for a preview.
@@ -27,7 +27,7 @@ namespace local_educheckout_core\certificate;
  * an administrator previews is exactly how an issued certificate will look —
  * tokens substituted and embedded images inlined — without issuing a record.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -40,8 +40,8 @@ class preview {
      */
     public static function sample_data(\stdClass $template): \stdClass {
         return (object) [
-            'holdername'  => get_string('preview_sample_holder', 'local_educheckout_core'),
-            'coursename'  => get_string('preview_sample_course', 'local_educheckout_core'),
+            'holdername'  => get_string('preview_sample_holder', 'local_educheckoutsms_core'),
+            'coursename'  => get_string('preview_sample_course', 'local_educheckoutsms_core'),
             'code'        => 'PREVIEW-0000-0000-0000',
             'timecreated' => time(),
             'timeexpiry'  => null,

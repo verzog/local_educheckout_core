@@ -1,6 +1,6 @@
-# EduCheckout Platform — Core plugin roadmap
+# EducheckoutSMS Platform — Core plugin roadmap
 
-Internal planning notes for `local_educheckout_core`. This is a living document,
+Internal planning notes for `local_educheckoutsms_core`. This is a living document,
 not a commitment; it captures the larger pieces that are scaffolded but not yet
 built, so the next contributor has a map. Each item lists the anchors already in
 the codebase that it should build on.
@@ -14,7 +14,7 @@ In place today:
   `count_enrolments` scheduled task (with a kill-switch).
 - **Admin** — General / Payment / Certificate / Communication settings pages and a
   read-only **Pathway registry** page.
-- **Data** — `local_educheckout_core_{users,enrolments,certificates,payments}` tables
+- **Data** — `local_educheckoutsms_core_{users,enrolments,certificates,payments}` tables
   (`db/install.xml`) and a Privacy API provider covering all four.
 - **CI** — PHP 8.2/8.3/8.4 × pgsql/mariadb/mysqli × Moodle 5.0/5.1/5.2 (24 legs),
   PHPUnit + coverage, Behat, concurrency, and per-leg database containers.
@@ -24,7 +24,7 @@ dependency order, but most can proceed independently.
 
 ## 1. Dashboard
 
-A `block_educheckout_dashboard` (separate plugin) that surfaces platform state to
+A `block_educheckoutsms_dashboard` (separate plugin) that surfaces platform state to
 admins: active enrolment count, current vs licensed tier, grace-period status, and
 per-pathway breakdown.
 
@@ -41,7 +41,7 @@ Implement the renderer behind the existing `certificate_engine` setting
 (`builtin` / `external`) and wire certificate issuance + verification.
 
 - **Anchors:** `certificate_engine` / `certificate_template` settings;
-  `local_educheckout_core_certificates` table; `local_educheckout_core_verify_certificate()`
+  `local_educheckoutsms_core_certificates` table; `local_educheckoutsms_core_verify_certificate()`
   in `lib.php`; the `certificate_*` and `error_certificate_*` lang strings.
 - **To build:** a generator that writes a certificate record with a unique `code`,
   a `pluginfile` callback to serve generated PDFs (rewrite `@@PLUGINFILE@@` per
@@ -60,8 +60,8 @@ Email and SMS senders behind the existing communication settings.
 
 ## 4. Pathway plugins
 
-The four pathway plugins — `local_educheckout_{vet,he,membership,shortcourses}` —
-each shipping a `pathway_provider extends \local_educheckout_core\base_provider`.
+The four pathway plugins — `local_educheckoutsms_{vet,he,membership,shortcourses}` —
+each shipping a `pathway_provider extends \local_educheckoutsms_core\base_provider`.
 
 - **Anchors:** `pathway_registry::$knownpathways` (the canonical list) and the
   abstract contract in `base_provider` (`count_active_enrolments`, `owns_enrolment`,
@@ -81,7 +81,7 @@ registry and tier logic already read.
 ## 6. Payments (Stripe Connect)
 
 - **Anchors:** the `stripe_key` / `stripe_secret` / `gst_rate` / `currency` settings;
-  the `local_educheckout_core_payments` table; `error_stripe_*` / `error_payment_*`
+  the `local_educheckoutsms_core_payments` table; `error_stripe_*` / `error_payment_*`
   lang strings.
 - **Notes:** AUD with 2-decimal precision and GST per CLAUDE.md §3; never log secret
   values.
@@ -95,11 +95,11 @@ backgrounds) from the first version, and are edited with the **Moodle WYSIWYG
 editor**.
 
 - **Anchors:** the already-nullable `templateid` column on
-  `local_educheckout_core_certificates` (stamped at issue time for provenance);
+  `local_educheckoutsms_core_certificates` (stamped at issue time for provenance);
   the unused `certificate_template` setting (retired in favour of a real
   selector); `builtin_engine` (becomes both the token renderer and the fallback);
-  the `local/educheckout_core:managecertificates` capability (gates the CRUD UI).
-- **Data model:** `local_educheckout_core_certtemplates` (name, nullable
+  the `local/educheckoutsms_core:managecertificates` capability (gates the CRUD UI).
+- **Data model:** `local_educheckoutsms_core_certtemplates` (name, nullable
   `pathway`, `isdefault`, `enabled` per-template kill-switch, `bodyhtml`, `css`,
   a `type` discriminator defaulting to `certificate` so the transcript below can
   share the table, plus the usual time/usermodified columns). A `template` file
@@ -130,7 +130,7 @@ certificates / completed courses into one document. Reuses the certificate
 plumbing wholesale: the same `builtin_engine` (TCPDF HTML → PDF), the same
 system-context file storage, and the same code-based verification pattern.
 
-- **Anchors:** the `type` discriminator on `local_educheckout_core_certtemplates`
+- **Anchors:** the `type` discriminator on `local_educheckoutsms_core_certtemplates`
   (a `transcript` template, generic across pathways); `builtin_engine::render()`
   (already takes arbitrary HTML render data); the certificate verify/download
   boundary in `lib.php` as the template to copy.
@@ -144,7 +144,7 @@ system-context file storage, and the same code-based verification pattern.
 
 ## 9. Beyond commerce — SIS-adjacent gaps (scope decision, not backlog)
 
-`local_educheckout_core` is deliberately a **commerce + licensing + credentialing
+`local_educheckoutsms_core` is deliberately a **commerce + licensing + credentialing
 + enrolment-envelope** layer on top of Moodle — **not** a Student Information
 System. A full-SIS feature list (student profiles, admissions, attendance,
 gradebook, timetabling, fees, portals, analytics) splits three ways, and this
@@ -168,7 +168,7 @@ distinction should gate any expansion:
     what we already do* (payments) — the most natural next expansion.
   - **Compliance / statutory reporting:** notably **AVETMISS** for the AU `vet`
     pathway; also accreditation/board returns. High-value given the AU focus.
-    **Assigned to the `local_educheckout_vet` pathway plugin, not core.**
+    **Assigned to the `local_educheckoutsms_vet` pathway plugin, not core.**
     AVETMISS is VET-specific statutory reporting (NAT files, AVETMISS enrolment
     fields, validation/export), so it belongs with the `vet` pathway rather than
     in this pathway-agnostic core layer — core stays free of any single
@@ -193,7 +193,7 @@ distinction should gate any expansion:
 lane — fees & invoicing (§10), admissions (§11), guardian portal (§12),
 timetabling (§13), attendance (§14), analytics (§15), and welfare & documents
 (§16). The one exception is **compliance / AVETMISS**, which is **out of scope
-for core** and assigned to the `local_educheckout_vet` pathway plugin (it is
+for core** and assigned to the `local_educheckoutsms_vet` pathway plugin (it is
 VET-specific and belongs with the `vet` pathway). No SIS gap remains open in
 core.
 
@@ -206,13 +206,13 @@ first**; the document is a compliant **Australian tax invoice** (seller ABN +
 business name/address, GST-inclusive breakdown, buyer details, number and date);
 invoices are **numbered sequentially** with a configurable prefix.
 
-- **Anchors:** the `local_educheckout_core_payments` ledger and
+- **Anchors:** the `local_educheckoutsms_core_payments` ledger and
   `payment\manager::calculate_gst()` (GST-inclusive extraction — reused, not
   reinvented); `certificate\builtin_engine::html_to_pdf()` (the shared TCPDF
   helper); the certificate manager's insert→render→store-as-`stored_file`
-  pattern and the `local_educheckout_core_pluginfile()` serving boundary; the
+  pattern and the `local_educheckoutsms_core_pluginfile()` serving boundary; the
   `messenger::email_certificate()` temp-file recipe (for PR 2 emailing).
-- **Data model:** `local_educheckout_core_invoices` — one row per settled
+- **Data model:** `local_educheckoutsms_core_invoices` — one row per settled
   payment (unique `paymentid`), a monotonic `sequence` behind the formatted
   `invoicenumber`, and immutable snapshots of buyer identity, seller identity,
   amounts, and the line description, so an issued invoice is a fixed legal
@@ -311,12 +311,12 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
 *separate from* payment: an application is a request for a place, not a purchase.
 
 - **Anchors:** the `pathway_registry` (an application can name a pathway); the
-  enrolment observer and `local_educheckout_core_enrolments` envelope (PR 3 will
+  enrolment observer and `local_educheckoutsms_core_enrolments` envelope (PR 3 will
   turn an accepted application into an enrolment); the `managefees`/kill-switch
   and admin-page conventions from the fees lane; the `messenger` framework (PR 3
   status notifications); the myprofile-navigation self-service pattern from §10
   PR 8.
-- **Data model:** `local_educheckout_core_applications` — one row per learner
+- **Data model:** `local_educheckoutsms_core_applications` — one row per learner
   application: the applicant (`userid`), the `courseid` applied to and detected
   `pathway`, a supporting `message`, a workflow `status`, and the submission
   timestamp. A composite `(userid, status)` index backs both the applicant's own
@@ -343,7 +343,7 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     apply form gained a supporting-documents filemanager (shared
     `application_manager::filemanager_options()`), saved to an `application`
     file area keyed by the new application id and served through
-    `local_educheckout_core_pluginfile()` to the applicant or a
+    `local_educheckoutsms_core_pluginfile()` to the applicant or a
     `manageadmissions` reviewer (with Privacy export-with-files and
     erasure-removes-files coverage). The admin **Admissions review** page
     (`admissions.php`, under `manageadmissions`) lists applications, filters by
@@ -370,7 +370,7 @@ GPL storefront (which sells a seat outright) does not cover. It is deliberately
     self-withdrawal raises no notification (the enrolment suspension is driven by
     `withdraw()` and `review_transition()`, not the setter).
   - **PR 4 (shipped)** — **waitlists**. A per-course admissions capacity lives in
-    `local_educheckout_core_admissioncaps` (one row per course, 0 = no cap), set
+    `local_educheckoutsms_core_admissioncaps` (one row per course, 0 = no cap), set
     by a reviewer through a capacity form + usage summary on the review page. A
     place is held by an accepted application *or* an outstanding offer
     (`places_taken`), so acceptances can't over-allocate. When a course is full,
@@ -393,7 +393,7 @@ certificate, and `messenger` subsystems already built.
   applications table (their admissions view), certificates (results), the
   `messenger` framework (alerts), and the admin-page + kill-switch + privacy
   conventions from every prior lane.
-- **Data model:** `local_educheckout_core_guardians` — one row links a guardian
+- **Data model:** `local_educheckoutsms_core_guardians` — one row links a guardian
   user to a learner user, with an optional relationship label. A unique
   `(guardianid, learnerid)` index enforces one link per pair. Both users are
   personal data; the row is deleted when *either* party is erased, and the admin
@@ -452,7 +452,7 @@ and no room/faculty/equipment booking. This lane adds a scheduling surface on
 top of the enrolment envelope — bookable resources, sessions placed against them
 without double-booking, and timetable views/exports.
 
-- **Data model:** `local_educheckout_core_resources` — the bookable things
+- **Data model:** `local_educheckoutsms_core_resources` — the bookable things
   (rooms, equipment, faculty, other), with a capacity and location. A later
   `sessions` table places scheduled events against a resource + time window, and
   a schedule manager enforces conflict-free booking (no resource double-booked in
@@ -494,7 +494,7 @@ against the timetabling sessions from §13 and routes absence alerts through the
 parent/guardian portal from §12 — maximum reuse of what those lanes already
 built.
 
-- **Data model:** `local_educheckout_core_attendance` — one mark per learner per
+- **Data model:** `local_educheckoutsms_core_attendance` — one mark per learner per
   session (`sessionid` + `userid`, unique), a `status` (present / absent / late /
   excused), and an optional `remarks`. A mark is that learner's personal data;
   the `usermodified` records who took it.
@@ -583,7 +583,7 @@ Australian Privacy Principles and GDPR), so every surface is capability-gated,
 kill-switched off by default, and fully covered by the Privacy API.
 
 - **Phasing:**
-  - **PR 1 (shipped)** — welfare profile. A `local_educheckout_core_welfare`
+  - **PR 1 (shipped)** — welfare profile. A `local_educheckoutsms_core_welfare`
     table (one row per learner) holds emergency contacts and medical, allergy,
     and dietary needs; `welfare_manager` upserts it (nulling emptied fields).
     A manager-only `managewelfare` capability, an admin `welfare.php` edit page
@@ -592,7 +592,7 @@ kill-switched off by default, and fully covered by the Privacy API.
     sensitive, exported and deleted by `userid`, with the editor's authorship of
     another learner's profile anonymised (not deleted). No file handling yet.
   - **PR 2 (shipped)** — the **document vault**: a
-    `local_educheckout_core_documents` metadata table plus a system-context
+    `local_educheckoutsms_core_documents` metadata table plus a system-context
     `welfaredocument` file area (one file per row, itemid = document id) for a
     learner's inbound documents (IDs, prior transcripts) — distinct from the
     certificates/transcripts the platform generates. `document_manager` stores

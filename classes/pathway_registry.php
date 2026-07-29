@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,17 +11,17 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Pathway discovery and registry for the EduCheckout Platform core plugin.
+ * Pathway discovery and registry for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
- * EduCheckout Platform pathway registry.
+ * EducheckoutSMS Platform pathway registry.
  *
  * Maintains the canonical list of known pathways and provides methods
  * for discovering which ones are installed and licensed on this site.
@@ -32,9 +32,9 @@ namespace local_educheckout_core;
  *
  * Discovery convention:
  *   Each pathway plugin must provide a class at:
- *     local/educheckout_{name}/classes/pathway_provider.php
- *   with namespace local_educheckout_{name} and class pathway_provider,
- *   extending \local_educheckout_core\base_provider.
+ *     local/educheckoutsms_{name}/classes/pathway_provider.php
+ *   with namespace local_educheckoutsms_{name} and class pathway_provider,
+ *   extending \local_educheckoutsms_core\base_provider.
  *
  * Usage examples:
  *   // Get all installed and licensed pathways (for dashboard, task):
@@ -47,7 +47,7 @@ namespace local_educheckout_core;
  *   $provider = pathway_registry::get_provider('vet');
  *   $count = $provider::count_active_enrolments();
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -65,10 +65,10 @@ class pathway_registry
      * @var array
      */
     private static array $knownpathways = [
-        'vet'          => \local_educheckout_vet\pathway_provider::class,
-        'he'           => \local_educheckout_he\pathway_provider::class,
-        'membership'   => \local_educheckout_membership\pathway_provider::class,
-        'shortcourses' => \local_educheckout_shortcourses\pathway_provider::class,
+        'vet'          => \local_educheckoutsms_vet\pathway_provider::class,
+        'he'           => \local_educheckoutsms_he\pathway_provider::class,
+        'membership'   => \local_educheckoutsms_membership\pathway_provider::class,
+        'shortcourses' => \local_educheckoutsms_shortcourses\pathway_provider::class,
     ];
 
     /**
@@ -317,8 +317,8 @@ class pathway_registry
     private static function default_label(string $name): string {
         $key = 'pathway_' . $name;
 
-        if (get_string_manager()->string_exists($key, 'local_educheckout_core')) {
-            return get_string($key, 'local_educheckout_core');
+        if (get_string_manager()->string_exists($key, 'local_educheckoutsms_core')) {
+            return get_string($key, 'local_educheckoutsms_core');
         }
 
         return $name;

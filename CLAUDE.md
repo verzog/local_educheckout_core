@@ -6,7 +6,7 @@ Guidance for Claude when developing Moodle plugins for Australian deployments. T
 
 **Project baseline:** this codebase targets Moodle 5.0 onwards only. Moodle 5.0 drops PHP 8.1, so the PHP floor is 8.2. No Moodle 4.x or PHP 8.1 compatibility is built, tested, or supported. (Note: this supersedes any older generic instruction that mentions PHP 8.1 / Moodle 4.5 — the higher floor wins.)
 
-**Licensing baseline:** plugins here are **proprietary** and **all rights reserved** by Vernon Spain (EduCheckout Platform). They are **not** released under the GPL and are **not** for publication to the Moodle Plugins directory (which requires GPLv3+). This is appropriate only for in-house / non-distributed use; redistributing a Moodle plugin under a non-GPL licence is legally contested because plugins are widely treated as derivative works of Moodle's GPL code. See §3.1 for the CI consequence and §10 for the exact header.
+**Licensing baseline:** plugins here are **proprietary** and **all rights reserved** by Vernon Spain (EducheckoutSMS Platform). They are **not** released under the GPL and are **not** for publication to the Moodle Plugins directory (which requires GPLv3+). This is appropriate only for in-house / non-distributed use; redistributing a Moodle plugin under a non-GPL licence is legally contested because plugins are widely treated as derivative works of Moodle's GPL code. See §3.1 for the CI consequence and §10 for the exact header.
 
 ---
 
@@ -347,7 +347,7 @@ The second recurrence has a general cause worth guarding against: **a candidate 
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //

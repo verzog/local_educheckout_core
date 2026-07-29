@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,20 +13,20 @@
 /**
  * Unit tests for the certificate template store and resolver.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Tests for template resolution, default management, and deletion.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\certificate\template_manager
+ * @covers     \local_educheckoutsms_core\certificate\template_manager
  */
 final class template_manager_test extends \advanced_testcase {
     /**
@@ -160,7 +160,7 @@ final class template_manager_test extends \advanced_testcase {
 
         get_file_storage()->create_file_from_string([
             'contextid' => \context_system::instance()->id,
-            'component' => 'local_educheckout_core',
+            'component' => 'local_educheckoutsms_core',
             'filearea'  => template_manager::FILEAREA,
             'itemid'    => $id,
             'filepath'  => '/',
@@ -172,7 +172,7 @@ final class template_manager_test extends \advanced_testcase {
         $this->assertNull(template_manager::get($id));
         $files = get_file_storage()->get_area_files(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             template_manager::FILEAREA,
             $id,
             'id',

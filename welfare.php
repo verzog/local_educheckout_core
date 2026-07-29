@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,13 +11,13 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Welfare profile management for the EduCheckout Platform.
+ * Welfare profile management for the EducheckoutSMS Platform.
  *
  * Lets an admin holding managewelfare record a learner's emergency contacts and
  * medical, allergy, and dietary needs. Sensitive (special-category) data,
  * kill-switch-gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -36,15 +36,15 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\welfare\welfare_manager;
-use local_educheckout_core\welfare\form\welfare_form;
+use local_educheckoutsms_core\welfare\welfare_manager;
+use local_educheckoutsms_core\welfare\form\welfare_form;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_welfare');
+admin_externalpage_setup('local_educheckoutsms_core_welfare');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $userid    = optional_param('userid', 0, PARAM_INT);
-$pageurl   = new moodle_url('/local/educheckout_core/welfare.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/welfare.php');
 $PAGE->set_url($pageurl);
 
 // The welfare kill-switch (CLAUDE.md §8) gates the whole surface.

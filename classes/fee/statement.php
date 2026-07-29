@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Student fee account statement for the EduCheckout Platform.
+ * Student fee account statement for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\fee;
+namespace local_educheckoutsms_core\fee;
 
-use local_educheckout_core\certificate\builtin_engine;
+use local_educheckoutsms_core\certificate\builtin_engine;
 
 /**
  * Builds a statement of a student's fee account.
@@ -31,7 +31,7 @@ use local_educheckout_core\certificate\builtin_engine;
  * against it and what remains, followed by the account totals. The layout
  * reuses the built-in engine's TCPDF plumbing, exactly like the transcript.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -43,7 +43,7 @@ class statement {
      * @return \stdClass[]          Row objects: date, description, amount, paid, outstanding, status.
      */
     public static function rows_for_user(int $userid): array {
-        $component  = 'local_educheckout_core';
+        $component  = 'local_educheckoutsms_core';
         $dateformat = get_string('strftimedate', 'langconfig');
 
         // Read oldest first by id (creation order). get_for_user orders by
@@ -132,7 +132,7 @@ class statement {
      * @return string                    HTML suitable for TCPDF writeHTML().
      */
     private static function build_html(string $studentname, array $rows, \stdClass $summary): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
         $dategenerated = userdate(time(), get_string('strftimedate', 'langconfig'));
 
         $lines = [];
@@ -207,7 +207,7 @@ class statement {
      * @return string HTML for the header, or '' when no identity is configured.
      */
     private static function business_header(): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
         $name    = trim((string) get_config($component, 'invoice_business_name'));
         $abn     = trim((string) get_config($component, 'invoice_business_abn'));
         $address = trim((string) get_config($component, 'invoice_business_address'));
@@ -240,10 +240,10 @@ class statement {
      * @return string             HTML for the summary block.
      */
     private static function summary_block(\stdClass $summary): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $line = function (string $key, float $value, bool $strong = false): string {
-            $label = get_string($key, 'local_educheckout_core') . ' ' . format_float($value, 2);
+            $label = get_string($key, 'local_educheckoutsms_core') . ' ' . format_float($value, 2);
 
             return \html_writer::tag('p', $strong ? \html_writer::tag('strong', $label) : $label, [
                 'style' => 'text-align:right; margin:2px 0;',

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,15 +13,15 @@
 /**
  * Reconciles paid fee payments that were left unallocated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\fee\allocator;
-use local_educheckout_core\payment\manager as payment_manager;
+use local_educheckoutsms_core\fee\allocator;
+use local_educheckoutsms_core\payment\manager as payment_manager;
 
 /**
  * Retries allocation for recent paid fee payments that have no allocation yet.
@@ -33,7 +33,7 @@ use local_educheckout_core\payment\manager as payment_manager;
  * un-applied to a student's charges. A window bounds it so long-standing credits
  * (a payment made when nothing was owed) are not re-checked forever.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -50,7 +50,7 @@ class allocate_fee_payments extends \core\task\scheduled_task {
      * @return string The localised task name.
      */
     public function get_name(): string {
-        return get_string('task_allocate_fee_payments', 'local_educheckout_core');
+        return get_string('task_allocate_fee_payments', 'local_educheckoutsms_core');
     }
 
     /**
@@ -62,13 +62,13 @@ class allocate_fee_payments extends \core\task\scheduled_task {
         global $DB;
 
         $sql = "SELECT p.id
-                  FROM {local_educheckout_core_payments} p
+                  FROM {local_educheckoutsms_core_payments} p
                  WHERE p.purpose = :purpose
                    AND p.status = :status
                    AND p.timecreated >= :since
                    AND NOT EXISTS (
                            SELECT 1
-                             FROM {local_educheckout_core_allocations} a
+                             FROM {local_educheckoutsms_core_allocations} a
                             WHERE a.paymentid = p.id)
               ORDER BY p.timecreated ASC";
 

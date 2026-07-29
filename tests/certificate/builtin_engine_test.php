@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Unit tests for the built-in certificate engine's HTML composition.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\certificate;
+namespace local_educheckoutsms_core\certificate;
 
 /**
  * Tests template rendering, image embedding, and the fallback layout.
@@ -26,10 +26,10 @@ namespace local_educheckout_core\certificate;
  * These assert on build_document_html() (the HTML fed to TCPDF) rather than the
  * PDF bytes, so token substitution and image inlining can be checked directly.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\certificate\builtin_engine
+ * @covers     \local_educheckoutsms_core\certificate\builtin_engine
  */
 final class builtin_engine_test extends \advanced_testcase {
     /** A 1x1 transparent PNG, base64-encoded. */
@@ -76,7 +76,7 @@ final class builtin_engine_test extends \advanced_testcase {
     private function seed_image(int $templateid, string $filename = 'logo.png'): void {
         get_file_storage()->create_file_from_string([
             'contextid' => \context_system::instance()->id,
-            'component' => 'local_educheckout_core',
+            'component' => 'local_educheckoutsms_core',
             'filearea'  => template_manager::FILEAREA,
             'itemid'    => $templateid,
             'filepath'  => '/',
@@ -176,7 +176,7 @@ final class builtin_engine_test extends \advanced_testcase {
 
         $this->assertStringContainsString('Jane Citizen', $html);
         $this->assertStringContainsString(
-            get_string('certificate_awarded_to', 'local_educheckout_core'),
+            get_string('certificate_awarded_to', 'local_educheckoutsms_core'),
             $html
         );
         $this->assertStringNotContainsString('{{', $html);
@@ -193,7 +193,7 @@ final class builtin_engine_test extends \advanced_testcase {
         $html = (new builtin_engine())->build_document_html($this->render_data($template));
 
         $this->assertStringContainsString(
-            get_string('certificate_awarded_to', 'local_educheckout_core'),
+            get_string('certificate_awarded_to', 'local_educheckoutsms_core'),
             $html
         );
     }

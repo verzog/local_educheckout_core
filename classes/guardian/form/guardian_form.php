@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,12 +13,12 @@
 /**
  * Form for linking a guardian to a learner.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\guardian\form;
+namespace local_educheckoutsms_core\guardian\form;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -27,7 +27,7 @@ require_once($CFG->libdir . '/formslib.php');
 /**
  * Guardian-link form: pick a guardian, a learner, and the relationship.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -39,7 +39,7 @@ class guardian_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         // Standard Moodle AJAX user pickers, showing the chosen user's name when
         // the form is redisplayed after a validation error.
@@ -84,7 +84,7 @@ class guardian_form extends \moodleform {
         $errors = parent::validation($data, $files);
 
         if (!empty($data['guardianid']) && (int) $data['guardianid'] === (int) $data['learnerid']) {
-            $errors['learnerid'] = get_string('guardian_self_invalid', 'local_educheckout_core');
+            $errors['learnerid'] = get_string('guardian_self_invalid', 'local_educheckoutsms_core');
         }
 
         return $errors;

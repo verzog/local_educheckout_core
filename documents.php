@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,12 +11,12 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Document vault management for the EduCheckout Platform.
+ * Document vault management for the EducheckoutSMS Platform.
  *
  * Lets an admin holding managewelfare upload and manage a learner's inbound
  * documents (IDs, prior transcripts). Sensitive personal data, kill-switch-gated.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -35,15 +35,15 @@ if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.M
 }
 require_once($CFG->libdir . '/adminlib.php');
 
-use local_educheckout_core\welfare\document_manager;
-use local_educheckout_core\welfare\form\document_form;
+use local_educheckoutsms_core\welfare\document_manager;
+use local_educheckoutsms_core\welfare\form\document_form;
 use core\output\notification;
 
-admin_externalpage_setup('local_educheckout_core_documents');
+admin_externalpage_setup('local_educheckoutsms_core_documents');
 
-$component = 'local_educheckout_core';
+$component = 'local_educheckoutsms_core';
 $context   = context_system::instance();
-$pageurl   = new moodle_url('/local/educheckout_core/documents.php');
+$pageurl   = new moodle_url('/local/educheckoutsms_core/documents.php');
 $PAGE->set_url($pageurl);
 
 // The document vault kill-switch (CLAUDE.md §8) gates the whole surface.

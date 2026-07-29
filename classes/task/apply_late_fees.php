@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,15 +13,15 @@
 /**
  * Raises late fees against overdue charges.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\task;
+namespace local_educheckoutsms_core\task;
 
-use local_educheckout_core\fee\adjustment_manager;
-use local_educheckout_core\fee\charge_manager;
+use local_educheckoutsms_core\fee\adjustment_manager;
+use local_educheckoutsms_core\fee\charge_manager;
 
 /**
  * Applies fine rules to overdue charges once a day.
@@ -32,7 +32,7 @@ use local_educheckout_core\fee\charge_manager;
  * cannot starve cron. Gated by the fees kill-switch, so disabling fees stops all
  * late-fee accrual without a code change.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -46,7 +46,7 @@ class apply_late_fees extends \core\task\scheduled_task {
      * @return string The localised task name.
      */
     public function get_name(): string {
-        return get_string('task_apply_late_fees', 'local_educheckout_core');
+        return get_string('task_apply_late_fees', 'local_educheckoutsms_core');
     }
 
     /**

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Central notification sender for the EduCheckout Platform.
+ * Central notification sender for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Sends platform notifications through Moodle's message API.
@@ -30,13 +30,13 @@ namespace local_educheckout_core;
  * (see db/messages.php) and a plain-text body; the HTML part is derived from
  * it. Delivery channel and per-user preferences remain Moodle's job.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class messenger {
     /** The component these notifications and settings belong to. */
-    const COMPONENT = 'local_educheckout_core';
+    const COMPONENT = 'local_educheckoutsms_core';
 
     /**
      * Whether the platform may send notifications at all.
@@ -127,7 +127,7 @@ class messenger {
         }
 
         $cert = $DB->get_record(
-            'local_educheckout_core_certificates',
+            'local_educheckoutsms_core_certificates',
             ['id' => $certid],
             '*',
             IGNORE_MISSING
@@ -141,7 +141,7 @@ class messenger {
             return false;
         }
 
-        $file = \local_educheckout_core\certificate\manager::get_file($certid);
+        $file = \local_educheckoutsms_core\certificate\manager::get_file($certid);
         if (!$file) {
             return false;
         }
@@ -149,7 +149,7 @@ class messenger {
         // Moodle attaches a file to an email by a dataroot-relative path, so copy
         // the stored PDF into a temp directory (under dataroot) and pass that
         // path — the same approach the core certificate modules use.
-        $tempdir  = make_temp_directory('local_educheckout_core/certificate');
+        $tempdir  = make_temp_directory('local_educheckoutsms_core/certificate');
         $temppath = $tempdir . '/' . $file->get_filename();
         $file->copy_content_to($temppath);
         $relpath  = str_replace($CFG->dataroot . '/', '', $temppath);
@@ -157,7 +157,7 @@ class messenger {
         $sitename = format_string($SITE->fullname);
         $body = get_string('email_certificate_body', self::COMPONENT, (object) [
             'holder'    => fullname($user),
-            'verifyurl' => (new \moodle_url('/local/educheckout_core/verify.php', ['code' => $cert->code]))->out(false),
+            'verifyurl' => (new \moodle_url('/local/educheckoutsms_core/verify.php', ['code' => $cert->code]))->out(false),
             'site'      => $sitename,
         ]);
 
@@ -200,7 +200,7 @@ class messenger {
             return false;
         }
 
-        $invoice = \local_educheckout_core\invoice\manager::get($invoiceid);
+        $invoice = \local_educheckoutsms_core\invoice\manager::get($invoiceid);
         if (!$invoice) {
             return false;
         }
@@ -226,14 +226,14 @@ class messenger {
             $recipient->lastname  = '';
         }
 
-        $file = \local_educheckout_core\invoice\manager::get_file($invoiceid);
+        $file = \local_educheckoutsms_core\invoice\manager::get_file($invoiceid);
         if (!$file) {
             return false;
         }
 
         // Moodle attaches a file to an email by a dataroot-relative path, so copy
         // the stored PDF into a temp directory (under dataroot) and pass that path.
-        $tempdir  = make_temp_directory('local_educheckout_core/invoice');
+        $tempdir  = make_temp_directory('local_educheckoutsms_core/invoice');
         $temppath = $tempdir . '/' . $file->get_filename();
         $file->copy_content_to($temppath);
         $relpath  = str_replace($CFG->dataroot . '/', '', $temppath);

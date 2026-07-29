@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -13,17 +13,17 @@
 /**
  * Test fixture: a recording fake payment gateway.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * A recording fake gateway so the checkout flow is tested with no network.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -87,7 +87,7 @@ final class fake_gateway implements gateway {
         ?string $priceid = null
     ): \stdClass {
         if ($this->failing) {
-            throw new \moodle_exception('error_payment_failed', 'local_educheckout_core');
+            throw new \moodle_exception('error_payment_failed', 'local_educheckoutsms_core');
         }
 
         $this->seenpayment         = $payment;
@@ -109,7 +109,7 @@ final class fake_gateway implements gateway {
      */
     public function retrieve_price(string $priceid): \stdClass {
         if ($this->failprice) {
-            throw new \moodle_exception('error_price_unavailable', 'local_educheckout_core');
+            throw new \moodle_exception('error_price_unavailable', 'local_educheckoutsms_core');
         }
 
         $this->seenpriceid = $priceid;
@@ -125,7 +125,7 @@ final class fake_gateway implements gateway {
      */
     public function refund_payment(string $providerid): void {
         if ($this->failing) {
-            throw new \moodle_exception('error_refund_failed', 'local_educheckout_core');
+            throw new \moodle_exception('error_refund_failed', 'local_educheckoutsms_core');
         }
 
         $this->refunded[] = $providerid;

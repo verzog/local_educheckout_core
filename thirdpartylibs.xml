@@ -21,7 +21,7 @@
     <library>
         <location>thirdparty/stripe-php</location>
         <name>Stripe PHP SDK</name>
-        <description>Official Stripe client library for PHP. Used by the EduCheckout Platform payment gateway for Checkout sessions and webhook signature verification.</description>
+        <description>Official Stripe client library for PHP. Used by the EducheckoutSMS Platform payment gateway for Checkout sessions and webhook signature verification.</description>
         <version>20.3.0</version>
         <license>MIT</license>
         <repository>https://github.com/stripe/stripe-php</repository>

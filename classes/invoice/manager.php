@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,21 +11,21 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Tax-invoice generation and storage for the EduCheckout Platform.
+ * Tax-invoice generation and storage for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\invoice;
+namespace local_educheckoutsms_core\invoice;
 
-use local_educheckout_core\payment\manager as payment_manager;
+use local_educheckoutsms_core\payment\manager as payment_manager;
 
 /**
  * Generates tax invoices from settled payments and serves the stored documents.
  *
- * generate_for_payment() writes a row to local_educheckout_core_invoices,
+ * generate_for_payment() writes a row to local_educheckoutsms_core_invoices,
  * renders the invoice PDF, and stores it immutably in a file area keyed by the
  * invoice id — so, like an issued certificate, the document never changes even
  * if the business identity settings or the buyer's name are edited later. The
@@ -36,19 +36,19 @@ use local_educheckout_core\payment\manager as payment_manager;
  * number, and a unique index on paymentid makes generation idempotent: a
  * repeated settlement webhook returns the existing invoice rather than a second.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class manager {
     /** The invoice table. */
-    const TABLE = 'local_educheckout_core_invoices';
+    const TABLE = 'local_educheckoutsms_core_invoices';
 
     /** File area the rendered invoice PDFs are stored in. */
     const FILEAREA = 'invoice';
 
     /** Lock factory type used to serialise invoice-number allocation. */
-    const LOCK_TYPE = 'local_educheckout_core_invoice';
+    const LOCK_TYPE = 'local_educheckoutsms_core_invoice';
 
     /** Lock resource name for invoice-number allocation. */
     const LOCK_RESOURCE = 'invoice_number';
@@ -76,7 +76,7 @@ class manager {
      * @return bool True when invoicing is enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'invoicing_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'invoicing_enabled') === '1';
     }
 
     /**
@@ -90,8 +90,8 @@ class manager {
      * @return bool True when the business name and ABN are both set.
      */
     public static function is_configured(): bool {
-        $name = trim((string) get_config('local_educheckout_core', 'invoice_business_name'));
-        $abn = trim((string) get_config('local_educheckout_core', 'invoice_business_abn'));
+        $name = trim((string) get_config('local_educheckoutsms_core', 'invoice_business_name'));
+        $abn = trim((string) get_config('local_educheckoutsms_core', 'invoice_business_abn'));
 
         return $name !== '' && $abn !== '';
     }
@@ -132,7 +132,7 @@ class manager {
             // Could not serialise number allocation; leave it ungenerated rather
             // than risk a duplicate number. The report page can generate it later.
             debugging(
-                'local_educheckout_core: could not acquire invoice numbering lock for payment ' . $paymentid,
+                'local_educheckoutsms_core: could not acquire invoice numbering lock for payment ' . $paymentid,
                 DEBUG_DEVELOPER
             );
             return null;
@@ -151,7 +151,7 @@ class manager {
             self::persist($record);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: invoice generation failed for payment ' . $paymentid
+                'local_educheckoutsms_core: invoice generation failed for payment ' . $paymentid
                     . ': ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
@@ -178,15 +178,15 @@ class manager {
      * @return void
      */
     private static function maybe_email(int $invoiceid): void {
-        if ((string) get_config('local_educheckout_core', 'email_invoice_on_issue') !== '1') {
+        if ((string) get_config('local_educheckoutsms_core', 'email_invoice_on_issue') !== '1') {
             return;
         }
 
         try {
-            \local_educheckout_core\messenger::email_invoice($invoiceid);
+            \local_educheckoutsms_core\messenger::email_invoice($invoiceid);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core: invoice email failed for invoice ' . $invoiceid,
+                'local_educheckoutsms_core: invoice email failed for invoice ' . $invoiceid,
                 DEBUG_DEVELOPER
             );
         }
@@ -301,7 +301,7 @@ class manager {
 
         $file = get_file_storage()->get_file(
             \context_system::instance()->id,
-            'local_educheckout_core',
+            'local_educheckoutsms_core',
             self::FILEAREA,
             $invoiceid,
             '/',
@@ -370,13 +370,13 @@ class manager {
     private static function allocate_next(): array {
         global $DB;
 
-        $counter = (int) get_config('local_educheckout_core', self::COUNTER_KEY);
+        $counter = (int) get_config('local_educheckoutsms_core', self::COUNTER_KEY);
         $maxrow = (int) $DB->get_field_sql('SELECT MAX(sequence) FROM {' . self::TABLE . '}');
         $sequence = max($counter, $maxrow) + 1;
 
         // Persist the advanced counter before the row is written, so a failed
         // render leaves a gap rather than reusing the number next time.
-        set_config(self::COUNTER_KEY, $sequence, 'local_educheckout_core');
+        set_config(self::COUNTER_KEY, $sequence, 'local_educheckoutsms_core');
 
         return [$sequence, self::format_number($sequence)];
     }
@@ -388,7 +388,7 @@ class manager {
      * @return string            The formatted invoice number.
      */
     private static function format_number(int $sequence): string {
-        $prefix = trim((string) get_config('local_educheckout_core', 'invoice_number_prefix'));
+        $prefix = trim((string) get_config('local_educheckoutsms_core', 'invoice_number_prefix'));
         if ($prefix === '') {
             $prefix = self::DEFAULT_PREFIX;
         }
@@ -421,9 +421,9 @@ class manager {
      */
     private static function seller_details(): \stdClass {
         return (object) [
-            'name'    => (string) get_config('local_educheckout_core', 'invoice_business_name'),
-            'abn'     => (string) get_config('local_educheckout_core', 'invoice_business_abn'),
-            'address' => (string) get_config('local_educheckout_core', 'invoice_business_address'),
+            'name'    => (string) get_config('local_educheckoutsms_core', 'invoice_business_name'),
+            'abn'     => (string) get_config('local_educheckoutsms_core', 'invoice_business_abn'),
+            'address' => (string) get_config('local_educheckoutsms_core', 'invoice_business_address'),
         ];
     }
 
@@ -434,7 +434,7 @@ class manager {
      * @return string             The description text.
      */
     private static function describe_payment(\stdClass $payment): string {
-        $component = 'local_educheckout_core';
+        $component = 'local_educheckoutsms_core';
 
         $purposekey = 'invoice_line_' . $payment->purpose;
         $description = get_string_manager()->string_exists($purposekey, $component)
@@ -473,7 +473,7 @@ class manager {
     private static function store_file(\stdClass $record, string $content): void {
         $filerecord = [
             'contextid' => \context_system::instance()->id,
-            'component' => 'local_educheckout_core',
+            'component' => 'local_educheckoutsms_core',
             'filearea'  => self::FILEAREA,
             'itemid'    => $record->id,
             'filepath'  => '/',

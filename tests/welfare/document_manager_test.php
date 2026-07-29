@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,22 +11,22 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform document vault.
+ * Unit tests for the EducheckoutSMS Platform document vault.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\welfare;
+namespace local_educheckoutsms_core\welfare;
 
 /**
  * Tests the inbound-document vault store and its file handling.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\welfare\document_manager
+ * @covers     \local_educheckoutsms_core\welfare\document_manager
  */
 final class document_manager_test extends \advanced_testcase {
     /**
@@ -71,7 +71,7 @@ final class document_manager_test extends \advanced_testcase {
     public function test_is_enabled(): void {
         $this->assertFalse(document_manager::is_enabled());
 
-        set_config('document_vault_enabled', 1, 'local_educheckout_core');
+        set_config('document_vault_enabled', 1, 'local_educheckoutsms_core');
         $this->assertTrue(document_manager::is_enabled());
     }
 

@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,20 +11,20 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Payment ledger for the EduCheckout Platform.
+ * Payment ledger for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Records payments and moves them through their lifecycle.
  *
  * This is the ledger layer only: it writes to and reads from
- * local_educheckout_core_payments. Talking to Stripe (checkout, webhooks) is
+ * local_educheckoutsms_core_payments. Talking to Stripe (checkout, webhooks) is
  * the gateway's job — the gateway calls record() and the mark_* transitions as
  * a charge progresses, so the ledger has no outbound network dependency and is
  * unit-testable on its own.
@@ -33,7 +33,7 @@ namespace local_educheckout_core\payment;
  * amount is the gross total the customer is charged, and gst is the tax
  * component contained within it — see calculate_gst().
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -51,7 +51,7 @@ class manager {
     const STATUS_FAILED = 'failed';
 
     /** The ledger table. */
-    const TABLE = 'local_educheckout_core_payments';
+    const TABLE = 'local_educheckoutsms_core_payments';
 
     /** GST rate (per cent) assumed when the setting has never been saved. */
     const DEFAULT_GST_RATE = 10;
@@ -246,7 +246,7 @@ class manager {
      * @return float          The GST component, rounded to 2 decimal places.
      */
     public static function calculate_gst(float $amount): float {
-        $rate = get_config('local_educheckout_core', 'gst_rate');
+        $rate = get_config('local_educheckoutsms_core', 'gst_rate');
         if ($rate === false || $rate === '') {
             // The setting has never been saved (fresh install, or config seeded
             // without it), so fall back to the documented default rather than
@@ -272,7 +272,7 @@ class manager {
      * @return bool True when payments are enabled.
      */
     public static function is_enabled(): bool {
-        return (string) get_config('local_educheckout_core', 'payments_enabled') === '1';
+        return (string) get_config('local_educheckoutsms_core', 'payments_enabled') === '1';
     }
 
     /**
@@ -293,7 +293,7 @@ class manager {
      * @return string The upper-case ISO currency code.
      */
     private static function currency(): string {
-        $currency = get_config('local_educheckout_core', 'currency');
+        $currency = get_config('local_educheckoutsms_core', 'currency');
 
         return $currency ? strtoupper($currency) : 'AUD';
     }

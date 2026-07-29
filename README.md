@@ -1,4 +1,4 @@
-# EduCheckout Platform — Core (`local_educheckout_core`)
+# EducheckoutSMS Platform — Core (`local_educheckoutsms_core`)
 
 > **Proprietary software.** Copyright © 2025 Vernon Spain.  
 > See [LICENSE.txt](LICENSE.txt) for full licence terms.  
@@ -8,11 +8,11 @@
 
 ## Overview
 
-`local_educheckout_core` is the foundation plugin for the EduCheckout Platform suite. It must be installed before any pathway plugin can be used.
+`local_educheckoutsms_core` is the foundation plugin for the EducheckoutSMS Platform suite. It must be installed before any pathway plugin can be used.
 
 It provides:
 
-- **User identity layer** — extends Moodle users with EduCheckout fields
+- **User identity layer** — extends Moodle users with EducheckoutSMS fields
 - **Generic enrolment framework** — tracks enrolments across all pathways
 - **Payment integration** — Stripe Connect, AUD, GST, invoicing, refunds
 - **Certificate engine** — template-driven, shared by all pathways
@@ -29,16 +29,16 @@ It provides:
 
 ## Plugin suite
 
-EduCheckout Platform is modular. The core plugin is required; pathways are purchased independently.
+EducheckoutSMS Platform is modular. The core plugin is required; pathways are purchased independently.
 
 | Plugin | Type | Purpose |
 |---|---|---|
-| `local_educheckout_core` | Core | This plugin — required by all pathways |
-| `local_educheckout_vet` | Pathway | Australian RTO compliance (USI, AVETMISS, VDS) |
-| `local_educheckout_he` | Pathway | Higher education (TCSI, HESA, TEQSA) |
-| `local_educheckout_membership` | Pathway | Association management (iMIS alternative) |
-| `local_educheckout_shortcourses` | Pathway | CPD, corporate L&D, micro-credentials |
-| `block_educheckout_dashboard` | Dashboard | Compliance and operational status block |
+| `local_educheckoutsms_core` | Core | This plugin — required by all pathways |
+| `local_educheckoutsms_vet` | Pathway | Australian RTO compliance (USI, AVETMISS, VDS) |
+| `local_educheckoutsms_he` | Pathway | Higher education (TCSI, HESA, TEQSA) |
+| `local_educheckoutsms_membership` | Pathway | Association management (iMIS alternative) |
+| `local_educheckoutsms_shortcourses` | Pathway | CPD, corporate L&D, micro-credentials |
+| `block_educheckoutsms_dashboard` | Dashboard | Compliance and operational status block |
 
 ### Free GPL storefront (separate product line)
 
@@ -71,30 +71,30 @@ Moodle derives the plugin's disk location from the **top-level folder name insid
 
 | What Moodle expects | What will break |
 |---|---|
-| `educheckout_core/` | `local_educheckout_core/` |
+| `educheckoutsms_core/` | `local_educheckoutsms_core/` |
 
 **Before zipping, always rename the folder:**
 
 ```bash
 # Correct
-mv local_educheckout_core educheckout_core
-zip -r educheckout_core.zip educheckout_core/
+mv local_educheckoutsms_core educheckoutsms_core
+zip -r educheckoutsms_core.zip educheckoutsms_core/
 
-# Then upload educheckout_core.zip via Site Admin → Plugins → Install plugins
+# Then upload educheckoutsms_core.zip via Site Admin → Plugins → Install plugins
 ```
 
-Do **not** rename any files inside the folder — only the outer folder name changes. Lang strings, PHP namespaces, and `$plugin->component` all remain `local_educheckout_core`.
+Do **not** rename any files inside the folder — only the outer folder name changes. Lang strings, PHP namespaces, and `$plugin->component` all remain `local_educheckoutsms_core`.
 
 This rule applies to **every plugin in the suite**:
 
 | Component | Zip folder name |
 |---|---|
-| `local_educheckout_core` | `educheckout_core` |
-| `local_educheckout_vet` | `educheckout_vet` |
-| `local_educheckout_he` | `educheckout_he` |
-| `local_educheckout_membership` | `educheckout_membership` |
-| `local_educheckout_shortcourses` | `educheckout_shortcourses` |
-| `block_educheckout_dashboard` | `educheckout_dashboard` |
+| `local_educheckoutsms_core` | `educheckoutsms_core` |
+| `local_educheckoutsms_vet` | `educheckoutsms_vet` |
+| `local_educheckoutsms_he` | `educheckoutsms_he` |
+| `local_educheckoutsms_membership` | `educheckoutsms_membership` |
+| `local_educheckoutsms_shortcourses` | `educheckoutsms_shortcourses` |
+| `block_educheckoutsms_dashboard` | `educheckoutsms_dashboard` |
 
 ### Installation steps
 
@@ -102,7 +102,7 @@ This rule applies to **every plugin in the suite**:
 2. In Moodle: **Site Administration → Plugins → Install plugins**
 3. Upload the zip and follow the on-screen prompts.
 4. Complete the database upgrade step when prompted.
-5. Navigate to **Site Administration → EduCheckout Platform → General settings** and enter your licence key.
+5. Navigate to **Site Administration → EducheckoutSMS Platform → General settings** and enter your licence key.
 6. Install pathway plugins in any order — each will register itself automatically.
 
 ### Maturity warning
@@ -117,7 +117,7 @@ This is expected and does not block installation. The maturity level will be upd
 
 ## Configuration
 
-After installation, configure the platform under **Site Administration → EduCheckout Platform**:
+After installation, configure the platform under **Site Administration → EducheckoutSMS Platform**:
 
 | Settings page | Key settings |
 |---|---|
@@ -165,12 +165,12 @@ Integration with the free GPL storefront plugins is event-based:
 
 - The observer listens to `\core\event\user_enrolment_created`, `user_enrolment_updated`, and `user_enrolment_deleted`
 - No code in this plugin references GPL plugin classes, functions, or database tables directly
-- The optional `local_educheckout_core_sync_enrolment()` function in `lib.php` accepts primitive values from any caller — GPL types are never referenced
+- The optional `local_educheckoutsms_core_sync_enrolment()` function in `lib.php` accepts primitive values from any caller — GPL types are never referenced
 
 ### Adding a new pathway
 
 1. Add the pathway's provider class to `$known_pathways` in `classes/pathway_registry.php`
-2. The pathway plugin must provide `local/educheckout_{name}/classes/pathway_provider.php` extending `\local_educheckout_core\base_provider`
+2. The pathway plugin must provide `local/educheckoutsms_{name}/classes/pathway_provider.php` extending `\local_educheckoutsms_core\base_provider`
 3. All abstract methods in `base_provider` must be implemented — PHP will enforce this at load time
 
 ### Licence renewal
@@ -194,7 +194,7 @@ Outside that window an active-licence purchase is still rejected (`error_licence
 ```bash
 # Clone into your Moodle local/ directory
 cd /path/to/moodle/local
-git clone https://github.com/verzog/educheckout-core educheckout_core
+git clone https://github.com/verzog/educheckout-core educheckoutsms_core
 
 # Run Moodle upgrade to install tables
 php admin/cli/upgrade.php
@@ -212,12 +212,12 @@ composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ../m
 
 # PHPUnit
 php admin/tool/phpunit/cli/init.php
-vendor/bin/phpunit --testsuite local_educheckout_core_testsuite
+vendor/bin/phpunit --testsuite local_educheckoutsms_core_testsuite
 
 # Behat
 php admin/tool/behat/cli/init.php
 vendor/bin/behat --config /path/to/moodledata/behat/behat.yml \
-  --tags @local_educheckout_core
+  --tags @local_educheckoutsms_core
 ```
 
 ### Coding standards
@@ -244,7 +244,7 @@ All checks must pass before merging:
 ## File structure
 
 ```
-educheckout_core/                          ← folder name for Moodle install (no "local_" prefix)
+educheckoutsms_core/                          ← folder name for Moodle install (no "local_" prefix)
 ├── .github/
 │   └── workflows/
 │       └── moodle-ci.yml                  CI pipeline (GitHub Actions)
@@ -264,7 +264,7 @@ educheckout_core/                          ← folder name for Moodle install (n
 │   └── tasks.php                          Scheduled task registration
 ├── lang/
 │   └── en/
-│       └── local_educheckout_core.php     English language strings (AU/UK English)
+│       └── local_educheckoutsms_core.php     English language strings (AU/UK English)
 ├── LICENSE.txt                            Proprietary licence — full terms
 ├── README.md                              This file
 ├── lib.php                                Moodle plugin callbacks
@@ -290,6 +290,6 @@ proprietary plugin; the upstream licence text is preserved in-tree as required.
 
 ## Licence
 
-EduCheckout Platform is proprietary software. See [LICENSE.txt](LICENSE.txt) for full terms.
+EducheckoutSMS Platform is proprietary software. See [LICENSE.txt](LICENSE.txt) for full terms.
 
 Copyright © 2025 Vernon Spain — [educheckout.com](https://educheckout.com)

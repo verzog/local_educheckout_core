@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,27 +11,27 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform analytics aggregator.
+ * Unit tests for the EducheckoutSMS Platform analytics aggregator.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\analytics;
+namespace local_educheckoutsms_core\analytics;
 
-use local_educheckout_core\attendance\attendance_manager;
-use local_educheckout_core\fee\charge_manager;
-use local_educheckout_core\timetabling\resource_manager;
-use local_educheckout_core\timetabling\schedule_manager;
+use local_educheckoutsms_core\attendance\attendance_manager;
+use local_educheckoutsms_core\fee\charge_manager;
+use local_educheckoutsms_core\timetabling\resource_manager;
+use local_educheckoutsms_core\timetabling\schedule_manager;
 
 /**
  * Tests the cross-domain metrics derived from the platform's tables.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\analytics\analytics_manager
+ * @covers     \local_educheckoutsms_core\analytics\analytics_manager
  */
 final class analytics_manager_test extends \advanced_testcase {
     /**
@@ -43,8 +43,8 @@ final class analytics_manager_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('attendance_enabled', 1, 'local_educheckout_core');
-        set_config('fees_enabled', 1, 'local_educheckout_core');
+        set_config('attendance_enabled', 1, 'local_educheckoutsms_core');
+        set_config('fees_enabled', 1, 'local_educheckoutsms_core');
     }
 
     /**
@@ -110,7 +110,7 @@ final class analytics_manager_test extends \advanced_testcase {
         charge_manager::assess((int) $bob->id, 30.0, 'Course fee');
 
         // A 20.00 payment allocated to Alice's charge leaves her owing 30.00.
-        $DB->insert_record('local_educheckout_core_allocations', (object) [
+        $DB->insert_record('local_educheckoutsms_core_allocations', (object) [
             'paymentid'   => 0,
             'chargeid'    => $chargea->id,
             'amount'      => 20.0,
@@ -134,7 +134,7 @@ final class analytics_manager_test extends \advanced_testcase {
         foreach ([0, 0, 1] as $status) {
             $user = $this->getDataGenerator()->create_user();
             $course = $this->getDataGenerator()->create_course();
-            $DB->insert_record('local_educheckout_core_enrolments', (object) [
+            $DB->insert_record('local_educheckoutsms_core_enrolments', (object) [
                 'userid'       => $user->id,
                 'courseid'     => $course->id,
                 'pathway'      => null,

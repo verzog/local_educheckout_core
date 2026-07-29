@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,16 +11,16 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Scheduled task definitions for the EduCheckout Platform core plugin.
+ * Scheduled task definitions for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-// Scheduled task definitions for local_educheckout_core.
+// Scheduled task definitions for local_educheckoutsms_core.
 //
 // count_enrolments runs nightly at 02:00 Australia/Sydney time.
 // It aggregates active enrolment counts from all installed pathways,
@@ -32,7 +32,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
-        'classname'  => 'local_educheckout_core\task\count_enrolments',
+        'classname'  => 'local_educheckoutsms_core\task\count_enrolments',
         'blocking'   => 0,
         'minute'     => '0',
         'hour'       => '2',
@@ -46,7 +46,7 @@ $tasks = [
     // so it never contends with the 02:00 enrolment count; a late settlement
     // webhook can still recover a row via the failed-to-paid transition.
     [
-        'classname'  => 'local_educheckout_core\task\expire_stale_payments',
+        'classname'  => 'local_educheckoutsms_core\task\expire_stale_payments',
         'blocking'   => 0,
         'minute'     => '10',
         'hour'       => '3',
@@ -60,7 +60,7 @@ $tasks = [
     // Runs at 03:25, after the stale-payment sweep and clear of the 02:00
     // enrolment count; it only writes config and touches no network.
     [
-        'classname'  => 'local_educheckout_core\task\expire_licences',
+        'classname'  => 'local_educheckoutsms_core\task\expire_licences',
         'blocking'   => 0,
         'minute'     => '25',
         'hour'       => '3',
@@ -75,7 +75,7 @@ $tasks = [
     // balance is corrected promptly; it is idempotent and a no-op when every
     // fee payment is already allocated.
     [
-        'classname'  => 'local_educheckout_core\task\allocate_fee_payments',
+        'classname'  => 'local_educheckoutsms_core\task\allocate_fee_payments',
         'blocking'   => 0,
         'minute'     => '*/15',
         'hour'       => '*',
@@ -90,7 +90,7 @@ $tasks = [
     // idempotent (a charge is fined at most once per rule) and a no-op when no
     // fine rules exist or fees are disabled.
     [
-        'classname'  => 'local_educheckout_core\task\apply_late_fees',
+        'classname'  => 'local_educheckoutsms_core\task\apply_late_fees',
         'blocking'   => 0,
         'minute'     => '40',
         'hour'       => '3',
@@ -106,7 +106,7 @@ $tasks = [
     // guardian is alerted once per overdue charge — and a no-op when fees, the
     // guardian portal, or guardian alerts are disabled.
     [
-        'classname'  => 'local_educheckout_core\task\notify_guardian_arrears',
+        'classname'  => 'local_educheckoutsms_core\task\notify_guardian_arrears',
         'blocking'   => 0,
         'minute'     => '5',
         'hour'       => '4',
@@ -122,7 +122,7 @@ $tasks = [
     // absence mark — and a no-op when attendance, the guardian portal, or
     // absence alerts are disabled.
     [
-        'classname'  => 'local_educheckout_core\task\notify_attendance_absences',
+        'classname'  => 'local_educheckoutsms_core\task\notify_attendance_absences',
         'blocking'   => 0,
         'minute'     => '20',
         'hour'       => '4',
@@ -137,7 +137,7 @@ $tasks = [
     // start of the working week. A no-op unless analytics and the digest opt-in
     // are both on, so a site never receives it until deliberately enabled.
     [
-        'classname'  => 'local_educheckout_core\task\send_analytics_digest',
+        'classname'  => 'local_educheckoutsms_core\task\send_analytics_digest',
         'blocking'   => 0,
         'minute'     => '30',
         'hour'       => '6',
@@ -152,7 +152,7 @@ $tasks = [
     // Throttled per run and a no-op unless document retention is enabled with a
     // positive period, so a site never auto-deletes documents until it opts in.
     [
-        'classname'  => 'local_educheckout_core\task\purge_expired_documents',
+        'classname'  => 'local_educheckoutsms_core\task\purge_expired_documents',
         'blocking'   => 0,
         'minute'     => '35',
         'hour'       => '4',

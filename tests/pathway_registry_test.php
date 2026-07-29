@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform pathway registry.
+ * Unit tests for the EducheckoutSMS Platform pathway registry.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Tests for the pathway registry.
@@ -29,10 +29,10 @@ namespace local_educheckout_core;
  * along with the catalogue and lookup behaviour that does not depend on the
  * pathway plugins being present.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\pathway_registry
+ * @covers     \local_educheckoutsms_core\pathway_registry
  */
 final class pathway_registry_test extends \advanced_testcase {
     /** Machine names of the four canonical pathways. */
@@ -86,7 +86,7 @@ final class pathway_registry_test extends \advanced_testcase {
      */
     public function test_no_pathways_installed_or_active(): void {
         if ($this->pathway_plugins_present()) {
-            $this->markTestSkipped('EduCheckout pathway plugins are installed in this environment.');
+            $this->markTestSkipped('EducheckoutSMS pathway plugins are installed in this environment.');
         }
 
         $this->assertSame([], pathway_registry::get_installed_pathways());
@@ -119,7 +119,7 @@ final class pathway_registry_test extends \advanced_testcase {
     }
 
     /**
-     * Returns true if any EduCheckout pathway plugin is installed in this checkout.
+     * Returns true if any EducheckoutSMS pathway plugin is installed in this checkout.
      *
      * @return bool
      */

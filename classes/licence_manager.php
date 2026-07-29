@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Licence and tier management for the EduCheckout Platform.
+ * Licence and tier management for the EducheckoutSMS Platform.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
  * Grants and revokes the licences the rest of the platform reads.
@@ -38,13 +38,13 @@ namespace local_educheckout_core;
  * side effect of a tier change lives in exactly one place; a manual admin page
  * and the future purchase flow both go through here.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 class licence_manager {
     /** The plugin these config values belong to. */
-    const COMPONENT = 'local_educheckout_core';
+    const COMPONENT = 'local_educheckoutsms_core';
 
     /** Days before expiry to warn, and within which a term may be renewed. */
     const DEFAULT_EXPIRY_WARN_DAYS = 14;

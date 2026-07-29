@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,20 +11,20 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Core enrolment event observer for the EduCheckout Platform core plugin.
+ * Core enrolment event observer for the EducheckoutSMS Platform core plugin.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core;
+namespace local_educheckoutsms_core;
 
 /**
- * Event observer for EduCheckout Platform core.
+ * Event observer for EducheckoutSMS Platform core.
  *
  * Listens to Moodle's core enrolment events and keeps
- * mdl_local_educheckout_core_enrolments in sync with mdl_user_enrolments.
+ * mdl_local_educheckoutsms_core_enrolments in sync with mdl_user_enrolments.
  *
  * Design principles:
  *   - Observe CORE events only — no direct calls to GPL storefront plugins.
@@ -42,7 +42,7 @@ namespace local_educheckout_core;
  *   1 = suspended  (enrolment exists but learner cannot access the course)
  *   2 = withdrawn   (used only in platform table — hard-deleted in Moodle)
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
@@ -82,7 +82,7 @@ class observer
             // This can happen if a learner is re-enrolled after withdrawal —
             // in that case, update the existing record instead.
             $existing = $DB->get_record(
-                'local_educheckout_core_enrolments',
+                'local_educheckoutsms_core_enrolments',
                 ['userid' => $userid, 'courseid' => $courseid],
                 '*',
                 IGNORE_MISSING
@@ -103,13 +103,13 @@ class observer
             // Detect which pathway owns this enrolment.
             $pathway = self::detect_pathway($userid, $courseid);
 
-            // Ensure the user has an EduCheckout identity record. First touch
+            // Ensure the user has an EducheckoutSMS identity record. First touch
             // records the originating pathway; later enrolments never overwrite it.
             user_manager::ensure_record($userid, $pathway);
 
             if ($existing) {
                 // Re-enrolment — reactivate the existing record.
-                $DB->update_record('local_educheckout_core_enrolments', (object) [
+                $DB->update_record('local_educheckoutsms_core_enrolments', (object) [
                     'id'           => $existing->id,
                     'status'       => 0, // Active.
                     'pathway'      => $pathway ?? $existing->pathway,
@@ -119,7 +119,7 @@ class observer
                 ]);
             } else {
                 // New enrolment — insert fresh record.
-                $DB->insert_record('local_educheckout_core_enrolments', (object) [
+                $DB->insert_record('local_educheckoutsms_core_enrolments', (object) [
                     'userid'       => $userid,
                     'courseid'     => $courseid,
                     'pathway'      => $pathway,
@@ -142,7 +142,7 @@ class observer
         } catch (\Throwable $e) {
             // Log but do not re-throw — must never block Moodle's enrolment.
             debugging(
-                'local_educheckout_core observer::enrolment_created failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core observer::enrolment_created failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
@@ -169,7 +169,7 @@ class observer
             }
 
             $record = $DB->get_record(
-                'local_educheckout_core_enrolments',
+                'local_educheckoutsms_core_enrolments',
                 ['userid' => $userid, 'courseid' => $courseid],
                 '*',
                 IGNORE_MISSING
@@ -206,7 +206,7 @@ class observer
             // Platform also uses 2=withdrawn (written on deletion, not here).
             $platformstatus = (int) $userenrolment->status === 0 ? 0 : 1;
 
-            $DB->update_record('local_educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckoutsms_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => $platformstatus,
                 'timemodified' => time(),
@@ -215,7 +215,7 @@ class observer
             ]);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core observer::enrolment_updated failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core observer::enrolment_updated failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
@@ -244,7 +244,7 @@ class observer
             }
 
             $record = $DB->get_record(
-                'local_educheckout_core_enrolments',
+                'local_educheckoutsms_core_enrolments',
                 ['userid' => $userid, 'courseid' => $courseid],
                 'id',
                 IGNORE_MISSING
@@ -254,14 +254,14 @@ class observer
                 return;
             }
 
-            $DB->update_record('local_educheckout_core_enrolments', (object) [
+            $DB->update_record('local_educheckoutsms_core_enrolments', (object) [
                 'id'           => $record->id,
                 'status'       => 2, // Withdrawn.
                 'timemodified' => time(),
             ]);
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core observer::enrolment_deleted failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core observer::enrolment_deleted failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
@@ -281,7 +281,7 @@ class observer
     public static function course_completed(\core\event\course_completed $event): void {
         try {
             // Gated behind an admin opt-in; off by default.
-            if ((string) get_config('local_educheckout_core', 'autoissue_certificates') !== '1') {
+            if ((string) get_config('local_educheckoutsms_core', 'autoissue_certificates') !== '1') {
                 return;
             }
 
@@ -296,7 +296,7 @@ class observer
             // concurrent completion events cannot both pass the duplicate check
             // and issue two certificates. Whoever holds the lock issues; the
             // other waits, then sees the new certificate and skips.
-            $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckout_core_certificate');
+            $lockfactory = \core\lock\lock_config::get_lock_factory('local_educheckoutsms_core_certificate');
             $lock = $lockfactory->get_lock("issue_{$courseid}_{$userid}", 10);
 
             if (!$lock) {
@@ -315,7 +315,7 @@ class observer
             }
         } catch (\Throwable $e) {
             debugging(
-                'local_educheckout_core observer::course_completed failed: ' . $e->getMessage(),
+                'local_educheckoutsms_core observer::course_completed failed: ' . $e->getMessage(),
                 DEBUG_DEVELOPER
             );
         }
@@ -346,7 +346,7 @@ class observer
                 }
             } catch (\Throwable $e) {
                 debugging(sprintf(
-                    'local_educheckout_core: pathway "%s" threw an error in owns_enrolment(): %s',
+                    'local_educheckoutsms_core: pathway "%s" threw an error in owns_enrolment(): %s',
                     $name,
                     $e->getMessage()
                 ), DEBUG_DEVELOPER);
@@ -373,7 +373,7 @@ class observer
         $select = 'userid = :userid AND courseid = :courseid '
                 . 'AND (timeexpiry IS NULL OR timeexpiry > :now)';
 
-        return $DB->record_exists_select('local_educheckout_core_certificates', $select, [
+        return $DB->record_exists_select('local_educheckoutsms_core_certificates', $select, [
             'userid'   => $userid,
             'courseid' => $courseid,
             'now'      => time(),

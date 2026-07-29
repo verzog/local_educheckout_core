@@ -1,7 +1,7 @@
 <?php
 // Copyright (c) 2025 Vernon Spain. All rights reserved.
 //
-// This file is part of the EduCheckout Platform, proprietary software
+// This file is part of the EducheckoutSMS Platform, proprietary software
 // developed by Vernon Spain (https://educheckout.com). It is not free
 // software and is not released under the GNU General Public License.
 //
@@ -11,14 +11,14 @@
 // is", without warranty of any kind, express or implied.
 
 /**
- * Unit tests for the EduCheckout Platform Stripe webhook handler.
+ * Unit tests for the EducheckoutSMS Platform Stripe webhook handler.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
  */
 
-namespace local_educheckout_core\payment;
+namespace local_educheckoutsms_core\payment;
 
 /**
  * Tests for webhook verification, deduplication, and ledger settlement.
@@ -27,10 +27,10 @@ namespace local_educheckout_core\payment;
  * deliveries, so the full pipeline — signature check, amount verification,
  * and ledger transition — runs with no network access.
  *
- * @package    local_educheckout_core
+ * @package    local_educheckoutsms_core
  * @copyright  2025 Vernon Spain (https://educheckout.com)
  * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
- * @covers     \local_educheckout_core\payment\webhook_handler
+ * @covers     \local_educheckoutsms_core\payment\webhook_handler
  */
 final class webhook_handler_test extends \advanced_testcase {
     /** The webhook signing secret used across these tests. */
@@ -44,8 +44,8 @@ final class webhook_handler_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('stripe_webhook_secret', self::SECRET, 'local_educheckout_core');
-        set_config('gst_rate', '10', 'local_educheckout_core');
+        set_config('stripe_webhook_secret', self::SECRET, 'local_educheckoutsms_core');
+        set_config('gst_rate', '10', 'local_educheckoutsms_core');
     }
 
     /**
@@ -76,17 +76,17 @@ final class webhook_handler_test extends \advanced_testcase {
      * @return void
      */
     public function test_settlement_generates_invoice_when_enabled(): void {
-        set_config('invoicing_enabled', '1', 'local_educheckout_core');
+        set_config('invoicing_enabled', '1', 'local_educheckoutsms_core');
         // Generation requires a seller identity for a valid tax invoice.
-        set_config('invoice_business_name', 'Test Co', 'local_educheckout_core');
-        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckout_core');
+        set_config('invoice_business_name', 'Test Co', 'local_educheckoutsms_core');
+        set_config('invoice_business_abn', '11 111 111 111', 'local_educheckoutsms_core');
 
         $user = $this->getDataGenerator()->create_user();
         $payment = manager::record($user->id, 110.00);
 
         $this->deliver($this->session_event('evt_inv_on', $payment->id, 11000));
 
-        $invoice = \local_educheckout_core\invoice\manager::get_by_payment($payment->id);
+        $invoice = \local_educheckoutsms_core\invoice\manager::get_by_payment($payment->id);
         $this->assertNotNull($invoice);
         $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
     }
@@ -103,7 +103,7 @@ final class webhook_handler_test extends \advanced_testcase {
 
         $this->deliver($this->session_event('evt_inv_off', $payment->id, 11000));
 
-        $this->assertNull(\local_educheckout_core\invoice\manager::get_by_payment($payment->id));
+        $this->assertNull(\local_educheckoutsms_core\invoice\manager::get_by_payment($payment->id));
         $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
     }
 
@@ -114,7 +114,7 @@ final class webhook_handler_test extends \advanced_testcase {
      */
     public function test_settlement_allocates_fee_payment(): void {
         $user = $this->getDataGenerator()->create_user();
-        $charge = \local_educheckout_core\fee\charge_manager::assess($user->id, 110.00);
+        $charge = \local_educheckoutsms_core\fee\charge_manager::assess($user->id, 110.00);
         $payment = manager::record(
             $user->id,
             110.00,
@@ -128,8 +128,8 @@ final class webhook_handler_test extends \advanced_testcase {
 
         $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
         $this->assertSame(
-            \local_educheckout_core\fee\charge_manager::STATUS_PAID,
-            \local_educheckout_core\fee\charge_manager::get($charge->id)->status
+            \local_educheckoutsms_core\fee\charge_manager::STATUS_PAID,
+            \local_educheckoutsms_core\fee\charge_manager::get($charge->id)->status
         );
     }
 
@@ -140,7 +140,7 @@ final class webhook_handler_test extends \advanced_testcase {
      */
     public function test_refund_of_fee_payment_reopens_charges(): void {
         $user = $this->getDataGenerator()->create_user();
-        $charge = \local_educheckout_core\fee\charge_manager::assess($user->id, 110.00);
+        $charge = \local_educheckoutsms_core\fee\charge_manager::assess($user->id, 110.00);
         $payment = manager::record(
             $user->id,
             110.00,
@@ -153,8 +153,8 @@ final class webhook_handler_test extends \advanced_testcase {
         // Settle: the fee payment is allocated and the charge flips to paid.
         $this->deliver($this->session_event('evt_fee_settle', $payment->id, 11000));
         $this->assertSame(
-            \local_educheckout_core\fee\charge_manager::STATUS_PAID,
-            \local_educheckout_core\fee\charge_manager::get($charge->id)->status
+            \local_educheckoutsms_core\fee\charge_manager::STATUS_PAID,
+            \local_educheckoutsms_core\fee\charge_manager::get($charge->id)->status
         );
 
         // Refund: the allocation is reversed and the charge reopens.
@@ -163,8 +163,8 @@ final class webhook_handler_test extends \advanced_testcase {
         $this->assertSame('payment refunded', $outcome->reason);
         $this->assertSame(manager::STATUS_REFUNDED, manager::get($payment->id)->status);
         $this->assertSame(
-            \local_educheckout_core\fee\charge_manager::STATUS_OUTSTANDING,
-            \local_educheckout_core\fee\charge_manager::get($charge->id)->status
+            \local_educheckoutsms_core\fee\charge_manager::STATUS_OUTSTANDING,
+            \local_educheckoutsms_core\fee\charge_manager::get($charge->id)->status
         );
     }
 
@@ -184,10 +184,10 @@ final class webhook_handler_test extends \advanced_testcase {
 
         $this->assertSame('payment settled', $outcome->reason);
         $this->assertSame(manager::STATUS_PAID, manager::get($payment->id)->status);
-        $this->assertTrue(\local_educheckout_core\licence_manager::is_pathway_licensed('vet'));
+        $this->assertTrue(\local_educheckoutsms_core\licence_manager::is_pathway_licensed('vet'));
         $this->assertSame(
             'purchase-' . $payment->id,
-            \local_educheckout_core\licence_manager::get_pathway_token('vet')
+            \local_educheckoutsms_core\licence_manager::get_pathway_token('vet')
         );
     }
 
@@ -205,14 +205,14 @@ final class webhook_handler_test extends \advanced_testcase {
         $event = $this->session_event('evt_lic_settle', $payment->id, 5000);
         $event['data']['object']['metadata'] = ['purchase' => 'licence', 'pathway' => 'vet'];
         $this->deliver($event);
-        $this->assertTrue(\local_educheckout_core\licence_manager::is_pathway_licensed('vet'));
+        $this->assertTrue(\local_educheckoutsms_core\licence_manager::is_pathway_licensed('vet'));
 
         // The full refund then flips the row and pulls the licence with it.
         $outcome = $this->deliver($this->charge_event('evt_lic_refund', 'pi_unit_1', true));
 
         $this->assertSame('payment refunded', $outcome->reason);
         $this->assertSame(manager::STATUS_REFUNDED, manager::get($payment->id)->status);
-        $this->assertFalse(\local_educheckout_core\licence_manager::is_pathway_licensed('vet'));
+        $this->assertFalse(\local_educheckoutsms_core\licence_manager::is_pathway_licensed('vet'));
     }
 
     /**
@@ -241,7 +241,7 @@ final class webhook_handler_test extends \advanced_testcase {
      * @return void
      */
     public function test_unconfigured_secret_returns_500(): void {
-        unset_config('stripe_webhook_secret', 'local_educheckout_core');
+        unset_config('stripe_webhook_secret', 'local_educheckoutsms_core');
 
         $outcome = webhook_handler::process('{}', 't=0,v1=none');
 

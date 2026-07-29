@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ruleset name="local_educheckout_core">
+<ruleset name="local_educheckoutsms_core">
     <description>
-        EduCheckout Platform coding standard: the Moodle standard, adjusted for a
+        EducheckoutSMS Platform coding standard: the Moodle standard, adjusted for a
         proprietary (non-GPL) in-house plugin. See CLAUDE.md sections 2.1 and 9.
     </description>
 
