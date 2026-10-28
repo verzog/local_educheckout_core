@@ -2,9 +2,9 @@
 
 Guidance for Claude when developing Moodle plugins for Australian deployments. These rules are drawn from real mistakes and CI failures — treat them as a pre-flight checklist, not background reading. Rules are grouped by concern: project baselines, CI, coding standards, locale, security, API gotchas, forms/JS, assets, bulk actions, structure, then local dev → deploy → review workflow.
 
-**Requirements:** PHP 8.2+, Moodle 5.0+, plugin with `version.php` and `$plugin->component`. CI via GitHub Actions only.
+**Requirements:** PHP 8.2+, Moodle 5.1–5.3, plugin with `version.php` and `$plugin->component`. CI via GitHub Actions only.
 
-**Project baseline:** this codebase targets Moodle 5.0 onwards only. Moodle 5.0 drops PHP 8.1, so the PHP floor is 8.2. No Moodle 4.x or PHP 8.1 compatibility is built, tested, or supported. (Note: this supersedes any older generic instruction that mentions PHP 8.1 / Moodle 4.5 — the higher floor wins.)
+**Project baseline:** this codebase targets Moodle 5.1 to 5.3 LTS. Moodle 5.1 supports PHP 8.2, so the PHP floor is 8.2. No Moodle 4.x or PHP 8.1 compatibility is built, tested, or supported. (Note: this supersedes any older generic instruction that mentions PHP 8.1 / Moodle 4.5 — the higher floor wins.)
 
 **Licensing baseline:** plugins here are **proprietary** and **all rights reserved** by Vernon Spain (EducheckoutSMS Platform). They are **not** released under the GPL and are **not** for publication to the Moodle Plugins directory (which requires GPLv3+). This is appropriate only for in-house / non-distributed use; redistributing a Moodle plugin under a non-GPL licence is legally contested because plugins are widely treated as derivative works of Moodle's GPL code. See §3.1 for the CI consequence and §10 for the exact header.
 
@@ -15,9 +15,9 @@ Guidance for Claude when developing Moodle plugins for Australian deployments. T
 GitHub Actions (GHA) is the only supported CI provider. No Travis CI references.
 
 ### Configuration
-- **Workflow file:** Copy `gha.dist.yml` from moodle-plugin-ci and save as `.github/workflows/moodle-ci.yml`.
+- **Workflow file:** `.github/workflows/moodle-ci.yml` calls the shared workflow in `verzog/moodle-ci-workflows` (`@v1`). Change the matrix or checks there, not here.
 - **AU timezone:** Add `TZ: Australia/Sydney` to the workflow `env` section so date/time tests respect AEST/AWST offsets.
-- **Matrix:** Test across PHP 8.2 and 8.3 (and 8.4 where the target Moodle release supports it) and databases `mysqli` + `pgsql`, against Moodle 5.0+ branches. If a branch (e.g. 5.2) is deliberately excluded, leave a one-line comment in the workflow saying why so it isn't "fixed" back in later.
+- **Matrix:** The shared workflow's default: Moodle 5.1–5.3 LTS on PHP 8.2–8.4 (no PHP 8.2 on 5.2+), PostgreSQL and MariaDB, plus Moodle `main` allowed to fail. MOODLE_500_STABLE is below the 5.1 baseline. If a branch (e.g. 5.2) is deliberately excluded, leave a one-line comment in the workflow saying why so it isn't "fixed" back in later.
 
 ### CI Commands
 
