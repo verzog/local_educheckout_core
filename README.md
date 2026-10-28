@@ -21,7 +21,7 @@ It provides:
 - **Enrolment tier system** — nightly count with 30-day soft grace period
 - **GPL storefront integration** — event-based, no GPL code referenced
 
-**Requires:** Moodle 5.0+ · PHP 8.2+  
+**Requires:** Moodle 5.1–5.3 · PHP 8.2+  
 **Maturity:** Alpha (updated each release)  
 **Licence:** Proprietary — [educheckout.com](https://educheckout.com)
 
@@ -57,7 +57,7 @@ These GPL plugins are **not part of this repository** and must not be modified o
 
 | Requirement | Minimum version |
 |---|---|
-| Moodle | 5.0 (`2025041400`) |
+| Moodle | 5.1 (`2025100600`); tested up to 5.3 LTS |
 | PHP | 8.2 |
 | Database | MySQL 8.4 / MariaDB 10.11.0 / PostgreSQL 14 |
 
@@ -232,9 +232,11 @@ vendor/bin/behat --config /path/to/moodledata/behat/behat.yml \
 
 ### CI pipeline
 
-GitHub Actions runs on every push and pull request. See [`.github/workflows/moodle-ci.yml`](.github/workflows/moodle-ci.yml).
+GitHub Actions runs on pull requests and pushes to `main`. See [`.github/workflows/moodle-ci.yml`](.github/workflows/moodle-ci.yml), which calls the shared
+workflow in [verzog/moodle-ci-workflows](https://github.com/verzog/moodle-ci-workflows).
 
-Matrix: PHP 8.2 / 8.3 / 8.4 × pgsql / mysqli × Moodle 5.0 stable (6 parallel builds).
+Matrix: Moodle 5.1 (PHP 8.2 and 8.4), 5.2 (PHP 8.3) and 5.3 LTS (PHP 8.3 and 8.4) on PostgreSQL 17 and MariaDB 11, plus
+Moodle `main` (allowed to fail).
 
 All checks must pass before merging:
 `phplint` · `phpcs` · `phpdoc` · `validate` · `savepoints` · `mustache` · `grunt` · `phpunit` · `behat`
