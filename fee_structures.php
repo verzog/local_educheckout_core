@@ -120,6 +120,19 @@ $table->head = [
     get_string('feestructure_col_actions', $component),
 ];
 
+// Preload the referenced course shortnames in one query, so the table does not
+// run a query per row. A course can be deleted after a structure is created, so
+// a missing id falls back to the raw id below.
+$coursemap = [];
+foreach ($structures as $structure) {
+    if (!empty($structure->courseid)) {
+        $coursemap[(int) $structure->courseid] = true;
+    }
+}
+$courseshortnames = $coursemap
+    ? $DB->get_records_list('course', 'id', array_keys($coursemap), '', 'id, shortname')
+    : [];
+
 foreach ($structures as $structure) {
     $applyonkey = 'feestructure_applyon_' . $structure->applyon;
     $applyon = get_string_manager()->string_exists($applyonkey, $component)
@@ -128,8 +141,9 @@ foreach ($structures as $structure) {
 
     $coursename = $anycourse;
     if (!empty($structure->courseid)) {
-        $shortname = $DB->get_field('course', 'shortname', ['id' => $structure->courseid]);
-        $coursename = $shortname !== false ? s($shortname) : (string) $structure->courseid;
+        $coursename = isset($courseshortnames[$structure->courseid])
+            ? s($courseshortnames[$structure->courseid]->shortname)
+            : (string) $structure->courseid;
     }
 
     $editurl = new moodle_url('/local/educheckoutsms_core/fee_structure_edit.php', ['id' => $structure->id]);

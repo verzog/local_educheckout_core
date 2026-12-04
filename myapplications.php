@@ -118,10 +118,22 @@ $table->head = [
     get_string('application_col_actions', $component),
 ];
 
+// Preload the referenced courses in one query, so the table does not run a
+// query per row.
+$coursemap = [];
+foreach ($applications as $app) {
+    if (!empty($app->courseid)) {
+        $coursemap[(int) $app->courseid] = true;
+    }
+}
+$courserecords = $coursemap
+    ? $DB->get_records_list('course', 'id', array_keys($coursemap), '', 'id, fullname')
+    : [];
+
 foreach ($applications as $app) {
     // Resolve the course name defensively: a course can be deleted after an
     // application is lodged, so a missing record shows a placeholder.
-    $courserecord = $DB->get_record('course', ['id' => $app->courseid], 'id, fullname', IGNORE_MISSING);
+    $courserecord = $courserecords[$app->courseid] ?? null;
     $course = $courserecord
         ? format_string($courserecord->fullname, true, ['context' => $context])
         : get_string('application_course_deleted', $component);

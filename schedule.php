@@ -121,6 +121,19 @@ $table->head = [
     get_string('session_col_actions', $component),
 ];
 
+// Preload the referenced course shortnames in one query, so the table does not
+// run a query per row. A course can be deleted after a session is booked, so a
+// missing id falls back to the raw id below.
+$coursemap = [];
+foreach ($sessions as $session) {
+    if (!empty($session->courseid)) {
+        $coursemap[(int) $session->courseid] = true;
+    }
+}
+$courseshortnames = $coursemap
+    ? $DB->get_records_list('course', 'id', array_keys($coursemap), '', 'id, shortname')
+    : [];
+
 foreach ($sessions as $session) {
     $resourcename = isset($resources[$session->resourceid])
         ? s($resources[$session->resourceid]->name)
@@ -133,8 +146,9 @@ foreach ($sessions as $session) {
 
     $coursename = '—';
     if (!empty($session->courseid)) {
-        $shortname = $DB->get_field('course', 'shortname', ['id' => $session->courseid]);
-        $coursename = $shortname !== false ? s($shortname) : (string) $session->courseid;
+        $coursename = isset($courseshortnames[$session->courseid])
+            ? s($courseshortnames[$session->courseid]->shortname)
+            : (string) $session->courseid;
     }
 
     $editurl = new moodle_url('/local/educheckoutsms_core/session_edit.php', ['id' => $session->id]);

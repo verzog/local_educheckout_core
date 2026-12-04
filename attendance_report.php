@@ -67,9 +67,11 @@ $courseids = $DB->get_fieldset_sql(
       WHERE courseid IS NOT NULL
    ORDER BY courseid ASC"
 );
+$courserecords = $courseids
+    ? $DB->get_records_list('course', 'id', $courseids, '', 'id, shortname')
+    : [];
 foreach ($courseids as $id) {
-    $shortname = $DB->get_field('course', 'shortname', ['id' => $id]);
-    $courseoptions[$id] = $shortname !== false ? $shortname : (string) $id;
+    $courseoptions[$id] = isset($courserecords[$id]) ? $courserecords[$id]->shortname : (string) $id;
 }
 
 // A valid, chosen course produces the summary rows shared by the CSV export and
