@@ -45,7 +45,11 @@ $capabilities = [
 
     // Platform settings.
     'local/educheckoutsms_core:managesettings' => [
+        // Granted to manager by default is intended: this is the platform
+        // configuration surface under Site administration, and manager is the
+        // platform administrator role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_CONFIG,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -54,7 +58,11 @@ $capabilities = [
 
     // Payment administration.
     'local/educheckoutsms_core:managepayments' => [
+        // Granted to manager by default is intended: payment administration
+        // (including refunds) is a Site administration surface limited to the
+        // manager platform-admin role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_PERSONAL | RISK_DATALOSS,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -63,7 +71,11 @@ $capabilities = [
 
     // Certificate templates.
     'local/educheckoutsms_core:managecertificates' => [
+        // Granted to manager by default is intended: certificate-template
+        // authoring (raw HTML/CSS) is a trusted Site administration surface held
+        // by the manager platform-admin role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_XSS,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -73,6 +85,7 @@ $capabilities = [
     // Reports.
     'local/educheckoutsms_core:viewreports' => [
         'captype'       => 'read',
+        'riskbitmask'   => RISK_PERSONAL,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -81,7 +94,11 @@ $capabilities = [
 
     // Pathway registry.
     'local/educheckoutsms_core:managepathways' => [
+        // Granted to manager by default is intended: pathway-registry
+        // configuration is a Site administration surface, and manager is the
+        // platform administrator role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_CONFIG,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -90,7 +107,11 @@ $capabilities = [
 
     // Licence and tier management.
     'local/educheckoutsms_core:managelicensing' => [
+        // Granted to manager by default is intended: billing-tier and pathway
+        // activation is a Site administration surface, and manager is the
+        // platform administrator role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_CONFIG,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -99,7 +120,11 @@ $capabilities = [
 
     // Fees and student-account (charges) administration.
     'local/educheckoutsms_core:managefees' => [
+        // Granted to manager by default is intended: fee and student-account
+        // administration is a Site administration surface limited to the manager
+        // platform-admin role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_PERSONAL | RISK_DATALOSS,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -108,6 +133,7 @@ $capabilities = [
 
     'local/educheckoutsms_core:manageadmissions' => [
         'captype'       => 'write',
+        'riskbitmask'   => RISK_PERSONAL,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -117,6 +143,7 @@ $capabilities = [
     // Guardian-to-learner relationship management.
     'local/educheckoutsms_core:manageguardians' => [
         'captype'       => 'write',
+        'riskbitmask'   => RISK_PERSONAL,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -125,7 +152,11 @@ $capabilities = [
 
     // Timetabling: bookable resources and the schedule.
     'local/educheckoutsms_core:managetimetabling' => [
+        // Granted to manager by default is intended: resource and schedule
+        // administration is a Site administration surface, and manager is the
+        // platform administrator role.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_DATALOSS,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -139,6 +170,7 @@ $capabilities = [
     // would need a course-context capability and is a separate future build.
     'local/educheckoutsms_core:manageattendance' => [
         'captype'       => 'write',
+        'riskbitmask'   => RISK_PERSONAL,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,
@@ -151,7 +183,11 @@ $capabilities = [
     // editingteacher/teacher archetype — and any wider access must be an
     // explicit, deliberate grant.
     'local/educheckoutsms_core:managewelfare' => [
+        // Granted to manager by default is intended: this holds sensitive welfare
+        // data and is deliberately manager-only (see the note above), with no
+        // editingteacher/teacher archetype.
         'captype'       => 'write',
+        'riskbitmask'   => RISK_PERSONAL | RISK_DATALOSS,
         'contextlevel'  => CONTEXT_SYSTEM,
         'archetypes'    => [
             'manager' => CAP_ALLOW,

@@ -99,8 +99,8 @@ final class clash_report_test extends \advanced_testcase {
         $cb = $this->getDataGenerator()->create_course();
         $this->learner_in([$ca->id, $cb->id]);
 
-        $this->book($this->rooma, $ca->id, 9, 2);   // 09:00–11:00
-        $this->book($this->roomb, $cb->id, 10, 1);  // 10:00–11:00 overlaps
+        $this->book($this->rooma, $ca->id, 9, 2);   // Runs 09:00 to 11:00.
+        $this->book($this->roomb, $cb->id, 10, 1);  // Overlaps, 10:00 to 11:00.
 
         $clashes = clash_report::find();
         $this->assertCount(1, $clashes);
@@ -133,8 +133,8 @@ final class clash_report_test extends \advanced_testcase {
         $cb = $this->getDataGenerator()->create_course();
         $this->learner_in([$ca->id, $cb->id]);
 
-        $this->book($this->rooma, $ca->id, 9, 1);   // 09:00–10:00
-        $this->book($this->roomb, $cb->id, 10, 1);  // 10:00–11:00 abuts
+        $this->book($this->rooma, $ca->id, 9, 1);   // Runs 09:00 to 10:00.
+        $this->book($this->roomb, $cb->id, 10, 1);  // Abuts, 10:00 to 11:00.
 
         $this->assertEmpty(clash_report::find());
     }

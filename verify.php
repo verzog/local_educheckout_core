@@ -30,13 +30,15 @@
 // one level above public/). Trying the nearer path first keeps both working.
 // The conditional include is not recognised by moodle.Files.MoodleInternal,
 // which only accepts an unconditional config.php require as the first statement;
-// it is ignored on the line below since config.php is in fact included before
-// any other change in global state.
-if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.MoodleInternal
+// it is suppressed around the block below since config.php is in fact included
+// before any other change in global state.
+// phpcs:disable moodle.Files.MoodleInternal
+if (file_exists(__DIR__ . '/../../config.php')) {
     require(__DIR__ . '/../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
 } else {
     require(__DIR__ . '/../../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
 }
+// phpcs:enable moodle.Files.MoodleInternal
 
 // Verification codes are UUID-style (hex and hyphens), so constrain the public
 // parameter to that shape rather than accepting raw text. This keeps malformed
