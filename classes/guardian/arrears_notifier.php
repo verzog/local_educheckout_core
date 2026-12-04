@@ -98,6 +98,22 @@ class arrears_notifier {
             $bylearner[(int) $charge->userid][] = $charge;
         }
 
+        // Preload every alert already recorded for this batch's charges, so the
+        // per-guardian freshness check below is an in-memory lookup rather than
+        // one query for each (guardian, charge) pair.
+        $alerted = [];
+        [$insql, $inparams] = $DB->get_in_or_equal(array_keys($charges), SQL_PARAMS_NAMED);
+        $existingalerts = $DB->get_records_select(
+            self::TABLE,
+            "chargeid $insql",
+            $inparams,
+            '',
+            'id, guardianid, chargeid'
+        );
+        foreach ($existingalerts as $alertrow) {
+            $alerted[(int) $alertrow->guardianid . ':' . (int) $alertrow->chargeid] = true;
+        }
+
         $sent = 0;
         foreach ($bylearner as $learnerid => $learnercharges) {
             $guardians = guardian_manager::get_guardian_users($learnerid);
@@ -117,14 +133,11 @@ class arrears_notifier {
             }
 
             foreach ($guardians as $guardian) {
-                // The still-owing charges this guardian has not been alerted about.
+                // The still-owing charges this guardian has not been alerted
+                // about, read from the preloaded alert set.
                 $fresh = [];
                 foreach ($owing as $charge) {
-                    $alerted = $DB->record_exists(self::TABLE, [
-                        'guardianid' => $guardian->id,
-                        'chargeid'   => $charge->id,
-                    ]);
-                    if (!$alerted) {
+                    if (!isset($alerted[(int) $guardian->id . ':' . (int) $charge->id])) {
                         $fresh[] = (int) $charge->id;
                     }
                 }
@@ -133,6 +146,7 @@ class arrears_notifier {
                 }
 
                 if (self::notify($guardian, $learnerid)) {
+                    // Security-lint: ignore P1 (per-alert insert, concurrency-guarded; batch capped at self::BATCH).
                     foreach ($fresh as $chargeid) {
                         self::record((int) $guardian->id, $learnerid, $chargeid);
                     }

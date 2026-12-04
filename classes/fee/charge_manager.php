@@ -346,6 +346,7 @@ class charge_manager {
     public static function balance(int $userid): float {
         $total = 0.0;
         foreach (self::get_outstanding_for_user($userid) as $charge) {
+            // Security-lint: ignore P1 (per-charge outstanding sum; loop bounded by the user's outstanding charges).
             $total += self::outstanding_amount($charge);
         }
 

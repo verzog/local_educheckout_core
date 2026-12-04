@@ -96,6 +96,22 @@ class absence_notifier {
             $bylearner[(int) $absence->userid][] = $absence;
         }
 
+        // Preload every alert already recorded for this batch's marks, so the
+        // per-guardian freshness check below is an in-memory lookup rather than
+        // one query for each (guardian, mark) pair.
+        $alerted = [];
+        [$insql, $inparams] = $DB->get_in_or_equal(array_keys($absences), SQL_PARAMS_NAMED);
+        $existingalerts = $DB->get_records_select(
+            self::TABLE,
+            "attendanceid $insql",
+            $inparams,
+            '',
+            'id, guardianid, attendanceid'
+        );
+        foreach ($existingalerts as $alertrow) {
+            $alerted[(int) $alertrow->guardianid . ':' . (int) $alertrow->attendanceid] = true;
+        }
+
         $sent = 0;
         foreach ($bylearner as $learnerid => $learnerabsences) {
             $guardians = guardian_manager::get_guardian_users($learnerid);
@@ -115,14 +131,11 @@ class absence_notifier {
             }
 
             foreach ($guardians as $guardian) {
-                // The absences this guardian has not been alerted about yet.
+                // The absences this guardian has not been alerted about yet,
+                // read from the preloaded alert set.
                 $fresh = [];
                 foreach ($stillabsent as $absence) {
-                    $alerted = $DB->record_exists(self::TABLE, [
-                        'guardianid'   => $guardian->id,
-                        'attendanceid' => $absence->id,
-                    ]);
-                    if (!$alerted) {
+                    if (!isset($alerted[(int) $guardian->id . ':' . (int) $absence->id])) {
                         $fresh[] = (int) $absence->id;
                     }
                 }
@@ -131,6 +144,7 @@ class absence_notifier {
                 }
 
                 if (self::notify($guardian, $learnerid, count($fresh))) {
+                    // Security-lint: ignore P1 (per-alert insert, concurrency-guarded; batch capped at self::BATCH).
                     foreach ($fresh as $attendanceid) {
                         self::record((int) $guardian->id, $learnerid, $attendanceid);
                     }

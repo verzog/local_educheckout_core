@@ -726,6 +726,7 @@ class application_manager {
                 if ($instance->enrol !== 'manual') {
                     continue;
                 }
+                // Security-lint: ignore P1 (one lookup per manual enrol instance; a course has very few).
                 $userenrolment = $DB->get_record('user_enrolments', [
                     'enrolid' => $instance->id,
                     'userid'  => $application->userid,
@@ -874,6 +875,7 @@ class application_manager {
                 $params['excludeid'] = $excludeid;
             }
 
+            // Security-lint: ignore P1 (sequential promote: each offer consumes a place, so the next is re-queried live).
             $waiting = $DB->get_records_select(
                 self::TABLE,
                 $select,
@@ -888,9 +890,11 @@ class application_manager {
                 return;
             }
 
+            // Security-lint: ignore P1 (sequential promote; preloading would break the capacity gate).
             if (!self::set_status((int) $next->id, self::STATUS_OFFERED, 0)) {
                 return;
             }
+            // Security-lint: ignore P1 (sequential promote; the prior offer already changed the live place count).
             self::notify_status_change(self::get((int) $next->id));
         }
     }
