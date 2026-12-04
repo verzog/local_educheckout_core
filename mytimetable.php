@@ -92,6 +92,18 @@ $table->head = [
     get_string('session_col_end', $component),
 ];
 
+// Preload the referenced courses in one query, so the table does not run a
+// query per row.
+$coursemap = [];
+foreach ($sessions as $session) {
+    if (!empty($session->courseid)) {
+        $coursemap[(int) $session->courseid] = true;
+    }
+}
+$courserecords = $coursemap
+    ? $DB->get_records_list('course', 'id', array_keys($coursemap), '', 'id, fullname')
+    : [];
+
 foreach ($sessions as $session) {
     $resourcename = isset($resources[$session->resourceid])
         ? s($resources[$session->resourceid]->name)
@@ -99,7 +111,7 @@ foreach ($sessions as $session) {
 
     $coursename = '—';
     if (!empty($session->courseid)) {
-        $course = $DB->get_record('course', ['id' => $session->courseid], 'id, fullname', IGNORE_MISSING);
+        $course = $courserecords[$session->courseid] ?? null;
         $coursename = $course
             ? format_string($course->fullname, true, ['context' => $context])
             : '—';

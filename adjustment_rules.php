@@ -120,6 +120,19 @@ $table->head = [
     get_string('adjustment_col_actions', $component),
 ];
 
+// Preload the referenced course shortnames in one query, so the table does not
+// run a query per row. A course can be deleted after a rule is created, so a
+// missing id falls back to the raw id below.
+$coursemap = [];
+foreach ($rules as $rule) {
+    if (!empty($rule->courseid)) {
+        $coursemap[(int) $rule->courseid] = true;
+    }
+}
+$courseshortnames = $coursemap
+    ? $DB->get_records_list('course', 'id', array_keys($coursemap), '', 'id, shortname')
+    : [];
+
 foreach ($rules as $rule) {
     $typekey = 'adjustment_type_' . $rule->type;
     $type = get_string_manager()->string_exists($typekey, $component)
@@ -133,8 +146,9 @@ foreach ($rules as $rule) {
 
     $coursename = $anycourse;
     if (!empty($rule->courseid)) {
-        $shortname = $DB->get_field('course', 'shortname', ['id' => $rule->courseid]);
-        $coursename = $shortname !== false ? s($shortname) : (string) $rule->courseid;
+        $coursename = isset($courseshortnames[$rule->courseid])
+            ? s($courseshortnames[$rule->courseid]->shortname)
+            : (string) $rule->courseid;
     }
 
     $editurl = new moodle_url('/local/educheckoutsms_core/adjustment_rule_edit.php', ['id' => $rule->id]);
