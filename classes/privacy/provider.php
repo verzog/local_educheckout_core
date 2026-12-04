@@ -631,6 +631,7 @@ class provider implements
                 continue;
             }
 
+            // phpcs:disable MoodleAudit.Performance.QueryInLoop.P1 -- Bounded: one system context, so this loop runs once.
             // Export extended user record.
             $records = $DB->get_records('local_educheckoutsms_core_users', ['userid' => $userid]);
             if ($records) {
@@ -1044,6 +1045,7 @@ class provider implements
                     (object) ['records' => $documentaudit]
                 );
             }
+            // phpcs:enable MoodleAudit.Performance.QueryInLoop.P1
         }
     }
 
@@ -1167,6 +1169,7 @@ class provider implements
                 continue;
             }
 
+            // phpcs:disable MoodleAudit.Performance.QueryInLoop.P1 -- Bounded: one system context, so this loop runs once.
             // Remove the issued certificate documents before their rows.
             self::delete_certificate_files(
                 $DB->get_fieldset_select(
@@ -1365,6 +1368,7 @@ class provider implements
                 0,
                 ['usermodified' => $userid]
             );
+            // phpcs:enable MoodleAudit.Performance.QueryInLoop.P1
         }
     }
 

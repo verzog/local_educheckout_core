@@ -91,6 +91,9 @@ class template_form extends \moodleform {
             null,
             $editoroptions
         );
+        // PARAM_RAW is required here: this field holds the certificate template's
+        // HTML body, authored by a trusted managecertificates holder and cleaned
+        // on render via format_text(). A stricter PARAM_* would strip the markup.
         $mform->setType('bodyhtml_editor', PARAM_RAW);
         $mform->addHelpButton('bodyhtml_editor', 'template_body', $component);
 
@@ -100,6 +103,8 @@ class template_form extends \moodleform {
             get_string('template_css', $component),
             'rows="6" cols="60"'
         );
+        // PARAM_RAW is required here: this field holds the template's raw CSS,
+        // which a stricter PARAM_* would corrupt (stripping braces, quotes, etc.).
         $mform->setType('css', PARAM_RAW);
         $mform->addHelpButton('css', 'template_css', $component);
 
