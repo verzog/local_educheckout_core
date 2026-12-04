@@ -193,6 +193,7 @@ class allocator {
                 }
                 $apply = round(min($remaining, $owing), 2);
 
+                // Security-lint: ignore P1 (one allocation row per covered charge; bounded by the user's outstanding charges).
                 $DB->insert_record(charge_manager::ALLOCATION_TABLE, (object) [
                     'paymentid'   => (int) $payment->id,
                     'chargeid'    => (int) $charge->id,

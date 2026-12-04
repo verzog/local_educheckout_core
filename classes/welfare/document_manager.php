@@ -230,6 +230,7 @@ class document_manager {
 
         $documents = $DB->get_records(self::TABLE, ['userid' => $userid], '', 'id');
         foreach ($documents as $document) {
+            // Security-lint: ignore P1 (per-document delete removes the stored file with its row; bounded per learner).
             self::delete((int) $document->id);
         }
     }
@@ -299,6 +300,7 @@ class document_manager {
         );
 
         foreach ($documents as $document) {
+            // Security-lint: ignore P1 (per-document delete removes the stored file with its row; batch capped at the limit).
             self::delete((int) $document->id);
         }
 
