@@ -27,13 +27,15 @@
 // one level above public/). Trying the nearer path first keeps both working.
 // The conditional include is not recognised by moodle.Files.MoodleInternal,
 // which only accepts an unconditional config.php require as the first statement;
-// it is ignored on the line below since config.php is in fact included before
-// any other change in global state.
-if (file_exists(__DIR__ . '/../../config.php')) { // phpcs:ignore moodle.Files.MoodleInternal
+// it is suppressed around the block below since config.php is in fact included
+// before any other change in global state.
+// phpcs:disable moodle.Files.MoodleInternal
+if (file_exists(__DIR__ . '/../../config.php')) {
     require(__DIR__ . '/../../config.php');
 } else {
     require(__DIR__ . '/../../../config.php');
 }
+// phpcs:enable moodle.Files.MoodleInternal
 require_once($CFG->libdir . '/adminlib.php');
 
 use local_educheckoutsms_core\fee\adjustment_rule_manager;
