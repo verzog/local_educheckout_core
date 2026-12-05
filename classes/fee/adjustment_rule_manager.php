@@ -110,6 +110,11 @@ class adjustment_rule_manager {
         global $DB;
 
         $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        \local_educheckoutsms_core\event\adjustment_rule_deleted::create([
+            'context'  => \context_system::instance(),
+            'objectid' => $id,
+        ])->trigger();
     }
 
     /**

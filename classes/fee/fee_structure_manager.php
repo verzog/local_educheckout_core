@@ -102,6 +102,11 @@ class fee_structure_manager {
         global $DB;
 
         $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        \local_educheckoutsms_core\event\fee_structure_deleted::create([
+            'context'  => \context_system::instance(),
+            'objectid' => $id,
+        ])->trigger();
     }
 
     /**

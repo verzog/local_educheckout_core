@@ -131,7 +131,19 @@ class guardian_manager {
     public static function unlink(int $id): bool {
         global $DB;
 
-        return $DB->delete_records(self::TABLE, ['id' => $id]);
+        $link = $DB->get_record(self::TABLE, ['id' => $id]);
+        $deleted = $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        if ($link) {
+            \local_educheckoutsms_core\event\guardian_link_deleted::create([
+                'context'       => \context_system::instance(),
+                'objectid'      => $id,
+                'relateduserid' => (int) $link->learnerid,
+                'other'         => ['guardianid' => (int) $link->guardianid],
+            ])->trigger();
+        }
+
+        return $deleted;
     }
 
     /**
@@ -148,11 +160,19 @@ class guardian_manager {
     public static function revoke_for_learner(int $id, int $learnerid): bool {
         global $DB;
 
-        if (!$DB->record_exists(self::TABLE, ['id' => $id, 'learnerid' => $learnerid])) {
+        $link = $DB->get_record(self::TABLE, ['id' => $id, 'learnerid' => $learnerid]);
+        if (!$link) {
             return false;
         }
 
         $DB->delete_records(self::TABLE, ['id' => $id, 'learnerid' => $learnerid]);
+
+        \local_educheckoutsms_core\event\guardian_link_deleted::create([
+            'context'       => \context_system::instance(),
+            'objectid'      => $id,
+            'relateduserid' => (int) $link->learnerid,
+            'other'         => ['guardianid' => (int) $link->guardianid, 'scope' => 'learner'],
+        ])->trigger();
 
         return true;
     }

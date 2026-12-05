@@ -287,6 +287,12 @@ class allocator {
                 foreach ($chargeids as $chargeid) {
                     charge_manager::reopen_if_uncovered($chargeid);
                 }
+
+                \local_educheckoutsms_core\event\payment_deallocated::create([
+                    'context'       => \context_system::instance(),
+                    'objectid'      => $paymentid,
+                    'relateduserid' => (int) $payment->userid,
+                ])->trigger();
                 $transaction->allow_commit();
             } catch (\Throwable $e) {
                 $transaction->rollback($e);

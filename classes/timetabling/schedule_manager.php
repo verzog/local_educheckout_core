@@ -300,7 +300,14 @@ class schedule_manager {
 
         \local_educheckoutsms_core\attendance\attendance_manager::delete_for_session($id);
 
-        return $DB->delete_records(self::TABLE, ['id' => $id]);
+        $deleted = $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        \local_educheckoutsms_core\event\session_deleted::create([
+            'context'  => \context_system::instance(),
+            'objectid' => $id,
+        ])->trigger();
+
+        return $deleted;
     }
 
     /**

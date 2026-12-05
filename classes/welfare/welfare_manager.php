@@ -162,6 +162,7 @@ class welfare_manager {
             return;
         }
 
+        // Security-lint: ignore S12 (privacy erasure path; the privacy subsystem audits erasure, not this helper).
         $DB->delete_records(self::TABLE, ['userid' => $userid]);
     }
 }

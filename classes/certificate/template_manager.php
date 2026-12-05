@@ -173,6 +173,11 @@ class template_manager {
         );
 
         $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        \local_educheckoutsms_core\event\certificate_template_deleted::create([
+            'context'  => \context_system::instance(),
+            'objectid' => $id,
+        ])->trigger();
     }
 
     /**

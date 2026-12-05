@@ -1,0 +1,59 @@
+<?php
+// Copyright (c) 2025 Vernon Spain. All rights reserved.
+//
+// This file is part of the EducheckoutSMS Platform, proprietary software
+// developed by Vernon Spain (https://educheckout.com). It is not free
+// software and is not released under the GNU General Public License.
+//
+// Unauthorised copying, distribution, modification, or use of this file,
+// in whole or in part, via any medium, is strictly prohibited without the
+// prior written permission of Vernon Spain. The software is provided "as
+// is", without warranty of any kind, express or implied.
+
+/**
+ * Event: A guardian link was removed.
+ *
+ * @package    local_educheckoutsms_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+
+namespace local_educheckoutsms_core\event;
+
+/**
+ * A guardian link was removed.
+ *
+ * @package    local_educheckoutsms_core
+ * @copyright  2025 Vernon Spain (https://educheckout.com)
+ * @license    Proprietary — see LICENSE.txt in the plugin root for full terms
+ */
+class guardian_link_deleted extends \core\event\base {
+    /**
+     * Initialises the event metadata.
+     *
+     * @return void
+     */
+    protected function init() {
+        $this->data['crud'] = 'd';
+        $this->data['edulevel'] = self::LEVEL_OTHER;
+        $this->data['objecttable'] = 'local_educheckoutsms_core_guardians';
+    }
+
+    /**
+     * Returns the localised event name.
+     *
+     * @return string The event name.
+     */
+    public static function get_name() {
+        return get_string('eventguardianlinkdeleted', 'local_educheckoutsms_core');
+    }
+
+    /**
+     * Returns a human-readable description of the event.
+     *
+     * @return string The description.
+     */
+    public function get_description() {
+        return "The user with id '{$this->userid}' removed the guardian link with id '{$this->objectid}'.";
+    }
+}
