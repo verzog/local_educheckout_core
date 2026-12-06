@@ -328,7 +328,14 @@ class attendance_manager {
         // Remove alerts about this mark first so none dangle at a deleted mark.
         absence_notifier::delete_for_marks([$id]);
 
-        return $DB->delete_records(self::TABLE, ['id' => $id]);
+        $deleted = $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        \local_educheckoutsms_core\event\attendance_mark_deleted::create([
+            'context'  => \context_system::instance(),
+            'objectid' => $id,
+        ])->trigger();
+
+        return $deleted;
     }
 
     /**
@@ -347,6 +354,7 @@ class attendance_manager {
         $markids = $DB->get_fieldset_select(self::TABLE, 'id', 'sessionid = ?', [$sessionid]);
         absence_notifier::delete_for_marks($markids);
 
+        // Security-lint: ignore S12 (cascade from session deletion; schedule_manager::delete triggers session_deleted).
         return $DB->delete_records(self::TABLE, ['sessionid' => $sessionid]);
     }
 

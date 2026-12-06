@@ -254,6 +254,7 @@ class absence_notifier {
         }
 
         [$insql, $params] = $DB->get_in_or_equal($attendanceids);
+        // Security-lint: ignore S12 (internal alert cleanup; the caller that removes the marks triggers the audit event).
         $DB->delete_records_select(self::TABLE, "attendanceid $insql", $params);
     }
 

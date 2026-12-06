@@ -141,6 +141,7 @@ class document_manager {
         $file = self::get_file($id);
         if (!$file) {
             // No file was actually uploaded — drop the empty metadata row.
+            // Security-lint: ignore S12 (rolls back the just-created empty row on a failed upload; not an auditable deletion).
             $DB->delete_records(self::TABLE, ['id' => $id]);
             return 0;
         }
@@ -206,6 +207,8 @@ class document_manager {
     public static function delete(int $id): void {
         global $DB;
 
+        $document = $DB->get_record(self::TABLE, ['id' => $id]);
+
         get_file_storage()->delete_area_files(
             \context_system::instance()->id,
             'local_educheckoutsms_core',
@@ -214,6 +217,14 @@ class document_manager {
         );
 
         $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        if ($document) {
+            \local_educheckoutsms_core\event\document_deleted::create([
+                'context'       => \context_system::instance(),
+                'objectid'      => $id,
+                'relateduserid' => (int) $document->userid,
+            ])->trigger();
+        }
     }
 
     /**

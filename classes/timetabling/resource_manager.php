@@ -153,6 +153,13 @@ class resource_manager {
     public static function delete(int $id): bool {
         global $DB;
 
-        return $DB->delete_records(self::TABLE, ['id' => $id]);
+        $deleted = $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        \local_educheckoutsms_core\event\resource_deleted::create([
+            'context'  => \context_system::instance(),
+            'objectid' => $id,
+        ])->trigger();
+
+        return $deleted;
     }
 }

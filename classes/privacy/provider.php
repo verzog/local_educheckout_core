@@ -1084,6 +1084,7 @@ class provider implements
             $DB->get_fieldset_select('local_educheckoutsms_core_documents', 'id', '')
         );
 
+        // Security-lint: ignore S12 (GDPR erasure path; the privacy subsystem audits erasure, not per-table events).
         $DB->delete_records('local_educheckoutsms_core_users');
         // Absence alerts reference attendance marks, so they go before the
         // marks. Both are per-learner data with no further dependants.
@@ -1210,6 +1211,7 @@ class provider implements
                 )
             );
 
+            // Security-lint: ignore S12 (GDPR erasure path; the privacy subsystem audits erasure, not per-table events).
             $DB->delete_records('local_educheckoutsms_core_users', ['userid' => $userid]);
             // Absence alerts naming this user as either party — the notified
             // guardian or the absent learner — go before the attendance marks
@@ -1414,6 +1416,7 @@ class provider implements
             $DB->get_fieldset_select('local_educheckoutsms_core_documents', 'id', "userid $insql", $inparams)
         );
 
+        // Security-lint: ignore S12 (GDPR erasure path; the privacy subsystem audits erasure, not per-table events).
         $DB->delete_records_select('local_educheckoutsms_core_users', "userid $insql", $inparams);
         // Absence alerts naming any of these users as a party go before the
         // attendance marks they reference. Distinct parameter sets so the two IN
