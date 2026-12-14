@@ -91,9 +91,12 @@ class template_form extends \moodleform {
             null,
             $editoroptions
         );
-        // PARAM_RAW is required here: this field holds the certificate template's
-        // HTML body, authored by a trusted managecertificates holder and cleaned
-        // on render via format_text(). A stricter PARAM_* would strip the markup.
+        // PARAM_RAW is required here: this is an editor element whose value is
+        // the certificate's HTML body, authored by a trusted managecertificates
+        // holder. It is only ever rendered to a PDF via TCPDF writeHTML() (never
+        // echoed into a Moodle page), so it is not a stored-XSS surface, and a
+        // stricter PARAM_* would corrupt the markup.
+        // Security-lint: ignore S3 (editor HTML body; managecertificates-authored, rendered only to a TCPDF PDF).
         $mform->setType('bodyhtml_editor', PARAM_RAW);
         $mform->addHelpButton('bodyhtml_editor', 'template_body', $component);
 
@@ -104,7 +107,11 @@ class template_form extends \moodleform {
             'rows="6" cols="60"'
         );
         // PARAM_RAW is required here: this field holds the template's raw CSS,
-        // which a stricter PARAM_* would corrupt (stripping braces, quotes, etc.).
+        // authored by a trusted managecertificates holder. A stricter PARAM_*
+        // would corrupt it (braces, quotes), and it is only ever emitted inside
+        // a <style> block in a TCPDF PDF, with any </style> stripped first
+        // (builtin_engine::render_template) so it cannot break out.
+        // Security-lint: ignore S3 (raw template CSS; managecertificates-authored, </style> stripped, PDF-only output).
         $mform->setType('css', PARAM_RAW);
         $mform->addHelpButton('css', 'template_css', $component);
 
