@@ -29,6 +29,7 @@
 // are not shapes the MoodleInternal sniff recognises, hence the disable above.
 
 // Server-to-server endpoint: no user session is wanted or used.
+// Security-lint: ignore S1 (server-to-server Stripe webhook; authenticated by signature, not a login).
 define('NO_MOODLE_COOKIES', true);
 
 // Resolve config.php from either the traditional layout (config beside the

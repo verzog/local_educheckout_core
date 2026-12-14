@@ -65,7 +65,7 @@ if ($delete) {
         redirect($pageurl);
     }
 
-    if ($confirm && confirm_sesskey()) {
+    if ($confirm && data_submitted() && confirm_sesskey()) {
         schedule_manager::delete($delete);
         redirect($pageurl, get_string('session_deleted', $component), null, notification::NOTIFY_SUCCESS);
     }

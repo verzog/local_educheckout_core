@@ -56,7 +56,7 @@ if ($delete) {
         redirect($pageurl);
     }
 
-    if ($confirm && confirm_sesskey()) {
+    if ($confirm && data_submitted() && confirm_sesskey()) {
         fee_structure_manager::delete($delete);
         redirect(
             $pageurl,
