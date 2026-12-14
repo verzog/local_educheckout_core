@@ -56,7 +56,7 @@ if ($delete) {
         redirect($pageurl);
     }
 
-    if ($confirm && confirm_sesskey()) {
+    if ($confirm && data_submitted() && confirm_sesskey()) {
         adjustment_rule_manager::delete($delete);
         redirect(
             $pageurl,

@@ -59,7 +59,7 @@ if ($delete) {
         redirect($pageurl);
     }
 
-    if ($confirm && confirm_sesskey()) {
+    if ($confirm && data_submitted() && confirm_sesskey()) {
         template_manager::delete($delete);
         redirect(
             $pageurl,

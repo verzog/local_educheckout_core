@@ -74,7 +74,7 @@ if ($delete) {
         redirect($pageurl, get_string('resource_has_sessions', $component), null, notification::NOTIFY_ERROR);
     }
 
-    if ($confirm && confirm_sesskey()) {
+    if ($confirm && data_submitted() && confirm_sesskey()) {
         resource_manager::delete($delete);
         redirect($pageurl, get_string('resource_deleted', $component), null, notification::NOTIFY_SUCCESS);
     }

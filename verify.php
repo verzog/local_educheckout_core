@@ -25,6 +25,7 @@
 
 // Public page: anyone holding a verification code may confirm a certificate,
 // so there is deliberately no login requirement on this page.
+// Security-lint: ignore S1 (public verification page; gated by the per-certificate code, not a login).
 // Resolve config.php from either the traditional layout (config beside the
 // docroot) or the Moodle 5.1+ public/ layout (config kept at the project root,
 // one level above public/). Trying the nearer path first keeps both working.
