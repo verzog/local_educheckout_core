@@ -102,9 +102,13 @@ class builtin_engine implements engine {
 
         $css = trim((string) ($template->css ?? ''));
         if ($css !== '') {
-            // Strip any closing style tag so admin CSS cannot break out of the
-            // style block into arbitrary markup.
-            $css = str_ireplace('</style', '', $css);
+            // Escape every '<' as the CSS hex escape \3c so admin CSS cannot
+            // break out of the <style> block into arbitrary markup. Escaping
+            // all '<' is bypass-proof, unlike a single-pass strip of the
+            // literal "</style" (a crafted "</sty</style>le" would re-form it).
+            // A '<' is almost never valid in CSS outside a string, where \3c
+            // decodes back to '<', so legitimate CSS is unaffected.
+            $css = str_replace('<', '\\3c ', $css);
             $html = \html_writer::tag('style', $css) . "\n" . $html;
         }
 
